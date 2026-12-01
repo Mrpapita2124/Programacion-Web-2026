@@ -1,14 +1,11 @@
 import './componentes/cafeHeader.js';
 import './componentes/cafeFooter.js';
-import { iniciarBotonTema } from './botonTema.js';
-import { iniciarMenuDesplegable } from './menuDesplegable.js';
+import './componentes/cafeTemaBoton.js';
+import './componentes/cafeMenuLateral.js?v=2';
 import { obtenerProductos, obtenerSeccionesActivas } from './api.js?v=3';
 import { iniciarSugerenciasBusqueda } from './buscadorSugerencias.js';
 import { iniciarCarrito, agregarAlCarrito, renderizarCarrito } from './carrito.js';
 import { estaLogueado } from './sesion.js';
-
-iniciarBotonTema();
-iniciarMenuDesplegable();
 
 const gridCategorias = document.querySelector('#grid-categorias');
 const seccionesCategorias = document.querySelector('#secciones-categorias');

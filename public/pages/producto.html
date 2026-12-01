@@ -3,9 +3,10 @@
 
 <head>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script type="module" src="../js/componentes/cafeHeader.js?v=3" defer></script>
+  <script type="module" src="../js/componentes/cafeHeader.js?v=5" defer></script>
   <script type="module" src="../js/componentes/cafeFooter.js" defer></script>
-  <script type="module" src="../js/producto.js?v=8" defer></script>
+  <script type="module" src="../js/componentes/cafeTemaBoton.js" defer></script>
+  <script type="module" src="../js/producto.js?v=9" defer></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -58,10 +59,7 @@
 
   <cafe-footer></cafe-footer>
 
-  <button
-    class="fixed bottom-6 right-0 z-50 backdrop-blur-md text-3xl sm:text-4xl font-bold py-4 px-3.5 sm:py-5 sm:px-4 rounded-l-2xl shadow-xl transition-all duration-300 hover:scale-105"
-    id="theme-toggle" aria-label="Cambiar modo claro/oscuro">☀️
-  </button>
+  <cafe-tema></cafe-tema>
 
 </body>
 

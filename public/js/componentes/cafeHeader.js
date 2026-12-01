@@ -1,4 +1,5 @@
 import { obtenerSeccionesActivas } from '../api.js?v=3';
+import { obtenerSesion } from '../sesion.js';
 
 function capitalizar(texto) {
   if (!texto) return '';
@@ -8,6 +9,8 @@ function capitalizar(texto) {
 class CafeHeader extends HTMLElement {
   connectedCallback() {
     const base = this.getAttribute('base') || '..';
+    const sesion = obtenerSesion();
+    const textoUsuario = sesion && sesion.nombre ? sesion.nombre : 'Iniciar sesión';
     this.style.display = 'block';
     this.style.width = '100%';
     this.classList.add('sticky', 'top-0', 'z-30');
@@ -24,14 +27,15 @@ class CafeHeader extends HTMLElement {
             class="flex-1 max-w-xl h-10 sm:h-11 rounded-xl px-4 placeholder:opacity-60 border shadow-sm transition">
 
           <a href="${base}/pages/formularioInicioSesion.html"
-            class="btn-login shrink-0 p-2.5 sm:p-3 rounded-full transition-all duration-300 hover:scale-105 hidden md:flex items-center justify-center"
-            aria-label="Iniciar sesión">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+            class="shrink-0 px-2 py-1.5 transition-all duration-300 hover:opacity-75 hidden md:flex items-center justify-center gap-2"
+            aria-label="${textoUsuario}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-              class="lucide lucide-user preview-icon">
+              class="lucide lucide-user preview-icon shrink-0">
               <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
               <circle cx="12" cy="7" r="4" />
             </svg>
+            <span class="text-sm font-semibold whitespace-nowrap">${textoUsuario}</span>
           </a>
         </div>
 

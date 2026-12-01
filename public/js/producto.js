@@ -1,12 +1,10 @@
 import './componentes/cafeHeader.js';
 import './componentes/cafeFooter.js';
-import { iniciarBotonTema } from './botonTema.js';
+import './componentes/cafeTemaBoton.js';
 import { obtenerProductos, obtenerProductoPorId } from './api.js?v=3';
 import { iniciarSugerenciasBusqueda } from './buscadorSugerencias.js';
 import { iniciarCarrito, agregarAlCarrito, renderizarCarrito } from './carrito.js';
 import { estaLogueado } from './sesion.js';
-
-iniciarBotonTema();
 
 const contenedorProducto = document.querySelector('#contenedor-producto');
 const contenedorRecomendaciones = document.querySelector('#contenedor-recomendaciones');

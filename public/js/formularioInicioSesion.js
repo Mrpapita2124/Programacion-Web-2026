@@ -1,9 +1,7 @@
 import { validarCorreo, validarContraseña } from './validaciones.js';
-import { iniciarBotonTema } from './botonTema.js';
+import './componentes/cafeTemaBoton.js';
 import { iniciarSesion } from './api.js?v=5';
 import { guardarSesion } from './sesion.js';
-
-iniciarBotonTema();
 
 const formulario = document.querySelector('.formulario');
 

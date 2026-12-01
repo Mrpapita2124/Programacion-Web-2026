@@ -60,26 +60,14 @@ function obtenerOCrearCategoriaId(PDO $pdo, string $nombreCategoria): int
 }
 
 try {
-    $pdo = conectar();
     $metodo = $_SERVER['REQUEST_METHOD'];
+    $pdo = conectar($metodo === 'GET' ? 'cliente' : 'admin');
     $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
-
-    $selectBase = "
-        SELECT p.id, p.nombre, COALESCE(MIN(c.nombre), '') AS categoria,
-               p.precio, p.unidad_medida, p.disponibles, p.descripcion, p.descripcion_larga,
-               COALESCE(
-                   (SELECT pi.url FROM producto_imagenes pi WHERE pi.producto_id = p.id ORDER BY pi.orden ASC, pi.id ASC LIMIT 1),
-                   p.imagen
-               ) AS imagen
-        FROM productos p
-        LEFT JOIN producto_categoria pc ON pc.producto_id = p.id
-        LEFT JOIN categorias c ON c.id = pc.categoria_id AND c.activo = TRUE
-    ";
 
     switch ($metodo) {
         case 'GET':
             if ($id !== null) {
-                $stmt = $pdo->prepare("{$selectBase} WHERE p.id = :id AND p.activo = TRUE GROUP BY p.id");
+                $stmt = $pdo->prepare('SELECT * FROM vista_catalogo_cliente WHERE id = :id');
                 $stmt->execute(['id' => $id]);
                 $producto = $stmt->fetch();
 
@@ -99,7 +87,7 @@ try {
                 responder($resultado);
             }
 
-            $condiciones = ['p.activo = TRUE'];
+            $condiciones = ['1 = 1'];
             $params = [];
 
             $categoria = trim($_GET['categoria'] ?? '');
@@ -107,20 +95,20 @@ try {
                 $condiciones[] = 'EXISTS (
                     SELECT 1 FROM producto_categoria pc2
                     JOIN categorias c2 ON c2.id = pc2.categoria_id
-                    WHERE pc2.producto_id = p.id AND LOWER(c2.nombre) = LOWER(:categoria) AND c2.activo = TRUE
+                    WHERE pc2.producto_id = vista_catalogo_cliente.id AND LOWER(c2.nombre) = LOWER(:categoria) AND c2.activo = TRUE
                 )';
                 $params['categoria'] = $categoria;
             }
 
             $buscar = trim($_GET['buscar'] ?? '');
             if ($buscar !== '') {
-                $condiciones[] = '(p.nombre LIKE :buscarNombre OR p.descripcion LIKE :buscarDesc)';
+                $condiciones[] = '(nombre LIKE :buscarNombre OR descripcion LIKE :buscarDesc)';
                 $params['buscarNombre'] = "%{$buscar}%";
                 $params['buscarDesc'] = "%{$buscar}%";
             }
 
             $where = implode(' AND ', $condiciones);
-            $stmt = $pdo->prepare("{$selectBase} WHERE {$where} GROUP BY p.id ORDER BY p.id");
+            $stmt = $pdo->prepare("SELECT * FROM vista_catalogo_cliente WHERE {$where} ORDER BY id");
             $stmt->execute($params);
 
             responder(array_map('formatearProducto', $stmt->fetchAll()));

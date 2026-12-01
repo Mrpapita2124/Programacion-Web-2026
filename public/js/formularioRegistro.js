@@ -6,10 +6,8 @@ import {
   validarEstado,
   validarTerminos
 } from './validaciones.js';
-import { iniciarBotonTema } from './botonTema.js';
+import './componentes/cafeTemaBoton.js';
 import { registrarUsuario } from './api.js?v=4';
-
-iniciarBotonTema();
 
 const formulario = document.querySelector('.formulario');
 

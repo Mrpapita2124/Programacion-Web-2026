@@ -111,7 +111,8 @@ INSERT INTO categorias (id, nombre, descripcion, activo) VALUES
   (1, 'bebidas frías', 'Opciones refrescantes y frappés', TRUE),
   (2, 'calientes', 'Café recién hecho para cada momento', TRUE),
   (3, 'postres', 'Recién horneados para acompañar', TRUE),
-  (4, 'extras', 'Personaliza tu pedido a tu gusto', TRUE);
+  (4, 'extras', 'Personaliza tu pedido a tu gusto', TRUE),
+  (5, 'snacks', 'Opciones saladas para acompañar tu bebida', TRUE);
 
 -- Datos iniciales de productos
 INSERT INTO productos (id, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, imagen, activo) VALUES
@@ -145,7 +146,8 @@ INSERT INTO productos (id, nombre, precio, unidad_medida, disponibles, descripci
   (28, 'Oz de Espresso', 25.00, 'oz', 45, 'shot adicional de café espresso', 'Carga extra de 1 oz de espresso recién extraído para intensificar el sabor y el nivel de cafeína de cualquier bebida de la carta.', 'oz_de_espresso.png', TRUE),
   (29, 'Oz de Leche', 15.00, 'oz', 40, 'porción extra de leche a elección', 'Porción adicional de 1 oz de leche fría o vaporizada para ajustar la cremosidad de tu café. Disponible entera, deslactosada o vegetal.', 'oz_de_leche.png', TRUE),
   (30, 'Oz de Alcohol', 55.00, 'oz', 20, 'porción extra de licor a elección', 'Onza adicional de destilado o licor para darle un toque especial y cálido a tu café o bebida fría preparada en barra.', 'oz_de_alcohol.png', TRUE),
-  (31, 'Cerveza', 45.00, '355ml', 0, 'Tecate, Indio o Modelo bien fría', 'Cerveza nacional en presentación de 355 ml servida bien fría directamente de cava. Elige entre Tecate, Indio o Modelo.', 'cerveza.png', TRUE);
+  (31, 'Cerveza', 45.00, '355ml', 0, 'Tecate, Indio o Modelo bien fría', 'Cerveza nacional en presentación de 355 ml servida bien fría directamente de cava. Elige entre Tecate, Indio o Modelo.', 'cerveza.png', TRUE),
+  (32, 'Bagel', 65.00, 'c/u', 12, 'Pan bagel tostado con queso crema', 'Bagel artesanal recién horneado, ligeramente tostado y servido con queso crema suave.', 'bagel.png', TRUE);
 
 -- Relación inicial producto_categoria
 INSERT INTO producto_categoria (producto_id, categoria_id) VALUES
@@ -179,7 +181,8 @@ INSERT INTO producto_categoria (producto_id, categoria_id) VALUES
   (28, 4),
   (29, 4),
   (30, 4),
-  (31, 4);
+  (31, 4),
+  (32, 5);
 
 -- Imágenes iniciales de producto_imagenes
 INSERT INTO producto_imagenes (producto_id, url, orden) VALUES
@@ -368,7 +371,13 @@ INSERT INTO producto_imagenes (producto_id, url, orden) VALUES
   (31, 'placeholder.png', 3),
   (31, 'placeholder.png', 4),
   (31, 'placeholder.png', 5),
-  (31, 'placeholder.png', 6);
+  (31, 'placeholder.png', 6),
+  (32, 'bagel.png', 1),
+  (32, 'placeholder.png', 2),
+  (32, 'placeholder.png', 3),
+  (32, 'placeholder.png', 4),
+  (32, 'placeholder.png', 5),
+  (32, 'placeholder.png', 6);
 
 -- Procedimiento para obtener solo secciones activas que tienen productos asociados
 DELIMITER $$
@@ -508,3 +517,41 @@ BEGIN
   END IF;
 END $$
 DELIMITER ;
+
+-- Vista de catálogo para el rol cliente
+CREATE OR REPLACE VIEW vista_catalogo_cliente AS
+SELECT
+  p.id,
+  p.nombre,
+  COALESCE(MIN(c.nombre), '') AS categoria,
+  p.precio,
+  p.unidad_medida,
+  p.disponibles,
+  p.descripcion,
+  p.descripcion_larga,
+  COALESCE(
+    (SELECT pi.url FROM producto_imagenes pi WHERE pi.producto_id = p.id ORDER BY pi.orden ASC, pi.id ASC LIMIT 1),
+    p.imagen
+  ) AS imagen
+FROM productos p
+LEFT JOIN producto_categoria pc ON pc.producto_id = p.id
+LEFT JOIN categorias c ON c.id = pc.categoria_id AND c.activo = TRUE
+WHERE p.activo = TRUE
+GROUP BY p.id;
+
+-- Usuario de base de datos con permisos mínimos para clientes
+DROP USER IF EXISTS 'cafeteria_cliente'@'localhost';
+CREATE USER 'cafeteria_cliente'@'localhost' IDENTIFIED BY 'cliente4020';
+GRANT SELECT ON cafeteria_40_20.vista_catalogo_cliente TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT ON cafeteria_40_20.categorias TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT ON cafeteria_40_20.producto_categoria TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT ON cafeteria_40_20.producto_imagenes TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT, UPDATE (disponibles) ON cafeteria_40_20.productos TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT, INSERT ON cafeteria_40_20.usuarios TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carritos TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carrito_items TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT, INSERT ON cafeteria_40_20.pedidos TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT, INSERT ON cafeteria_40_20.pedido_items TO 'cafeteria_cliente'@'localhost';
+GRANT EXECUTE ON PROCEDURE cafeteria_40_20.obtenerSeccionesActivas TO 'cafeteria_cliente'@'localhost';
+GRANT EXECUTE ON PROCEDURE cafeteria_40_20.iniciar_sesion TO 'cafeteria_cliente'@'localhost';
+FLUSH PRIVILEGES;

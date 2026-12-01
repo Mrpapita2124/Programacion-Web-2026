@@ -1,15 +1,12 @@
 
 import './componentes/cafeHeader.js';
 import './componentes/cafeFooter.js';
-import { iniciarBotonTema } from './botonTema.js';
-import { iniciarMenuDesplegable } from './menuDesplegable.js';
+import './componentes/cafeTemaBoton.js';
+import './componentes/cafeMenuLateral.js?v=2';
 import { obtenerProductos, obtenerSeccionesActivas } from './api.js?v=3';
 import { iniciarSugerenciasBusqueda } from './buscadorSugerencias.js';
 import { iniciarCarrito, agregarAlCarrito, renderizarCarrito } from './carrito.js';
 import { estaLogueado } from './sesion.js';
-
-iniciarBotonTema();
-iniciarMenuDesplegable();
 
 const contenedorTarjetas = document.querySelector('#contenedor-tarjetas');
 const busquedaInput = document.querySelector("#busqueda");

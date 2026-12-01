@@ -1,8 +1,16 @@
+import { obtenerSesion } from './sesion.js';
+
 export function iniciarMenuDesplegable() {
   const asideMenu = document.querySelector('#aside-menu');
   const menuButton = document.querySelector('#menu-toggle');
 
   if (!asideMenu || !menuButton) return;
+
+  const sesion = obtenerSesion();
+  const enlaceSesion = asideMenu.querySelector('a[href*="formularioInicioSesion.html"]');
+  if (enlaceSesion) {
+    enlaceSesion.textContent = sesion && sesion.nombre ? sesion.nombre : 'Iniciar sesión';
+  }
 
   const backdrop = document.createElement('div');
   backdrop.className = 'hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[35] md:hidden';

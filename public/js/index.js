@@ -1,8 +1,5 @@
-import { iniciarBotonTema } from './botonTema.js';
-import { iniciarMenuDesplegable } from './menuDesplegable.js';
-
-iniciarBotonTema();
-iniciarMenuDesplegable();
+import './componentes/cafeTemaBoton.js';
+import './componentes/cafeMenuLateral.js?v=2';
 
 Swal.fire({
           title: '¡Bienvenido a 40-20 Café!',
