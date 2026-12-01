@@ -7,13 +7,14 @@ import {
   validarTerminos
 } from './validaciones.js';
 import { iniciarBotonTema } from './botonTema.js';
+import { registrarUsuario } from './api.js?v=4';
 
 iniciarBotonTema();
 
 const formulario = document.querySelector('.formulario');
 
 if (formulario) {
-  formulario.addEventListener('submit', (evento) => {
+  formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
 
     const datos = Object.fromEntries(
@@ -29,7 +30,24 @@ if (formulario) {
     const terminosValidos = validarTerminos(Boolean(datos.terminos), 'terminos');
 
     if (nombreValido && apellidosValidos && emailValido && passwordValido && estadoValido && telefonoValido && terminosValidos) {
-      window.location.href = 'formularioInicioSesion.html';
+      try {
+        await registrarUsuario({
+          nombre: (datos.nombre ?? '').trim(),
+          apellidos: (datos.apellidos ?? '').trim(),
+          email: (datos.email ?? '').trim(),
+          password: datos.password ?? '',
+          estado: datos.estado ?? '',
+          telefono: (datos.telefono ?? '').trim(),
+          terminos: Boolean(datos.terminos),
+          notificaciones: Boolean(datos.notificaciones)
+        });
+        window.location.href = 'formularioInicioSesion.html';
+      } catch (error) {
+        const spanEmail = formulario.querySelector('[data-error-para="email"]');
+        if (spanEmail) {
+          spanEmail.textContent = error.message || 'No se pudo completar el registro.';
+        }
+      }
     }
   });
 }

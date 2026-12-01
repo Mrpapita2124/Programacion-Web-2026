@@ -1,8 +1,11 @@
+import './componentes/cafeHeader.js';
+import './componentes/cafeFooter.js';
 import { iniciarBotonTema } from './botonTema.js';
 import { iniciarMenuDesplegable } from './menuDesplegable.js';
-import { obtenerProductos } from './api.js';
+import { obtenerProductos, obtenerSeccionesActivas } from './api.js?v=3';
 import { iniciarSugerenciasBusqueda } from './buscadorSugerencias.js';
 import { iniciarCarrito, agregarAlCarrito, renderizarCarrito } from './carrito.js';
+import { estaLogueado } from './sesion.js';
 
 iniciarBotonTema();
 iniciarMenuDesplegable();
@@ -13,12 +16,10 @@ const busquedaInput = document.querySelector('#busqueda');
 
 let listaProductos = [];
 
-const categoriasConfig = [
-  { key: 'calientes', titulo: 'Bebidas Calientes', subtitulo: 'Café recién hecho para cada momento' },
-  { key: 'bebidas frías', titulo: 'Bebidas Frías', subtitulo: 'Opciones refrescantes y frappés' },
-  { key: 'postres', titulo: 'Postres', subtitulo: 'Recién horneados para acompañar' },
-  { key: 'extras', titulo: 'Extras y Complementos', subtitulo: 'Personaliza tu pedido a tu gusto' }
-];
+function capitalizar(texto) {
+  if (!texto) return '';
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
 
 function normalizar(texto) {
   return (texto || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
@@ -27,6 +28,8 @@ function normalizar(texto) {
 function crearTarjetaHtml(item) {
   const unidadTexto = item.unidad_medida ? ` / ${item.unidad_medida}` : '';
   const agotado = item.disponibles !== undefined && item.disponibles <= 0;
+  const sesionActiva = estaLogueado();
+  const deshabilitado = agotado || !sesionActiva;
   return `
     <a href="producto.html?id=${item.id}" class="tarjeta block rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-105 hover:-translate-y-2 hover:shadow-2xl hover:z-10 cursor-pointer">
       <img class="w-full" src="${item.imagen}" alt="${item.nombre}">
@@ -35,7 +38,8 @@ function crearTarjetaHtml(item) {
         <p class="text-xs sm:text-base opacity-85 mb-2 sm:mb-3 line-clamp-2">${item.descripcion}</p>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="precio-badge inline-block rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm font-semibold">$${item.precio}${unidadTexto}</span>
-          <button type="button" data-agregar-id="${item.id}" ${agotado ? 'disabled' : ''}
+          <button type="button" data-agregar-id="${item.id}" ${deshabilitado ? 'disabled' : ''}
+            title="${!sesionActiva && !agotado ? 'Inicia sesión para agregar al carrito' : ''}"
             class="btn-ver-mas px-2.5 py-1 rounded-lg text-xs font-bold transition disabled:opacity-45 disabled:cursor-not-allowed">
             ${agotado ? 'Agotado' : '+ Agregar'}
           </button>
@@ -87,19 +91,19 @@ function renderizarCajasCategoria(productos) {
   `;
 }
 
-function renderizarEstanterias(productos) {
-  seccionesCategorias.innerHTML = categoriasConfig.map(cat => {
-    const itemsCat = productos.filter(p => normalizar(p.categoria) === normalizar(cat.key)).slice(0, 4);
+function renderizarEstanterias(productos, secciones) {
+  seccionesCategorias.innerHTML = secciones.map(sec => {
+    const itemsCat = productos.filter(p => normalizar(p.categoria) === normalizar(sec.nombre)).slice(0, 4);
     if (itemsCat.length === 0) return '';
 
     return `
       <div class="estanteria rounded-2xl p-5 sm:p-7 shadow-md border">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
           <div>
-            <h2 class="text-2xl sm:text-3xl font-bold">${cat.titulo}</h2>
-            <p class="text-sm opacity-75">${cat.subtitulo}</p>
+            <h2 class="text-2xl sm:text-3xl font-bold">${capitalizar(sec.nombre)}</h2>
+            ${sec.descripcion ? `<p class="text-sm opacity-75">${sec.descripcion}</p>` : ''}
           </div>
-          <a href="busqueda.html?categoria=${encodeURIComponent(cat.key)}" class="btn-ver-mas text-sm sm:text-base font-bold px-4 py-2 rounded-xl transition-colors duration-300">
+          <a href="busqueda.html?categoria=${encodeURIComponent(sec.nombre)}" class="btn-ver-mas text-sm sm:text-base font-bold px-4 py-2 rounded-xl transition-colors duration-300">
             Ver más →
           </a>
         </div>
@@ -113,12 +117,15 @@ function renderizarEstanterias(productos) {
 
 async function cargarTienda() {
   try {
-    const productos = await obtenerProductos();
+    const [productos, secciones] = await Promise.all([
+      obtenerProductos(),
+      obtenerSeccionesActivas()
+    ]);
     listaProductos = productos;
     renderizarCarrito();
 
     renderizarCajasCategoria(productos);
-    renderizarEstanterias(productos);
+    renderizarEstanterias(productos, secciones);
   } catch (error) {
     console.error(error);
     gridCategorias.innerHTML = '<p class="col-span-full text-center text-red-500 py-8">No se pudieron cargar los productos.</p>';

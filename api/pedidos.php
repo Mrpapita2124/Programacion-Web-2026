@@ -52,6 +52,7 @@ if ($metodo !== 'POST') {
 }
 
 $entrada = leerJson();
+$usuarioId = isset($entrada['usuario_id']) && (int) $entrada['usuario_id'] > 0 ? (int) $entrada['usuario_id'] : null;
 $nombre = trim($entrada['nombre'] ?? '');
 $notas = trim($entrada['notas'] ?? '');
 $items = $entrada['items'] ?? [];
@@ -107,8 +108,9 @@ try {
 
     $pdo->beginTransaction();
     try {
-        $stmt = $pdo->prepare('INSERT INTO pedidos (nombre, notas, total) VALUES (:nombre, :notas, :total)');
+        $stmt = $pdo->prepare('INSERT INTO pedidos (usuario_id, nombre, notas, total) VALUES (:usuario_id, :nombre, :notas, :total)');
         $stmt->execute([
+            'usuario_id' => $usuarioId,
             'nombre' => $nombre,
             'notas' => $notas,
             'total' => $total,

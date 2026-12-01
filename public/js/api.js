@@ -1,25 +1,34 @@
 const URL_PRODUCTOS_PHP = '../../api/productos.php';
 const URL_PEDIDOS_PHP = '../../api/pedidos.php';
+const URL_CATEGORIAS_PHP = '../../api/categorias.php';
+const URL_USUARIOS_PHP = '../../api/usuarios.php';
+const URL_LOGIN_PHP = '../../api/login.php';
 
-function prepararProductos(productos, rutaImagenes = '../assets/img/productos/') {
-  return productos.map((item, index) => {
-    const copia = { ...item };
-    if (!copia.id) {
-      copia.id = index + 1;
-    }
+let promesaSecciones = null;
 
-    const nombreArchivo = copia.nombre
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/\s+/g, "_");
-
-    copia.imagen = `${rutaImagenes}${nombreArchivo}.png`;
-    return copia;
-  });
+export function obtenerSeccionesActivas() {
+  if (!promesaSecciones) {
+    promesaSecciones = fetch(URL_CATEGORIAS_PHP)
+      .then(async (respuesta) => {
+        const tipo = respuesta.headers.get('content-type') || '';
+        if (!tipo.includes('application/json')) {
+          throw new Error('El servidor PHP no está activo para cargar las secciones.');
+        }
+        const datos = await respuesta.json();
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error HTTP ${respuesta.status}`);
+        }
+        return Array.isArray(datos) ? datos : [];
+      })
+      .catch((error) => {
+        promesaSecciones = null;
+        throw error;
+      });
+  }
+  return promesaSecciones;
 }
 
-export async function obtenerProductos(rutaImagenes = '../assets/img/productos/') {
+export async function obtenerProductos() {
   const respuesta = await fetch(URL_PRODUCTOS_PHP);
   const tipo = respuesta.headers.get('content-type') || '';
 
@@ -36,10 +45,10 @@ export async function obtenerProductos(rutaImagenes = '../assets/img/productos/'
     throw new TypeError('La lista de productos debe ser un arreglo JSON.');
   }
 
-  return prepararProductos(datos, rutaImagenes);
+  return datos;
 }
 
-export async function obtenerProductoPorId(id, rutaImagenes = '../assets/img/productos/') {
+export async function obtenerProductoPorId(id) {
   const respuesta = await fetch(`${URL_PRODUCTOS_PHP}?id=${encodeURIComponent(id)}`);
   const tipo = respuesta.headers.get('content-type') || '';
 
@@ -52,7 +61,7 @@ export async function obtenerProductoPorId(id, rutaImagenes = '../assets/img/pro
     throw new Error(datos.error || 'Producto no encontrado');
   }
 
-  return prepararProductos([datos], rutaImagenes)[0];
+  return datos;
 }
 
 export async function crearPedido(pedido) {
@@ -75,7 +84,7 @@ export async function crearPedido(pedido) {
   return datos;
 }
 
-export async function crearProducto(producto, rutaImagenes = '../assets/img/productos/') {
+export async function crearProducto(producto) {
   const respuesta = await fetch(URL_PRODUCTOS_PHP, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -92,10 +101,10 @@ export async function crearProducto(producto, rutaImagenes = '../assets/img/prod
     throw new Error(datos.error || 'No se pudo crear el producto');
   }
 
-  return prepararProductos([datos], rutaImagenes)[0];
+  return datos;
 }
 
-export async function actualizarProducto(id, producto, rutaImagenes = '../assets/img/productos/') {
+export async function actualizarProducto(id, producto) {
   const respuesta = await fetch(`${URL_PRODUCTOS_PHP}?id=${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -112,7 +121,7 @@ export async function actualizarProducto(id, producto, rutaImagenes = '../assets
     throw new Error(datos.error || 'No se pudo actualizar el producto');
   }
 
-  return prepararProductos([datos], rutaImagenes)[0];
+  return datos;
 }
 
 export async function eliminarProducto(id) {
@@ -131,4 +140,44 @@ export async function eliminarProducto(id) {
 
   const datos = await respuesta.json();
   throw new Error(datos.error || 'No se pudo eliminar el producto');
+}
+
+export async function registrarUsuario(usuario) {
+  const respuesta = await fetch(URL_USUARIOS_PHP, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(usuario)
+  });
+
+  const tipo = respuesta.headers.get('content-type') || '';
+  if (!tipo.includes('application/json')) {
+    throw new Error('El servidor PHP no está activo para registrar usuarios.');
+  }
+
+  const datos = await respuesta.json();
+  if (!respuesta.ok) {
+    throw new Error(datos.error || 'No se pudo registrar el usuario');
+  }
+
+  return datos;
+}
+
+export async function iniciarSesion({ email, password }) {
+  const respuesta = await fetch(URL_LOGIN_PHP, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+
+  const tipo = respuesta.headers.get('content-type') || '';
+  if (!tipo.includes('application/json')) {
+    throw new Error('El servidor PHP no está activo para iniciar sesión.');
+  }
+
+  const datos = await respuesta.json();
+  if (!respuesta.ok) {
+    throw new Error(datos.error || 'Correo o contraseña incorrectos');
+  }
+
+  return datos;
 }

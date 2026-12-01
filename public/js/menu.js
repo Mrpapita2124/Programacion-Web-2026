@@ -1,16 +1,19 @@
 
+import './componentes/cafeHeader.js';
+import './componentes/cafeFooter.js';
 import { iniciarBotonTema } from './botonTema.js';
 import { iniciarMenuDesplegable } from './menuDesplegable.js';
-import { obtenerProductos } from './api.js';
+import { obtenerProductos, obtenerSeccionesActivas } from './api.js?v=3';
 import { iniciarSugerenciasBusqueda } from './buscadorSugerencias.js';
 import { iniciarCarrito, agregarAlCarrito, renderizarCarrito } from './carrito.js';
+import { estaLogueado } from './sesion.js';
 
 iniciarBotonTema();
 iniciarMenuDesplegable();
 
 const contenedorTarjetas = document.querySelector('#contenedor-tarjetas');
 const busquedaInput = document.querySelector("#busqueda");
-const botones = document.querySelectorAll('#nav button[data-categoria]');
+const contenedorFiltros = document.querySelector('#contenedor-filtros');
 const navFiltros = document.querySelector('#nav');
 const btnAbrirFiltros = document.querySelector('#btn-abrir-filtros');
 const btnCerrarFiltros = document.querySelector('#btn-cerrar-filtros');
@@ -33,11 +36,44 @@ filtrosBackdrop.addEventListener('click', cerrarFiltros);
 let menuCafeteria = [];
 let categoriaActual = 'todas';
 
+function capitalizar(texto) {
+  if (!texto) return '';
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+function marcarFiltroActivo(categoria) {
+  const catBuscada = normalizar(categoria);
+  const botones = contenedorFiltros.querySelectorAll('button[data-categoria]');
+  botones.forEach(boton => {
+    if (normalizar(boton.dataset.categoria) === catBuscada) {
+      categoriaActual = boton.dataset.categoria;
+      boton.classList.add('active');
+    } else {
+      boton.classList.remove('active');
+    }
+  });
+}
+
+function renderizarFiltros(secciones) {
+  const html = secciones
+    .map(sec => `<button data-categoria="${sec.nombre}" class="w-full px-4">${capitalizar(sec.nombre)}</button>`)
+    .join('');
+  contenedorFiltros.insertAdjacentHTML('beforeend', html);
+}
+
 async function cargarMenu() {
   contenedorTarjetas.innerHTML = '<p class="text-center w-full">Cargando menu...</p>';
 
   try {
-    menuCafeteria = await obtenerProductos();
+    const [productos, secciones] = await Promise.all([
+      obtenerProductos(),
+      obtenerSeccionesActivas()
+    ]);
+    menuCafeteria = productos;
+    renderizarFiltros(secciones);
+    if (categoriaURL) {
+      marcarFiltroActivo(categoriaURL);
+    }
     renderizarCarrito();
     filtrar();
   }
@@ -55,6 +91,8 @@ async function cargarMenu() {
 function crearTarjetaHtml(item) {
   const unidadTexto = item.unidad_medida ? ` / ${item.unidad_medida}` : '';
   const agotado = item.disponibles !== undefined && item.disponibles <= 0;
+  const sesionActiva = estaLogueado();
+  const deshabilitado = agotado || !sesionActiva;
   return `
     <a href="producto.html?id=${item.id}" class="tarjeta block rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-105 hover:-translate-y-2 hover:shadow-2xl hover:z-10 cursor-pointer">
       <img class="w-full" src="${item.imagen}" alt="${item.nombre}">
@@ -63,7 +101,8 @@ function crearTarjetaHtml(item) {
         <p class="text-xs sm:text-base opacity-85 mb-2 line-clamp-2">${item.descripcion}</p>
         <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
           <span class="precio-badge inline-block rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm font-semibold">$${item.precio}${unidadTexto}</span>
-          <button type="button" data-agregar-id="${item.id}" ${agotado ? 'disabled' : ''}
+          <button type="button" data-agregar-id="${item.id}" ${deshabilitado ? 'disabled' : ''}
+            title="${!sesionActiva && !agotado ? 'Inicia sesión para agregar al carrito' : ''}"
             class="btn-ver-mas px-2.5 py-1 rounded-lg text-xs font-bold transition disabled:opacity-45 disabled:cursor-not-allowed">
             ${agotado ? 'Agotado' : '+ Agregar'}
           </button>
@@ -120,15 +159,11 @@ busquedaInput.addEventListener('keydown', (e) => {
   }
 });
 
-botones.forEach(boton => {
-  boton.addEventListener('click', () => {
-    categoriaActual = boton.dataset.categoria;
-
-    botones.forEach(b => b.classList.remove('active'));
-    boton.classList.add('active');
-
-    filtrar();
-  });
+contenedorFiltros.addEventListener('click', (e) => {
+  const boton = e.target.closest('button[data-categoria]');
+  if (!boton) return;
+  marcarFiltroActivo(boton.dataset.categoria);
+  filtrar();
 });
 
 function normalizar(texto) {
@@ -141,17 +176,6 @@ const busquedaURL = urlParams.get('busqueda');
 
 if (busquedaURL) {
   busquedaInput.value = busquedaURL;
-}
-
-if (categoriaURL) {
-  const catBuscada = normalizar(categoriaURL);
-  botones.forEach(boton => {
-    if (normalizar(boton.dataset.categoria) === catBuscada) {
-      categoriaActual = boton.dataset.categoria;
-      botones.forEach(b => b.classList.remove('active'));
-      boton.classList.add('active');
-    }
-  });
 }
 
 contenedorTarjetas.addEventListener('click', (e) => {

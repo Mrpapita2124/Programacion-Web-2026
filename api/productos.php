@@ -45,16 +45,41 @@ function validarProducto(array $d): array
     ];
 }
 
+function obtenerOCrearCategoriaId(PDO $pdo, string $nombreCategoria): int
+{
+    $stmt = $pdo->prepare('SELECT id FROM categorias WHERE LOWER(nombre) = LOWER(:nombre) LIMIT 1');
+    $stmt->execute(['nombre' => $nombreCategoria]);
+    $id = $stmt->fetchColumn();
+    if ($id !== false) {
+        return (int) $id;
+    }
+
+    $ins = $pdo->prepare('INSERT INTO categorias (nombre, activo) VALUES (:nombre, TRUE)');
+    $ins->execute(['nombre' => $nombreCategoria]);
+    return (int) $pdo->lastInsertId();
+}
+
 try {
     $pdo = conectar();
     $metodo = $_SERVER['REQUEST_METHOD'];
     $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
-    $campos = 'id, nombre, categoria, precio, unidad_medida, disponibles, descripcion, descripcion_larga';
+
+    $selectBase = "
+        SELECT p.id, p.nombre, COALESCE(MIN(c.nombre), '') AS categoria,
+               p.precio, p.unidad_medida, p.disponibles, p.descripcion, p.descripcion_larga,
+               COALESCE(
+                   (SELECT pi.url FROM producto_imagenes pi WHERE pi.producto_id = p.id ORDER BY pi.orden ASC, pi.id ASC LIMIT 1),
+                   p.imagen
+               ) AS imagen
+        FROM productos p
+        LEFT JOIN producto_categoria pc ON pc.producto_id = p.id
+        LEFT JOIN categorias c ON c.id = pc.categoria_id AND c.activo = TRUE
+    ";
 
     switch ($metodo) {
         case 'GET':
             if ($id !== null) {
-                $stmt = $pdo->prepare("SELECT {$campos} FROM productos WHERE id = :id AND activo = 1");
+                $stmt = $pdo->prepare("{$selectBase} WHERE p.id = :id AND p.activo = TRUE GROUP BY p.id");
                 $stmt->execute(['id' => $id]);
                 $producto = $stmt->fetch();
 
@@ -62,27 +87,40 @@ try {
                     responder(['error' => 'Producto no encontrado'], 404);
                 }
 
-                responder(formatearProducto($producto));
+                $stmtImgs = $pdo->prepare('SELECT url FROM producto_imagenes WHERE producto_id = :id ORDER BY orden ASC, id ASC');
+                $stmtImgs->execute(['id' => $id]);
+                $urls = array_map('urlImagenProducto', $stmtImgs->fetchAll(PDO::FETCH_COLUMN));
+
+                $resultado = formatearProducto($producto);
+                $resultado['imagenes'] = count($urls) > 0
+                    ? $urls
+                    : ($resultado['imagen'] !== '' ? [$resultado['imagen']] : []);
+
+                responder($resultado);
             }
 
-            $condiciones = ['activo = 1'];
+            $condiciones = ['p.activo = TRUE'];
             $params = [];
 
             $categoria = trim($_GET['categoria'] ?? '');
             if ($categoria !== '' && strtolower($categoria) !== 'todas') {
-                $condiciones[] = 'LOWER(categoria) = LOWER(:categoria)';
+                $condiciones[] = 'EXISTS (
+                    SELECT 1 FROM producto_categoria pc2
+                    JOIN categorias c2 ON c2.id = pc2.categoria_id
+                    WHERE pc2.producto_id = p.id AND LOWER(c2.nombre) = LOWER(:categoria) AND c2.activo = TRUE
+                )';
                 $params['categoria'] = $categoria;
             }
 
             $buscar = trim($_GET['buscar'] ?? '');
             if ($buscar !== '') {
-                $condiciones[] = '(nombre LIKE :buscarNombre OR descripcion LIKE :buscarDesc)';
+                $condiciones[] = '(p.nombre LIKE :buscarNombre OR p.descripcion LIKE :buscarDesc)';
                 $params['buscarNombre'] = "%{$buscar}%";
                 $params['buscarDesc'] = "%{$buscar}%";
             }
 
             $where = implode(' AND ', $condiciones);
-            $stmt = $pdo->prepare("SELECT {$campos} FROM productos WHERE {$where} ORDER BY id");
+            $stmt = $pdo->prepare("{$selectBase} WHERE {$where} GROUP BY p.id ORDER BY p.id");
             $stmt->execute($params);
 
             responder(array_map('formatearProducto', $stmt->fetchAll()));
@@ -90,15 +128,32 @@ try {
 
         case 'POST':
             $datos = validarProducto(leerJson());
-            $stmt = $pdo->prepare(
-                'INSERT INTO productos (nombre, categoria, precio, unidad_medida, disponibles, descripcion, descripcion_larga, imagen, activo)
-                 VALUES (:nombre, :categoria, :precio, :unidad_medida, :disponibles, :descripcion, :descripcion_larga, :imagen, 1)'
-            );
-            $stmt->execute($datos);
+            $categoriaNombre = $datos['categoria'];
+            unset($datos['categoria']);
 
-            $nuevoId = (int) $pdo->lastInsertId();
-            unset($datos['imagen']);
-            responder(formatearProducto(['id' => $nuevoId] + $datos), 201);
+            $pdo->beginTransaction();
+            try {
+                $stmt = $pdo->prepare(
+                    'INSERT INTO productos (nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, imagen, activo)
+                     VALUES (:nombre, :precio, :unidad_medida, :disponibles, :descripcion, :descripcion_larga, :imagen, TRUE)'
+                );
+                $stmt->execute($datos);
+                $nuevoId = (int) $pdo->lastInsertId();
+
+                $categoriaId = obtenerOCrearCategoriaId($pdo, $categoriaNombre);
+                $stmtPc = $pdo->prepare('INSERT INTO producto_categoria (producto_id, categoria_id) VALUES (:producto_id, :categoria_id)');
+                $stmtPc->execute(['producto_id' => $nuevoId, 'categoria_id' => $categoriaId]);
+
+                $stmtImg = $pdo->prepare('INSERT INTO producto_imagenes (producto_id, url, orden) VALUES (:producto_id, :url, 1)');
+                $stmtImg->execute(['producto_id' => $nuevoId, 'url' => $datos['imagen']]);
+
+                $pdo->commit();
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                throw $e;
+            }
+
+            responder(formatearProducto(['id' => $nuevoId, 'categoria' => $categoriaNombre] + $datos), 201);
             break;
 
         case 'PUT':
@@ -107,25 +162,39 @@ try {
             }
 
             $datos = validarProducto(leerJson());
+            $categoriaNombre = $datos['categoria'];
+            unset($datos['categoria']);
 
-            $existe = $pdo->prepare('SELECT id FROM productos WHERE id = :id AND activo = 1');
+            $existe = $pdo->prepare('SELECT id FROM productos WHERE id = :id AND activo = TRUE');
             $existe->execute(['id' => $id]);
             if (!$existe->fetch()) {
                 responder(['error' => 'Producto no encontrado'], 404);
             }
 
-            $stmt = $pdo->prepare(
-                'UPDATE productos
-                 SET nombre = :nombre, categoria = :categoria, precio = :precio,
-                     unidad_medida = :unidad_medida, disponibles = :disponibles,
-                     descripcion = :descripcion, descripcion_larga = :descripcion_larga,
-                     imagen = :imagen
-                 WHERE id = :id'
-            );
-            $stmt->execute($datos + ['id' => $id]);
+            $pdo->beginTransaction();
+            try {
+                $stmt = $pdo->prepare(
+                    'UPDATE productos
+                     SET nombre = :nombre, precio = :precio,
+                         unidad_medida = :unidad_medida, disponibles = :disponibles,
+                         descripcion = :descripcion, descripcion_larga = :descripcion_larga,
+                         imagen = :imagen
+                     WHERE id = :id'
+                );
+                $stmt->execute($datos + ['id' => $id]);
 
-            unset($datos['imagen']);
-            responder(formatearProducto(['id' => $id] + $datos));
+                $categoriaId = obtenerOCrearCategoriaId($pdo, $categoriaNombre);
+                $pdo->prepare('DELETE FROM producto_categoria WHERE producto_id = :id')->execute(['id' => $id]);
+                $pdo->prepare('INSERT INTO producto_categoria (producto_id, categoria_id) VALUES (:producto_id, :categoria_id)')
+                    ->execute(['producto_id' => $id, 'categoria_id' => $categoriaId]);
+
+                $pdo->commit();
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                throw $e;
+            }
+
+            responder(formatearProducto(['id' => $id, 'categoria' => $categoriaNombre] + $datos));
             break;
 
         case 'DELETE':

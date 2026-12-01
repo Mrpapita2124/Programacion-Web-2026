@@ -1,5 +1,6 @@
 import { guardar, leer } from './storage.js';
-import { crearPedido } from './api.js';
+import { crearPedido } from './api.js?v=5';
+import { estaLogueado, obtenerSesion } from './sesion.js';
 
 const CLAVE_CARRITO = 'cafeteria_carrito';
 
@@ -47,11 +48,15 @@ function crearInterfaz() {
     </div>
 
     <div class="flex-1 overflow-y-auto p-4">
+      <div id="carrito-sin-sesion" class="hidden text-center py-12 flex flex-col items-center gap-4">
+        <p class="opacity-85 font-semibold">Debes iniciar sesión para usar el carrito.</p>
+        <a href="formularioInicioSesion.html" class="btn-ver-mas px-5 py-2.5 rounded-xl font-bold text-sm">Iniciar sesión</a>
+      </div>
       <p id="carrito-vacio" class="text-center opacity-75 py-12">Tu carrito está vacío.</p>
       <ul id="carrito-lista" class="flex flex-col gap-3"></ul>
     </div>
 
-    <div class="p-4 border-t borde-suave flex flex-col gap-3">
+    <div id="carrito-footer" class="p-4 border-t borde-suave flex flex-col gap-3">
       <div class="flex items-center justify-between text-lg font-extrabold">
         <span>Total:</span>
         <span id="carrito-total">$0.00</span>
@@ -82,8 +87,10 @@ function crearInterfaz() {
     panel,
     contador: boton.querySelector('#carrito-contador'),
     cerrarBtn: panel.querySelector('#btn-cerrar-carrito'),
+    sinSesion: panel.querySelector('#carrito-sin-sesion'),
     vacio: panel.querySelector('#carrito-vacio'),
     lista: panel.querySelector('#carrito-lista'),
+    footer: panel.querySelector('#carrito-footer'),
     total: panel.querySelector('#carrito-total'),
     form: panel.querySelector('#form-pedido'),
     mensaje: panel.querySelector('#carrito-mensaje')
@@ -112,6 +119,26 @@ function mostrarMensajeCarrito(texto, esError = false) {
 
 export function renderizarCarrito() {
   if (!ui) return;
+
+  const sesion = obtenerSesion();
+  const logueado = Boolean(sesion && sesion.id);
+
+  if (!logueado) {
+    ui.contador.textContent = '0';
+    ui.lista.innerHTML = '';
+    ui.vacio.classList.add('hidden');
+    ui.sinSesion.classList.remove('hidden');
+    ui.footer.classList.add('hidden');
+    return;
+  }
+
+  ui.sinSesion.classList.add('hidden');
+  ui.footer.classList.remove('hidden');
+
+  const inputNombre = ui.form?.querySelector('input[name="nombre"]');
+  if (inputNombre && !inputNombre.value.trim()) {
+    inputNombre.value = `${sesion.nombre || ''} ${sesion.apellidos || ''}`.trim();
+  }
 
   const productos = obtenerCatalogo() || [];
   ui.contador.textContent = contarItems();
@@ -150,6 +177,7 @@ export function renderizarCarrito() {
 }
 
 export function agregarAlCarrito(id, cantidad = 1) {
+  if (!estaLogueado()) return;
   const productos = obtenerCatalogo() || [];
   const prod = productos.find(p => p.id === Number(id));
   if (!prod) return;
@@ -243,7 +271,13 @@ export function iniciarCarrito(obtenerLista) {
       }
 
       try {
-        const pedido = await crearPedido({ nombre, notas, items: carrito });
+        const sesion = obtenerSesion();
+        const pedido = await crearPedido({
+          usuario_id: sesion?.id ?? null,
+          nombre,
+          notas,
+          items: carrito
+        });
         carrito = [];
         guardarCarrito();
         ui.form.reset();

@@ -3,12 +3,9 @@
 
 <head>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class'
-    }
-  </script>
-  <script type="module" src="../js/menu.js" defer></script>
+  <script type="module" src="../js/componentes/cafeHeader.js?v=3" defer></script>
+  <script type="module" src="../js/componentes/cafeFooter.js" defer></script>
+  <script type="module" src="../js/menu.js?v=8" defer></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,38 +22,7 @@
 
 <body class="w-full min-h-screen m-0 flex flex-col justify-between antialiased">
 
-  <header class="sticky top-0 z-30 w-full shadow-md backdrop-blur-md border-b transition-colors duration-300" id="header">
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 sm:gap-6 px-4 sm:px-8 py-3">
-      <a href="../index.html" class="shrink-0">
-        <img src="../assets/img/recursos/logo.png" alt="Logo de 40-20 Café" class="h-12 sm:h-16 w-auto transition-transform duration-300 hover:scale-105">
-      </a>
-
-      <input type="text" id="busqueda" name="usuario" placeholder="Buscar Producto..."
-        class="flex-1 max-w-xl h-10 sm:h-11 rounded-xl px-4 placeholder:opacity-60 border shadow-sm transition">
-
-      <a href="../pages/formularioInicioSesion.html"
-        class="btn-login shrink-0 p-2.5 sm:p-3 rounded-full transition-all duration-300 hover:scale-105 hidden md:flex items-center justify-center"
-        aria-label="Iniciar sesión">
-        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-          class="lucide lucide-user preview-icon">
-          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-          <circle cx="12" cy="7" r="4" />
-        </svg>
-      </a>
-    </div>
-
-    <nav class="subnav hidden md:block w-full border-t">
-      <ul class="max-w-7xl mx-auto flex items-center gap-2 sm:gap-6 px-4 sm:px-8 py-2 overflow-x-auto text-sm sm:text-base font-semibold whitespace-nowrap">
-        <li><a href="productos.html" class="px-3 py-1 rounded-lg transition">Inicio</a></li>
-        <li><a href="busqueda.html" class="px-3 py-1 rounded-lg transition">Todo el menú</a></li>
-        <li><a href="busqueda.html?categoria=calientes" class="px-3 py-1 rounded-lg transition">Calientes</a></li>
-        <li><a href="busqueda.html?categoria=bebidas frías" class="px-3 py-1 rounded-lg transition">Bebidas frías</a></li>
-        <li><a href="busqueda.html?categoria=postres" class="px-3 py-1 rounded-lg transition">Postres</a></li>
-        <li><a href="busqueda.html?categoria=extras" class="px-3 py-1 rounded-lg transition">Extras</a></li>
-      </ul>
-    </nav>
-  </header>
+  <cafe-header></cafe-header>
 
   <aside class="fixed top-20 left-0 z-40 md:hidden">
     <button id="menu-toggle" aria-label="Abrir menú" aria-expanded="false"
@@ -150,12 +116,8 @@
           Ocultar ✕
         </button>
       </div>
-      <div class="flex flex-col gap-2.5">
+      <div id="contenedor-filtros" class="flex flex-col gap-2.5">
         <button data-categoria="todas" class="active w-full px-4">Todas</button>
-        <button data-categoria="bebidas frías" class="w-full px-4">Bebidas frías</button>
-        <button data-categoria="calientes" class="w-full px-4">Calientes</button>
-        <button data-categoria="postres" class="w-full px-4">Postres</button>
-        <button data-categoria="extras" class="w-full px-4">Extras</button>
       </div>
     </nav>
 
@@ -166,47 +128,7 @@
 
   </div>
 
-  <footer class="footer w-full py-10 px-4 sm:px-8 mt-12 border-t">
-    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-around items-center sm:items-start gap-8 text-center sm:text-left">
-      <div>
-        <h3 class="text-lg sm:text-xl font-bold mb-3 tracking-wide">Sobre Nosotros</h3>
-        <ul class="flex flex-col gap-2 text-sm sm:text-base font-semibold">
-          <li>
-            <a href="trabaja_con_nosotros.html" class="opacity-80 hover:opacity-100 hover:text-[var(--selecionado)] transition">
-              Trabaja con nosotros
-            </a>
-          </li>
-          <li>
-            <a href="ubicaciones.html" class="opacity-80 hover:opacity-100 hover:text-[var(--selecionado)] transition">
-              Ubicaciones
-            </a>
-          </li>
-        </ul>
-      </div>
-
-      <div>
-        <h3 class="text-lg sm:text-xl font-bold mb-3 tracking-wide">Atención al Cliente</h3>
-        <ul class="flex flex-col gap-2 text-sm sm:text-base font-semibold">
-          <li>
-            <a href="tel:+526121310955" class="opacity-80 hover:opacity-100 hover:text-[var(--selecionado)] transition" title="Número de contacto">
-              Contáctanos
-            </a>
-          </li>
-          <li>
-            <a href="mailto:azariascollins20@gmail.com" class="opacity-80 hover:opacity-100 hover:text-[var(--selecionado)] transition">
-              Facturas electrónicas
-            </a>
-          </li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="footer-leyenda mt-8 pt-6 border-t text-center text-xs sm:text-sm opacity-85 leading-relaxed max-w-4xl mx-auto">
-      <p class="italic">© 2026 40-20 Café. Todos los derechos reservados.</p>
-      <p class="font-bold my-1">Jose Carlos Arce Lopez, Irving Adrian Romero Hernandez, Azarias Villanueva Collins</p>
-      <p class="text-xs opacity-75">Versión 1.0.1</p>
-    </div>
-  </footer>
+  <cafe-footer></cafe-footer>
   
   <button class="fixed bottom-6 right-0 z-50 backdrop-blur-md text-3xl sm:text-4xl font-bold py-4 px-3.5 sm:py-5 sm:px-4 rounded-l-2xl shadow-xl transition-all duration-300 hover:scale-105"
     id="theme-toggle" aria-label="Cambiar modo claro/oscuro">☀️
