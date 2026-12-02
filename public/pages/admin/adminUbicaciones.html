@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module" src="../../js/componentes/cafeAdminHeader.js?v=7" defer></script>
+  <script type="module" src="../../js/componentes/cafeFooter.js?v=2" defer></script>
+  <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
+  <script type="module" src="../../js/admin/adminUbicaciones.js?v=1" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/producto.css">
+  <title>Ubicaciones Admin - 40-20 Café</title>
+</head>
+
+<body class="w-full min-h-screen m-0 flex flex-col justify-between antialiased">
+
+  <cafe-admin-header></cafe-admin-header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-8 flex flex-col gap-8">
+
+    <div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold">Gestión de Ubicaciones</h1>
+      <p class="text-sm sm:text-base opacity-75">
+        Crea, modifica, consulta o elimina las sucursales de 40-20 Café incluyendo su enlace obligatorio de Google Maps.
+      </p>
+    </div>
+
+    <p id="ubicacion-admin-mensaje" class="hidden text-sm font-semibold px-4 py-3 rounded-xl tarjeta" role="status"></p>
+
+    <section class="tarjeta rounded-2xl p-6 sm:p-8 shadow-xl" aria-labelledby="titulo-form-ubicacion">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <h2 id="titulo-form-ubicacion" class="text-xl sm:text-2xl font-bold">Registrar nueva sucursal</h2>
+        <button type="button" id="btn-cancelar-edicion-ubicacion"
+          class="hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold hover:opacity-75 transition cursor-pointer">
+          Cancelar edición
+        </button>
+      </div>
+
+      <form id="form-ubicacion" class="flex flex-col gap-4" novalidate>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label for="ub-nombre" class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-80">Nombre del local</label>
+            <input id="ub-nombre" name="nombre" type="text" required maxlength="100"
+              placeholder="Ej. Sucursal Malecón"
+              class="input-tema w-full rounded-xl px-3.5 py-2.5 text-sm sm:text-base font-semibold">
+            <span class="error-campo text-xs block mt-1" data-error-para="nombre"></span>
+          </div>
+
+          <div>
+            <label for="ub-horario" class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-80">Horario de atención</label>
+            <input id="ub-horario" name="horario" type="text" required maxlength="150"
+              placeholder="Ej. Lunes a Domingo: 7:00 - 22:00"
+              class="input-tema w-full rounded-xl px-3.5 py-2.5 text-sm sm:text-base">
+            <span class="error-campo text-xs block mt-1" data-error-para="horario"></span>
+          </div>
+
+          <div>
+            <label for="ub-telefono" class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-80">Teléfono (10 dígitos)</label>
+            <input id="ub-telefono" name="telefono" type="tel" inputmode="numeric" maxlength="10"
+              placeholder="6121234567"
+              class="input-tema w-full rounded-xl px-3.5 py-2.5 text-sm sm:text-base">
+            <span class="error-campo text-xs block mt-1" data-error-para="telefono"></span>
+          </div>
+        </div>
+
+        <div>
+          <label for="ub-direccion" class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-80">Dirección completa</label>
+          <input id="ub-direccion" name="direccion" type="text" required maxlength="255"
+            placeholder="Ej. Paseo Álvaro Obregón #420, Col. Centro, La Paz, B.C.S."
+            class="input-tema w-full rounded-xl px-3.5 py-2.5 text-sm sm:text-base">
+          <span class="error-campo text-xs block mt-1" data-error-para="direccion"></span>
+        </div>
+
+        <div>
+          <label for="ub-mapa" class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-80">Enlace de Google Maps</label>
+          <input id="ub-mapa" name="mapa_url" type="url" required
+            placeholder="https://maps.app.goo.gl/... o https://www.google.com/maps/..."
+            class="input-tema w-full rounded-xl px-3.5 py-2.5 text-sm sm:text-base">
+          <span class="error-campo text-xs block mt-1" data-error-para="mapa_url"></span>
+        </div>
+
+        <div class="pt-2">
+          <button type="submit" id="btn-guardar-ubicacion"
+            class="btn-ver-mas min-h-[44px] px-6 py-3 rounded-xl font-bold text-sm sm:text-base shadow-md transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+            Crear ubicación
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="flex flex-col gap-4" aria-labelledby="titulo-lista-ubicaciones">
+      <h2 id="titulo-lista-ubicaciones" class="text-xl sm:text-2xl font-extrabold">Sucursales registradas</h2>
+      <div id="lista-ubicaciones-admin" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <p class="col-span-full text-center py-8 opacity-75">Cargando sucursales...</p>
+      </div>
+    </section>
+
+  </main>
+
+  <cafe-footer></cafe-footer>
+  <cafe-tema></cafe-tema>
+
+</body>
+
+</html>

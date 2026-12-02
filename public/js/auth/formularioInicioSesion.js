@@ -1,6 +1,6 @@
-import { validarCorreo, validarContraseña } from '../core/validaciones.js';
+import { validarCorreo, validarContraseña } from '../core/validaciones.js?v=2';
 import '../componentes/cafeTemaBoton.js';
-import { iniciarSesion } from '../core/api.js?v=12';
+import { iniciarSesion } from '../core/api.js?v=13';
 import { guardarSesion, obtenerSesion } from '../core/sesion.js';
 
 function destinoPorRol(rol) {

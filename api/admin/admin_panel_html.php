@@ -65,12 +65,12 @@ ob_start(); ?>
     <div>
       <label class="block text-xs font-semibold mb-1" for="sec-nombre">Nombre</label>
       <input id="sec-nombre" name="nombre" type="text" required placeholder="Ej. Temporada"
-        class="w-full rounded-xl px-3 py-2 bg-white text-stone-900">
+        class="w-full rounded-xl px-3 py-2 input-tema">
     </div>
     <div>
       <label class="block text-xs font-semibold mb-1" for="sec-desc">Descripción</label>
       <input id="sec-desc" name="descripcion" type="text" placeholder="Descripción breve"
-        class="w-full rounded-xl px-3 py-2 bg-white text-stone-900">
+        class="w-full rounded-xl px-3 py-2 input-tema">
     </div>
     <div>
       <button type="submit" class="btn-ver-mas px-5 py-2.5 rounded-xl font-bold text-sm cursor-pointer">
@@ -105,44 +105,44 @@ ob_start(); ?>
         <div class="flex-1 min-w-[140px]">
           <label class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-75" for="prod-categoria">Sección</label>
           <select id="prod-categoria" name="categoria" required
-            class="w-full rounded-xl px-3 py-2 text-sm font-semibold bg-white text-stone-900"></select>
+            class="w-full rounded-xl px-3 py-2 text-sm font-semibold input-tema"></select>
         </div>
         <div class="w-32">
           <label class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-75" for="prod-disponibles">Disponibles</label>
           <input id="prod-disponibles" name="disponibles" type="number" min="0" value="10" required
-            class="w-full rounded-xl px-3 py-2 text-sm font-semibold bg-white text-stone-900">
+            class="w-full rounded-xl px-3 py-2 text-sm font-semibold input-tema">
         </div>
       </div>
 
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-75" for="prod-nombre">Nombre</label>
         <input id="prod-nombre" name="nombre" type="text" required placeholder="Ej. Mocha Blanco"
-          class="w-full rounded-xl px-3 py-2 text-xl font-bold bg-white text-stone-900">
+          class="w-full rounded-xl px-3 py-2 text-xl font-bold input-tema">
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
         <div class="flex items-center gap-1.5">
           <span class="text-2xl font-extrabold">$</span>
           <input id="prod-precio" name="precio" type="number" step="0.01" min="1" required placeholder="55.00"
-            class="w-28 rounded-xl px-3 py-2 text-xl font-extrabold bg-white text-stone-900">
+            class="w-28 rounded-xl px-3 py-2 text-xl font-extrabold input-tema">
         </div>
         <div class="flex items-center gap-1.5">
           <span class="text-lg opacity-75 font-semibold">/</span>
           <input id="prod-unidad" name="unidad_medida" type="text" value="c/u" placeholder="c/u, 350 ml..."
-            class="w-28 rounded-xl px-3 py-2 text-sm font-semibold bg-white text-stone-900">
+            class="w-28 rounded-xl px-3 py-2 text-sm font-semibold input-tema">
         </div>
       </div>
 
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-75" for="prod-desc-corta">Descripción corta</label>
         <input id="prod-desc-corta" name="descripcion" type="text" placeholder="Resumen para tarjeta"
-          class="w-full rounded-xl px-3 py-2 text-sm bg-white text-stone-900">
+          class="w-full rounded-xl px-3 py-2 text-sm input-tema">
       </div>
 
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-75" for="prod-desc-larga">Descripción larga</label>
         <textarea id="prod-desc-larga" name="descripcion_larga" rows="3" placeholder="Detalle completo del producto"
-          class="w-full rounded-xl px-3 py-2 text-sm bg-white text-stone-900"></textarea>
+          class="w-full rounded-xl px-3 py-2 text-sm input-tema"></textarea>
       </div>
 
       <div class="pt-2">

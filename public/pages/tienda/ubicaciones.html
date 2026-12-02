@@ -2,32 +2,61 @@
 <html lang="es">
 
 <head>
- <script src="https://cdn.tailwindcss.com"></script>
- <script type="module" src="../../js/componentes/cafeHeader.js?v=7" defer></script>
- <script type="module" src="../../js/componentes/cafeFooter.js" defer></script>
- <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
- <script type="module" src="../../js/componentes/cafeMenuLateral.js?v=5" defer></script>
- <meta charset="UTF-8">
- <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>Ubicaciones - 40-20 Café</title>
- <link rel="stylesheet" href="../../css/variables.css">
- <link rel="stylesheet" href="../../css/producto.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module" src="../../js/componentes/cafeHeader.js?v=8" defer></script>
+  <script type="module" src="../../js/componentes/cafeFooter.js?v=2" defer></script>
+  <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
+  <script type="module" src="../../js/componentes/cafeMenuLateral.js?v=6" defer></script>
+  <script type="module" src="../../js/tienda/ubicaciones.js?v=1" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/producto.css">
+
+  <title>Ubicaciones - 40-20 Café</title>
 </head>
 
-<body class="w-full min-h-screen m-0 flex flex-col justify-between">
+<body class="w-full min-h-screen m-0 flex flex-col justify-between antialiased">
 
- <cafe-header></cafe-header>
+  <cafe-header></cafe-header>
 
- <cafe-menu-lateral></cafe-menu-lateral>
+  <cafe-menu-lateral></cafe-menu-lateral>
 
- <main class="flex-1 max-w-4xl mx-auto p-8 text-center flex flex-col items-center justify-center">
- <h1 class="text-3xl font-bold mb-4">Nuestras Ubicaciones</h1>
- <p class="text-lg opacity-80">Próximamente encontrarás aquí todas las sucursales de 40-20 Café.</p>
- </main>
+  <main class="flex-1 w-full">
 
- <cafe-footer></cafe-footer>
+    <section class="hero-tienda relative w-full overflow-hidden shadow-lg">
+      <div class="max-w-7xl mx-auto px-6 sm:px-10 py-10 sm:py-14 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="max-w-2xl text-center md:text-left">
+          <span class="hero-titulo inline-block text-xl sm:text-2xl font-extrabold uppercase tracking-wider mb-2">
+            Encuéntranos
+          </span>
+          <h1 class="text-3xl sm:text-5xl font-extrabold mb-3 leading-tight">
+            Nuestras Sucursales 40-20 Café
+          </h1>
+          <p class="text-base sm:text-lg opacity-90">
+            Visítanos en cualquiera de nuestros locales, consulta horarios de atención y abre la ruta directa en Google Maps.
+          </p>
+        </div>
+      </div>
+    </section>
 
- <cafe-tema></cafe-tema>
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
+      <div id="contenedor-ubicaciones" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <p class="col-span-full text-center py-10 opacity-75">Cargando sucursales...</p>
+      </div>
+    </div>
+
+  </main>
+
+  <cafe-footer></cafe-footer>
+
+  <cafe-tema></cafe-tema>
 
 </body>
 

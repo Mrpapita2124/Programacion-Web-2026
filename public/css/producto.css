@@ -2,17 +2,6 @@ body {
   font-family: 'Inconsolata', monospace;
 }
 
-.btn-ver-mas {
-  background-color: var(--superficie_hover);
-  color: var(--texto);
-}
-
-.btn-ver-mas:hover,
-body.dark .btn-ver-mas:hover {
-  background-color: var(--selecionado);
-  color: var(--fondo);
-}
-
 .hero-tienda {
   background: var(--hero_gradiente);
   color: var(--hero_texto);

@@ -18,6 +18,12 @@ class CafeFooter extends HTMLElement {
  </a>
  </li>
  <li>
+ <a href="${base}/pages/tienda/promociones.html"
+ class="opacity-80 hover:opacity-100 hover:text-[var(--selecionado)] transition">
+ Promociones
+ </a>
+ </li>
+ <li>
  <a href="${base}/pages/tienda/ubicaciones.html"
  class="opacity-80 hover:opacity-100 hover:text-[var(--selecionado)] transition">
  Ubicaciones

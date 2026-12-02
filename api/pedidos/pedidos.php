@@ -2,6 +2,65 @@
 require_once dirname(__DIR__) . '/core/helpers.php';
 require_once dirname(__DIR__) . '/core/db.php';
 
+function cargarLineasPedido(PDO $pdo, int $pedidoId): array
+{
+    $stmtItems = $pdo->prepare(
+        'SELECT pi.producto_id AS id, p.nombre, pi.precio_unitario AS precio, pi.cantidad,
+                (pi.precio_unitario * pi.cantidad) AS subtotal
+         FROM pedido_items pi
+         JOIN productos p ON p.id = pi.producto_id
+         WHERE pi.pedido_id = :pedido_id'
+    );
+    $stmtItems->execute(['pedido_id' => $pedidoId]);
+    $items = $stmtItems->fetchAll();
+
+    $stmtPromos = $pdo->prepare(
+        'SELECT pp.id AS pedido_promocion_id, pp.promocion_id AS id, pp.nombre_promocion AS nombre,
+                pp.precio_unitario AS precio, pp.cantidad,
+                (pp.precio_unitario * pp.cantidad) AS subtotal
+         FROM pedido_promociones pp
+         WHERE pp.pedido_id = :pedido_id'
+    );
+    $stmtPromos->execute(['pedido_id' => $pedidoId]);
+    $promos = $stmtPromos->fetchAll();
+
+    if (count($promos) > 0) {
+        $stmtDetalle = $pdo->prepare(
+            'SELECT ppi.producto_id AS id, pr.nombre, ppi.cantidad_por_combo
+             FROM pedido_promocion_items ppi
+             JOIN productos pr ON pr.id = ppi.producto_id
+             WHERE ppi.pedido_promocion_id = :pp_id
+             ORDER BY pr.nombre ASC'
+        );
+
+        foreach ($promos as &$promo) {
+            $ppId = (int) $promo['pedido_promocion_id'];
+            $cantCombos = (int) $promo['cantidad'];
+            $stmtDetalle->execute(['pp_id' => $ppId]);
+            $prods = $stmtDetalle->fetchAll();
+            foreach ($prods as &$pr) {
+                $pr['id'] = (int) $pr['id'];
+                $pr['cantidad_por_combo'] = (int) $pr['cantidad_por_combo'];
+                $pr['cantidad_total'] = $pr['cantidad_por_combo'] * $cantCombos;
+            }
+            unset($pr);
+
+            $promo['pedido_promocion_id'] = $ppId;
+            $promo['id'] = $promo['id'] !== null ? (int) $promo['id'] : null;
+            $promo['cantidad'] = $cantCombos;
+            $promo['precio'] = (float) $promo['precio'];
+            $promo['subtotal'] = (float) $promo['subtotal'];
+            $promo['productos'] = $prods;
+        }
+        unset($promo);
+    }
+
+    return [
+        'items' => $items,
+        'promociones' => $promos,
+    ];
+}
+
 $metodo = $_SERVER['REQUEST_METHOD'];
 
 if ($metodo === 'GET') {
@@ -17,18 +76,11 @@ if ($metodo === 'GET') {
                 responder(['error' => 'Pedido no encontrado'], 404);
             }
 
-            $stmtItems = $pdo->prepare(
-                'SELECT pi.producto_id AS id, p.nombre, pi.precio_unitario AS precio, pi.cantidad,
-                        (pi.precio_unitario * pi.cantidad) AS subtotal
-                 FROM pedido_items pi
-                 JOIN productos p ON p.id = pi.producto_id
-                 WHERE pi.pedido_id = :pedido_id'
-            );
-            $stmtItems->execute(['pedido_id' => (int) $pedido['id']]);
-
             $pedido['id'] = (int) $pedido['id'];
             $pedido['total'] = (float) $pedido['total'];
-            $pedido['items'] = $stmtItems->fetchAll();
+            $detalle = cargarLineasPedido($pdo, $pedido['id']);
+            $pedido['items'] = $detalle['items'];
+            $pedido['promociones'] = $detalle['promociones'];
 
             responder($pedido);
         }
@@ -48,19 +100,12 @@ if ($metodo === 'GET') {
             $stmt->execute(['usuario_id' => $usuarioId]);
             $pedidos = $stmt->fetchAll();
 
-            $stmtItems = $pdo->prepare(
-                'SELECT pi.producto_id AS id, p.nombre, pi.precio_unitario AS precio, pi.cantidad,
-                        (pi.precio_unitario * pi.cantidad) AS subtotal
-                 FROM pedido_items pi
-                 JOIN productos p ON p.id = pi.producto_id
-                 WHERE pi.pedido_id = :pedido_id'
-            );
-
             foreach ($pedidos as &$p) {
                 $p['id'] = (int) $p['id'];
                 $p['total'] = (float) $p['total'];
-                $stmtItems->execute(['pedido_id' => $p['id']]);
-                $p['items'] = $stmtItems->fetchAll();
+                $detalle = cargarLineasPedido($pdo, $p['id']);
+                $p['items'] = $detalle['items'];
+                $p['promociones'] = $detalle['promociones'];
             }
             unset($p);
 
@@ -77,21 +122,14 @@ if ($metodo === 'GET') {
              ORDER BY p.id DESC"
         )->fetchAll();
 
-        $stmtItems = $pdoAdmin->prepare(
-            'SELECT pi.producto_id AS id, pr.nombre, pi.precio_unitario AS precio, pi.cantidad,
-                    (pi.precio_unitario * pi.cantidad) AS subtotal
-             FROM pedido_items pi
-             JOIN productos pr ON pr.id = pi.producto_id
-             WHERE pi.pedido_id = :pedido_id'
-        );
-
         foreach ($pedidos as &$p) {
             $p['id'] = (int) $p['id'];
             $p['usuario_id'] = $p['usuario_id'] !== null ? (int) $p['usuario_id'] : null;
             $p['usuario_eliminado'] = $p['usuario_id'] === null;
             $p['total'] = (float) $p['total'];
-            $stmtItems->execute(['pedido_id' => $p['id']]);
-            $p['items'] = $stmtItems->fetchAll();
+            $detalle = cargarLineasPedido($pdoAdmin, $p['id']);
+            $p['items'] = $detalle['items'];
+            $p['promociones'] = $detalle['promociones'];
         }
         unset($p);
 
@@ -179,10 +217,14 @@ if (!is_array($items) || count($items) === 0) {
 try {
     $pdo = conectar();
 
-    $itemsLimpios = array_map(fn($item) => [
-        'id' => (int) ($item['id'] ?? 0),
-        'cantidad' => (int) ($item['cantidad'] ?? 0),
-    ], $items);
+    $itemsLimpios = array_map(function ($item) {
+        $tipo = ($item['tipo'] ?? 'producto') === 'promocion' ? 'promocion' : 'producto';
+        return [
+            'tipo' => $tipo,
+            'id' => (int) ($item['id'] ?? 0),
+            'cantidad' => (int) ($item['cantidad'] ?? 0),
+        ];
+    }, $items);
 
     $stmt = $pdo->prepare('CALL realizar_pedido(:uid, :nombre, :notas, :items)');
     $stmt->execute([
@@ -196,22 +238,14 @@ try {
 
     $pedidoId = (int) $res['id'];
     $total = (float) $res['total'];
-
-    $stmtItems = $pdo->prepare(
-        'SELECT pi.producto_id AS id, p.nombre, pi.precio_unitario AS precio, pi.cantidad,
-                (pi.precio_unitario * pi.cantidad) AS subtotal
-         FROM pedido_items pi
-         JOIN productos p ON p.id = pi.producto_id
-         WHERE pi.pedido_id = :pedido_id'
-    );
-    $stmtItems->execute(['pedido_id' => $pedidoId]);
-    $lineas = $stmtItems->fetchAll();
+    $detalle = cargarLineasPedido($pdo, $pedidoId);
 
     responder([
         'id' => $pedidoId,
         'nombre' => $nombre,
         'notas' => $notas,
-        'items' => $lineas,
+        'items' => $detalle['items'],
+        'promociones' => $detalle['promociones'],
         'total' => $total,
         'creado' => date('c'),
     ], 201);

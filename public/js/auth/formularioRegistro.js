@@ -5,9 +5,9 @@ import {
  validarTelefono,
  validarEstado,
  validarTerminos
-} from '../core/validaciones.js';
+} from '../core/validaciones.js?v=2';
 import '../componentes/cafeTemaBoton.js';
-import { registrarUsuario } from '../core/api.js?v=12';
+import { registrarUsuario } from '../core/api.js?v=13';
 
 const formulario = document.querySelector('.formulario');
 

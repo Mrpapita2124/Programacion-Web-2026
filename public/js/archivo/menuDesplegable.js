@@ -1,4 +1,4 @@
-﻿import { obtenerSesion } from './sesion.js';
+import { obtenerSesion } from '../core/sesion.js';
 
 export function iniciarMenuDesplegable() {
  const asideMenu = document.querySelector('#aside-menu');

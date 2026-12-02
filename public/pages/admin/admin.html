@@ -3,10 +3,10 @@
 
 <head>
           <script src="https://cdn.tailwindcss.com"></script>
-          <script type="module" src="../../js/componentes/cafeAdminHeader.js?v=6" defer></script>
-          <script type="module" src="../../js/componentes/cafeFooter.js" defer></script>
+          <script type="module" src="../../js/componentes/cafeAdminHeader.js?v=7" defer></script>
+          <script type="module" src="../../js/componentes/cafeFooter.js?v=2" defer></script>
           <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
-          <script type="module" src="../../js/admin/admin.js?v=8" defer></script>
+          <script type="module" src="../../js/admin/admin.js?v=9" defer></script>
 
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -63,12 +63,36 @@
                               <div id="paneles-admin-creacion"></div>
 
                               <div id="barra-seccion-activa"
-                                        class="hidden tarjeta rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-                                        <div>
-                                                  <h2 id="titulo-seccion-activa" class="text-lg font-bold"></h2>
-                                                  <p id="desc-seccion-activa" class="text-xs sm:text-sm opacity-75"></p>
+                                        class="hidden tarjeta rounded-2xl p-4 shadow-sm flex flex-col gap-3">
+                                        <div class="flex flex-wrap items-center justify-between gap-3">
+                                                  <div>
+                                                            <h2 id="titulo-seccion-activa" class="text-lg font-bold"></h2>
+                                                            <p id="desc-seccion-activa" class="text-xs sm:text-sm opacity-75"></p>
+                                                  </div>
+                                                  <div id="acciones-seccion-activa" class="flex gap-2"></div>
                                         </div>
-                                        <div id="acciones-seccion-activa" class="flex gap-2"></div>
+                                        <form id="form-editar-seccion" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 items-end pt-2 border-t borde-suave">
+                                                  <div>
+                                                            <label class="block text-xs font-semibold mb-1" for="edit-sec-nombre">Nombre de la sección</label>
+                                                            <input id="edit-sec-nombre" name="nombre" type="text" required
+                                                                      class="input-tema w-full rounded-xl px-3 py-2 text-sm">
+                                                  </div>
+                                                  <div>
+                                                            <label class="block text-xs font-semibold mb-1" for="edit-sec-desc">Descripción</label>
+                                                            <input id="edit-sec-desc" name="descripcion" type="text"
+                                                                      class="input-tema w-full rounded-xl px-3 py-2 text-sm">
+                                                  </div>
+                                                  <div class="flex flex-wrap gap-2">
+                                                            <button type="submit" id="btn-guardar-edicion-seccion"
+                                                                      class="btn-ver-mas px-4 py-2 rounded-xl font-bold text-xs sm:text-sm cursor-pointer">
+                                                                      Guardar cambios
+                                                            </button>
+                                                            <button type="button" id="btn-cancelar-edicion-seccion"
+                                                                      class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm hover:opacity-75 transition cursor-pointer">
+                                                                      Cancelar
+                                                            </button>
+                                                  </div>
+                                        </form>
                               </div>
 
                               <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 w-full"

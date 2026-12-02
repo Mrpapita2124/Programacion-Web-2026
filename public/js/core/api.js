@@ -6,6 +6,8 @@ const URL_CATEGORIAS_PHP = apiUrl('catalogo/categorias.php');
 const URL_USUARIOS_PHP = apiUrl('auth/usuarios.php');
 const URL_LOGIN_PHP = apiUrl('auth/login.php');
 const URL_IMAGENES_PHP = apiUrl('catalogo/producto_imagenes.php');
+const URL_PROMOCIONES_PHP = apiUrl('catalogo/promociones.php');
+const URL_UBICACIONES_PHP = apiUrl('catalogo/ubicaciones.php');
 const URL_ADMIN_PANEL_HTML_PHP = apiUrl('admin/admin_panel_html.php');
 
 let promesaSecciones = null;
@@ -216,5 +218,56 @@ export function obtenerPanelAdminHtml() {
  URL_ADMIN_PANEL_HTML_PHP,
  {},
  'No se pudo cargar la configuración del panel'
+ );
+}
+
+export function obtenerPromociones(todas = false) {
+ const query = todas ? '?todas=1' : '';
+ return solicitarJson(`${URL_PROMOCIONES_PHP}${query}`, {}, 'No se pudieron cargar las promociones');
+}
+
+export function crearPromocion(promocion) {
+ return enviarJson(URL_PROMOCIONES_PHP, 'POST', promocion, 'No se pudo crear la promoción');
+}
+
+export function actualizarPromocion(id, promocion) {
+ return enviarJson(
+ `${URL_PROMOCIONES_PHP}?id=${encodeURIComponent(id)}`,
+ 'PUT',
+ promocion,
+ 'No se pudo actualizar la promoción'
+ );
+}
+
+export function eliminarPromocion(id) {
+ return solicitarJson(
+ `${URL_PROMOCIONES_PHP}?id=${encodeURIComponent(id)}`,
+ { method: 'DELETE' },
+ 'No se pudo eliminar la promoción'
+ );
+}
+
+export function obtenerUbicaciones() {
+ return solicitarJson(URL_UBICACIONES_PHP, {}, 'No se pudieron cargar las ubicaciones');
+}
+
+export function crearUbicacion(ubicacion) {
+ return enviarJson(URL_UBICACIONES_PHP, 'POST', ubicacion, 'No se pudo crear la ubicación');
+}
+
+export function actualizarUbicacion(id, ubicacion) {
+ return enviarJson(
+ `${URL_UBICACIONES_PHP}?id=${encodeURIComponent(id)}`,
+ 'PUT',
+ ubicacion,
+ 'No se pudo actualizar la ubicación'
+ );
+}
+
+export function eliminarUbicacion(id) {
+ return solicitarJson(
+ `${URL_UBICACIONES_PHP}?id=${encodeURIComponent(id)}`,
+ { method: 'DELETE' },
+ 'No se pudo eliminar la ubicación'
  );
 }
