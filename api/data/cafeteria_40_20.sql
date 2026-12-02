@@ -24,6 +24,7 @@ CREATE TABLE categorias (
   id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   nombre varchar(50) NOT NULL UNIQUE,
   descripcion varchar(255) DEFAULT NULL,
+  icono varchar(50) NOT NULL DEFAULT 'coffee',
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -115,6 +116,8 @@ CREATE TABLE promociones (
   precio decimal(10,2) NOT NULL,
   fecha_inicio datetime NOT NULL,
   fecha_fin datetime NOT NULL,
+  imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
+  disponibles int NOT NULL DEFAULT 0,
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -159,6 +162,7 @@ CREATE TABLE ubicaciones (
   horario varchar(150) NOT NULL,
   telefono varchar(20) DEFAULT '',
   mapa_url varchar(500) NOT NULL,
+  imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -169,12 +173,12 @@ INSERT INTO usuarios (nombre, apellidos, email, password, estado, telefono, rol,
   ('Admin', '40-20 Café', 'admin@cafeteria4020.com', 'Admin1234', 'Baja California Sur', '6120000000', 'admin', TRUE, FALSE);
 
 -- Datos iniciales de categorias
-INSERT INTO categorias (id, nombre, descripcion, activo) VALUES
-  (1, 'bebidas frías', 'Opciones refrescantes y frappés', TRUE),
-  (2, 'calientes', 'Café recién hecho para cada momento', TRUE),
-  (3, 'postres', 'Recién horneados para acompañar', TRUE),
-  (4, 'extras', 'Personaliza tu pedido a tu gusto', TRUE),
-  (5, 'snacks', 'Opciones saladas para acompañar tu bebida', TRUE);
+INSERT INTO categorias (id, nombre, descripcion, icono, activo) VALUES
+  (1, 'bebidas frías', 'Opciones refrescantes y frappés', 'snowflake', TRUE),
+  (2, 'calientes', 'Café recién hecho para cada momento', 'coffee', TRUE),
+  (3, 'postres', 'Recién horneados para acompañar', 'cake-slice', TRUE),
+  (4, 'extras', 'Personaliza tu pedido a tu gusto', 'cup-soda', TRUE),
+  (5, 'snacks', 'Opciones saladas para acompañar tu bebida', 'sandwich', TRUE);
 
 -- Datos iniciales de productos
 INSERT INTO productos (id, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, imagen, activo) VALUES
@@ -457,21 +461,21 @@ INSERT INTO promocion_productos (promocion_id, producto_id, cantidad) VALUES
   (3, 18, 1);
 
 -- Datos iniciales de ubicaciones
-INSERT INTO ubicaciones (id, nombre, direccion, horario, telefono, mapa_url, activo) VALUES
-  (1, 'Sucursal Malecón', 'Paseo Álvaro Obregón #420, Zona Centro, La Paz, B.C.S.', 'Lunes a Domingo: 7:00 AM - 10:00 PM', '6121310955', 'https://www.google.com/maps/search/?api=1&query=Malecon+La+Paz+Baja+California+Sur', TRUE),
-  (2, 'Sucursal Centro Histórico', 'Calle Francisco I. Madero #115, Centro, La Paz, B.C.S.', 'Lunes a Sábado: 7:30 AM - 9:30 PM', '6121204020', 'https://www.google.com/maps/search/?api=1&query=Centro+Historico+La+Paz+Baja+California+Sur', TRUE),
-  (3, 'Sucursal Universidad', 'Blvd. Forjadores de Sudcalifornia #3010, Mezquitito, La Paz, B.C.S.', 'Lunes a Viernes: 6:30 AM - 9:00 PM · Sáb: 8:00 AM - 4:00 PM', '6121454020', 'https://www.google.com/maps/search/?api=1&query=UABCS+La+Paz+Baja+California+Sur', TRUE);
+INSERT INTO ubicaciones (id, nombre, direccion, horario, telefono, mapa_url, imagen, activo) VALUES
+  (1, 'Sucursal Malecón', 'Paseo Álvaro Obregón #420, Zona Centro, La Paz, B.C.S.', 'Lunes a Domingo: 7:00 AM - 10:00 PM', '6121310955', 'https://www.google.com/maps/search/?api=1&query=Malecon+La+Paz+Baja+California+Sur', 'placeholder.png', TRUE),
+  (2, 'Sucursal Centro Histórico', 'Calle Francisco I. Madero #115, Centro, La Paz, B.C.S.', 'Lunes a Sábado: 7:30 AM - 9:30 PM', '6121204020', 'https://www.google.com/maps/search/?api=1&query=Centro+Historico+La+Paz+Baja+California+Sur', 'placeholder.png', TRUE),
+  (3, 'Sucursal Universidad', 'Blvd. Forjadores de Sudcalifornia #3010, Mezquitito, La Paz, B.C.S.', 'Lunes a Viernes: 6:30 AM - 9:00 PM · Sáb: 8:00 AM - 4:00 PM', '6121454020', 'https://www.google.com/maps/search/?api=1&query=UABCS+La+Paz+Baja+California+Sur', 'placeholder.png', TRUE);
 
 -- Procedimiento para obtener solo secciones activas que tienen productos asociados
 DELIMITER $$
 CREATE PROCEDURE obtenerSeccionesActivas()
 BEGIN
-  SELECT c.id, c.nombre, c.descripcion
+  SELECT c.id, c.nombre, c.descripcion, c.icono
   FROM categorias c
   INNER JOIN producto_categoria pc ON pc.categoria_id = c.id
   INNER JOIN productos p ON p.id = pc.producto_id
   WHERE c.activo = TRUE AND p.activo = TRUE
-  GROUP BY c.id, c.nombre, c.descripcion
+  GROUP BY c.id, c.nombre, c.descripcion, c.icono
   ORDER BY c.id;
 END $$
 DELIMITER ;
@@ -828,6 +832,36 @@ BEGIN
   ) req ON req.producto_id = p.id
   SET p.disponibles = p.disponibles - req.total_pedida;
 
+  UPDATE promociones pr
+  SET pr.disponibles = COALESCE((
+    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
+    FROM promocion_productos pp
+    INNER JOIN productos p ON p.id = pp.producto_id
+    WHERE pp.promocion_id = pr.id
+  ), 0)
+  WHERE pr.id IN (
+    SELECT DISTINCT pp2.promocion_id
+    FROM promocion_productos pp2
+    WHERE pp2.producto_id IN (
+      SELECT producto_id FROM (
+        SELECT jt.ref_id AS producto_id
+        FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
+          tipo varchar(20) PATH '$.tipo',
+          ref_id int PATH '$.id'
+        )) jt
+        WHERE COALESCE(jt.tipo, 'producto') = 'producto'
+        UNION
+        SELECT pp3.producto_id
+        FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
+          tipo varchar(20) PATH '$.tipo',
+          ref_id int PATH '$.id'
+        )) jt
+        INNER JOIN promocion_productos pp3 ON pp3.promocion_id = jt.ref_id
+        WHERE jt.tipo = 'promocion'
+      ) prod_afectados
+    )
+  );
+
   COMMIT;
 
   SELECT nuevo_pedido_id AS id, total_calculado AS total;
@@ -876,11 +910,91 @@ BEGIN
   ) dev ON dev.producto_id = p.id
   SET p.disponibles = p.disponibles + dev.total_devolver;
 
+  UPDATE promociones pr
+  SET pr.disponibles = COALESCE((
+    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
+    FROM promocion_productos pp
+    INNER JOIN productos p ON p.id = pp.producto_id
+    WHERE pp.promocion_id = pr.id
+  ), 0);
+
   UPDATE pedidos
   SET estado = 'cancelado'
   WHERE id = pid;
 
   COMMIT;
+END $$
+
+DROP TRIGGER IF EXISTS trg_promociones_before_insert $$
+CREATE TRIGGER trg_promociones_before_insert
+BEFORE INSERT ON promociones
+FOR EACH ROW
+BEGIN
+  SET NEW.disponibles = 0;
+END $$
+
+DROP TRIGGER IF EXISTS trg_promocion_productos_after_insert $$
+CREATE TRIGGER trg_promocion_productos_after_insert
+AFTER INSERT ON promocion_productos
+FOR EACH ROW
+BEGIN
+  UPDATE promociones pr
+  SET pr.disponibles = COALESCE((
+    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
+    FROM promocion_productos pp
+    INNER JOIN productos p ON p.id = pp.producto_id
+    WHERE pp.promocion_id = NEW.promocion_id
+  ), 0)
+  WHERE pr.id = NEW.promocion_id;
+END $$
+
+DROP TRIGGER IF EXISTS trg_promocion_productos_after_update $$
+CREATE TRIGGER trg_promocion_productos_after_update
+AFTER UPDATE ON promocion_productos
+FOR EACH ROW
+BEGIN
+  UPDATE promociones pr
+  SET pr.disponibles = COALESCE((
+    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
+    FROM promocion_productos pp
+    INNER JOIN productos p ON p.id = pp.producto_id
+    WHERE pp.promocion_id = NEW.promocion_id
+  ), 0)
+  WHERE pr.id = NEW.promocion_id;
+END $$
+
+DROP TRIGGER IF EXISTS trg_promocion_productos_after_delete $$
+CREATE TRIGGER trg_promocion_productos_after_delete
+AFTER DELETE ON promocion_productos
+FOR EACH ROW
+BEGIN
+  UPDATE promociones pr
+  SET pr.disponibles = COALESCE((
+    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
+    FROM promocion_productos pp
+    INNER JOIN productos p ON p.id = pp.producto_id
+    WHERE pp.promocion_id = OLD.promocion_id
+  ), 0)
+  WHERE pr.id = OLD.promocion_id;
+END $$
+
+DROP TRIGGER IF EXISTS trg_productos_after_update_disponibles $$
+CREATE TRIGGER trg_productos_after_update_disponibles
+AFTER UPDATE ON productos
+FOR EACH ROW
+BEGIN
+  IF NEW.disponibles <> OLD.disponibles THEN
+    UPDATE promociones pr
+    SET pr.disponibles = COALESCE((
+      SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
+      FROM promocion_productos pp
+      INNER JOIN productos p ON p.id = pp.producto_id
+      WHERE pp.promocion_id = pr.id
+    ), 0)
+    WHERE pr.id IN (
+      SELECT promocion_id FROM promocion_productos WHERE producto_id = NEW.id
+    );
+  END IF;
 END $$
 DELIMITER ;
 

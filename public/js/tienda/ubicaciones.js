@@ -1,25 +1,31 @@
-import '../componentes/cafeHeader.js?v=8';
-import '../componentes/cafeFooter.js?v=2';
+﻿import { bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
+bloquearTiendaParaStaff('../..');
+
+import '../componentes/cafeHeader.js?v=12';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
-import '../componentes/cafeMenuLateral.js?v=6';
-import { obtenerUbicaciones, obtenerProductos } from '../core/api.js?v=13';
+import '../componentes/cafeMenuLateral.js?v=8';
+import { obtenerUbicaciones, obtenerProductos } from '../core/api.js?v=14';
 import { iniciarSugerenciasBusqueda } from './buscadorSugerencias.js?v=2';
-import { iniciarCarrito, renderizarCarrito } from './carrito.js?v=3';
+import { iniciarCarrito, renderizarCarrito } from './carrito.js?v=7';
 import { escaparHtml } from '../core/seguridad.js';
 
 const contenedorUbicaciones = document.querySelector('#contenedor-ubicaciones');
 const busquedaInput = document.querySelector('#busqueda');
+const PLACEHOLDER_URL = new URL('../../../api/img/ubicaciones/placeholder.png', import.meta.url).href;
 
 let listaProductos = [];
 
 function crearTarjetaUbicacionHtml(ub) {
   const telLimpio = String(ub.telefono || '').replace(/\D+/g, '');
+  const imgUrl = ub.imagen || PLACEHOLDER_URL;
   return `
-    <article class="tarjeta rounded-2xl p-6 shadow-xl flex flex-col justify-between gap-4 border borde-suave">
+    <article class="tarjeta rounded-2xl p-6 shadow-xl flex flex-col justify-between gap-4">
       <div class="flex flex-col gap-3">
-        <div class="flex items-start justify-between gap-3">
-          <h2 class="text-xl sm:text-2xl font-extrabold">${escaparHtml(ub.nombre)}</h2>
-          <span class="categoria-badge text-xs font-bold uppercase px-2.5 py-1 rounded-full shrink-0">Sucursal</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold">${escaparHtml(ub.nombre)}</h2>
+
+        <div class="w-full h-48 rounded-xl overflow-hidden bg-black/10 shadow-sm">
+          <img src="${escaparHtml(imgUrl)}" alt="Foto de ${escaparHtml(ub.nombre)}" class="w-full h-full object-cover">
         </div>
 
         <div class="flex flex-col gap-2 text-sm sm:text-base opacity-90">

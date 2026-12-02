@@ -2,6 +2,15 @@
 require_once dirname(__DIR__) . '/core/helpers.php';
 require_once dirname(__DIR__) . '/core/db.php';
 
+function normalizarIconoCategoria(?string $icono): string
+{
+    $limpio = strtolower(trim((string) $icono));
+    if ($limpio === '' || !preg_match('/^[a-z0-9-]{1,50}$/', $limpio)) {
+        return 'coffee';
+    }
+    return $limpio;
+}
+
 $metodo = $_SERVER['REQUEST_METHOD'];
 $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
 
@@ -11,16 +20,17 @@ try {
             requerirRol(['admin', 'empleado']);
             $pdo = conectar('admin');
             $secciones = $pdo->query(
-                'SELECT c.id, c.nombre, c.descripcion, COUNT(pc.producto_id) AS total_productos
+                'SELECT c.id, c.nombre, c.descripcion, c.icono, COUNT(pc.producto_id) AS total_productos
                  FROM categorias c
                  LEFT JOIN producto_categoria pc ON pc.categoria_id = c.id
                  WHERE c.activo = TRUE
-                 GROUP BY c.id, c.nombre, c.descripcion
+                 GROUP BY c.id, c.nombre, c.descripcion, c.icono
                  ORDER BY c.id'
             )->fetchAll();
 
             foreach ($secciones as &$s) {
                 $s['id'] = (int) $s['id'];
+                $s['icono'] = normalizarIconoCategoria($s['icono'] ?? 'coffee');
                 $s['total_productos'] = (int) $s['total_productos'];
             }
             unset($s);
@@ -34,6 +44,7 @@ try {
 
         foreach ($secciones as &$s) {
             $s['id'] = (int) $s['id'];
+            $s['icono'] = normalizarIconoCategoria($s['icono'] ?? 'coffee');
         }
         unset($s);
 
@@ -48,6 +59,7 @@ try {
             $datos = leerJson();
             $nombre = trim($datos['nombre'] ?? '');
             $descripcion = trim($datos['descripcion'] ?? '');
+            $icono = normalizarIconoCategoria($datos['icono'] ?? 'coffee');
 
             if (mb_strlen($nombre, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') > 50) {
                 responder(['error' => 'El nombre de la sección debe tener entre 2 y 50 caracteres'], 422);
@@ -59,13 +71,14 @@ try {
                 responder(['error' => 'Ya existe una sección con ese nombre'], 409);
             }
 
-            $stmt = $pdo->prepare('INSERT INTO categorias (nombre, descripcion, activo) VALUES (:nombre, :descripcion, TRUE)');
-            $stmt->execute(['nombre' => $nombre, 'descripcion' => $descripcion]);
+            $stmt = $pdo->prepare('INSERT INTO categorias (nombre, descripcion, icono, activo) VALUES (:nombre, :descripcion, :icono, TRUE)');
+            $stmt->execute(['nombre' => $nombre, 'descripcion' => $descripcion, 'icono' => $icono]);
 
             responder([
                 'id' => (int) $pdo->lastInsertId(),
                 'nombre' => $nombre,
                 'descripcion' => $descripcion,
+                'icono' => $icono,
                 'total_productos' => 0,
             ], 201);
             break;
@@ -77,15 +90,16 @@ try {
             $datos = leerJson();
             $nombre = trim($datos['nombre'] ?? '');
             $descripcion = trim($datos['descripcion'] ?? '');
+            $icono = normalizarIconoCategoria($datos['icono'] ?? 'coffee');
 
             if (mb_strlen($nombre, 'UTF-8') < 2 || mb_strlen($nombre, 'UTF-8') > 50) {
                 responder(['error' => 'El nombre de la sección debe tener entre 2 y 50 caracteres'], 422);
             }
 
-            $stmt = $pdo->prepare('UPDATE categorias SET nombre = :nombre, descripcion = :descripcion WHERE id = :id');
-            $stmt->execute(['nombre' => $nombre, 'descripcion' => $descripcion, 'id' => $id]);
+            $stmt = $pdo->prepare('UPDATE categorias SET nombre = :nombre, descripcion = :descripcion, icono = :icono WHERE id = :id');
+            $stmt->execute(['nombre' => $nombre, 'descripcion' => $descripcion, 'icono' => $icono, 'id' => $id]);
 
-            responder(['id' => $id, 'nombre' => $nombre, 'descripcion' => $descripcion]);
+            responder(['id' => $id, 'nombre' => $nombre, 'descripcion' => $descripcion, 'icono' => $icono]);
             break;
 
         case 'DELETE':

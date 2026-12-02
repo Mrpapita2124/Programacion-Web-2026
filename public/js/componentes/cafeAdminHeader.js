@@ -1,4 +1,4 @@
-import { obtenerSesion, cerrarSesion } from '../core/sesion.js';
+﻿import { obtenerSesion, cerrarSesion } from '../core/sesion.js';
 import { escaparHtml } from '../core/seguridad.js';
 
 class CafeAdminHeader extends HTMLElement {
@@ -62,7 +62,7 @@ class CafeAdminHeader extends HTMLElement {
 
     this.innerHTML = `
       <header class="w-full shadow-md transition-colors duration-300" id="header">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-6 px-4 sm:px-8 py-3">
+        <div class="max-w-7xl xl:max-w-[92%] mx-auto flex flex-wrap items-center justify-between gap-3 sm:gap-6 px-4 sm:px-8 py-3">
           <a href="${esAdmin ? 'admin.html' : 'adminPedidos.html'}" class="shrink-0" aria-label="Ir al inicio del panel">
             <img src="../../assets/img/recursos/logo.png" alt="Logo de 40-20 Café"
               class="h-12 sm:h-16 w-auto transition-transform duration-300 hover:scale-105">
@@ -73,13 +73,9 @@ class CafeAdminHeader extends HTMLElement {
             class="flex-1 min-w-[200px] max-w-xl h-10 sm:h-11 rounded-xl px-4 shadow-sm transition">
 
           <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-            <a href="../tienda/productos.html"
-              class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold hover:opacity-75 transition">
-              Ver tienda ↗
-            </a>
             <span class="text-sm font-semibold hidden sm:inline">${escaparHtml(nombreAdmin)}</span>
             <button type="button" id="btn-cerrar-sesion"
-              class="btn-ver-mas px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">
+              class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold hover:opacity-75 transition cursor-pointer">
               Cerrar sesión
             </button>
           </div>
@@ -87,7 +83,7 @@ class CafeAdminHeader extends HTMLElement {
 
         <nav class="subnav w-full" aria-label="Navegación del panel">
           <ul
-            class="max-w-7xl mx-auto flex items-center gap-2 sm:gap-5 px-4 sm:px-8 py-2 overflow-x-auto text-sm sm:text-base font-semibold whitespace-nowrap">
+            class="max-w-7xl xl:max-w-[92%] mx-auto flex items-center gap-2 sm:gap-5 px-4 sm:px-8 py-2 overflow-x-auto text-sm sm:text-base font-semibold whitespace-nowrap">
             ${linksNavHtml}
           </ul>
         </nav>

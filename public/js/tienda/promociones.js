@@ -1,16 +1,20 @@
-import '../componentes/cafeHeader.js?v=8';
-import '../componentes/cafeFooter.js?v=2';
+﻿import { bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
+bloquearTiendaParaStaff('../..');
+
+import '../componentes/cafeHeader.js?v=12';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
-import '../componentes/cafeMenuLateral.js?v=6';
-import { obtenerPromociones, obtenerProductos } from '../core/api.js?v=13';
+import '../componentes/cafeMenuLateral.js?v=8';
+import { obtenerPromociones, obtenerProductos } from '../core/api.js?v=15';
 import { iniciarSugerenciasBusqueda } from './buscadorSugerencias.js?v=2';
-import { iniciarCarrito, agregarPromocionAlCarrito, renderizarCarrito } from './carrito.js?v=3';
+import { iniciarCarrito, agregarPromocionAlCarrito, renderizarCarrito } from './carrito.js?v=7';
 import { escaparHtml } from '../core/seguridad.js';
 
 const contenedorVigentes = document.querySelector('#contenedor-promociones');
 const seccionProximas = document.querySelector('#seccion-proximas');
 const contenedorProximas = document.querySelector('#contenedor-proximas');
 const busquedaInput = document.querySelector('#busqueda');
+const PLACEHOLDER_URL = new URL('../../../api/img/promociones/placeholder.png', import.meta.url).href;
 
 let listaProductos = [];
 let listaPromociones = [];
@@ -31,15 +35,7 @@ function crearTarjetaComboHtml(promo, esProxima = false) {
   const agotado = promo.disponibles !== undefined && promo.disponibles <= 0;
   const ahorro = Number(promo.ahorro || 0);
   const precioIndividual = Number(promo.precio_individual || 0);
-
-  const imagenesGaleria = productosCombo.slice(0, 3);
-  const collageHtml = imagenesGaleria.length > 0
-    ? imagenesGaleria.map((pr) => `
-        <div class="flex-1 min-w-0 h-full flex items-center justify-center p-2 bg-black/10 rounded-xl overflow-hidden">
-          <img src="${escaparHtml(pr.imagen)}" alt="${escaparHtml(pr.nombre)}" class="max-h-36 sm:max-h-40 w-auto object-contain drop-shadow-md">
-        </div>
-      `).join('<span class="text-xl sm:text-2xl font-extrabold opacity-70 shrink-0">+</span>')
-    : `<div class="w-full h-full flex items-center justify-center bg-black/10 rounded-xl"><span class="text-sm opacity-70">Combo</span></div>`;
+  const imgUrl = promo.imagen || PLACEHOLDER_URL;
 
   const listaIncluyeHtml = productosCombo.map((pr) => `
     <li class="flex items-center justify-between gap-2 text-sm py-1 border-b borde-suave last:border-b-0">
@@ -64,29 +60,18 @@ function crearTarjetaComboHtml(promo, esProxima = false) {
       </button>`;
 
   return `
-    <article class="tarjeta rounded-2xl overflow-hidden shadow-xl p-5 sm:p-6 flex flex-col gap-4 border borde-suave">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="categoria-badge text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">
-            Combo
-          </span>
-          ${ahorro > 0 ? `
-            <span class="estado-entregado text-xs font-extrabold px-3 py-1 rounded-full">
-              ¡Ahorras $${ahorro.toFixed(2)}!
-            </span>
-          ` : ''}
-        </div>
+    <article class="tarjeta rounded-2xl overflow-hidden shadow-xl p-5 sm:p-6 flex flex-col gap-4">
+      <div class="flex justify-end">
         <span class="text-xs font-semibold opacity-75">${escaparHtml(textoVigencia)}</span>
       </div>
 
-      <div class="w-full h-44 sm:h-48 flex items-center justify-center gap-2">
-        ${collageHtml}
+      <div class="w-full h-48 sm:h-56 rounded-xl overflow-hidden bg-black/10 shadow-sm">
+        <img src="${escaparHtml(imgUrl)}" alt="${escaparHtml(promo.nombre)}" class="w-full h-full object-cover">
       </div>
 
       <div class="flex flex-col gap-1.5">
         <h3 class="text-xl sm:text-2xl font-extrabold">${escaparHtml(promo.nombre)}</h3>
-        ${promo.descripcion ? `<p class="text-sm sm:text-base font-semibold opacity-90">${escaparHtml(promo.descripcion)}</p>` : ''}
-        ${promo.descripcion_larga ? `<p class="text-xs sm:text-sm opacity-80 leading-relaxed">${escaparHtml(promo.descripcion_larga)}</p>` : ''}
+        ${promo.descripcion_larga ? `<p class="text-xs sm:text-sm opacity-85 leading-relaxed">${escaparHtml(promo.descripcion_larga)}</p>` : ''}
       </div>
 
       <div class="mini-tarjeta rounded-xl p-3.5">
@@ -97,11 +82,11 @@ function crearTarjetaComboHtml(promo, esProxima = false) {
       </div>
 
       <div class="mt-auto pt-2 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-col">
+        <div class="flex flex-col gap-1">
           ${ahorro > 0 ? `<span class="text-xs line-through opacity-65">Individual: $${precioIndividual.toFixed(2)}</span>` : ''}
-          <div class="flex items-baseline gap-2">
+          <div class="flex flex-wrap items-center gap-3">
             <span class="text-2xl sm:text-3xl font-extrabold">$${Number(promo.precio).toFixed(2)}</span>
-            ${!esProxima ? `<span class="precio-badge text-xs font-semibold px-2.5 py-0.5 rounded-full">${agotado ? 'Sin stock' : `Disponibles: ${escaparHtml(promo.disponibles)}`}</span>` : ''}
+            ${!esProxima ? `<span class="precio-badge text-sm sm:text-base font-extrabold px-3.5 py-1 rounded-full">${agotado ? 'Sin stock' : `Disponibles: ${escaparHtml(promo.disponibles)}`}</span>` : ''}
           </div>
         </div>
         ${botonHtml}

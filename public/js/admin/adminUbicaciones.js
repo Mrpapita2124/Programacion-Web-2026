@@ -1,13 +1,14 @@
-import '../componentes/cafeAdminHeader.js?v=7';
-import '../componentes/cafeFooter.js?v=2';
+import '../componentes/cafeAdminHeader.js?v=11';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import {
   obtenerUbicaciones,
   crearUbicacion,
   actualizarUbicacion,
-  eliminarUbicacion
-} from '../core/api.js?v=13';
-import { obtenerSesion } from '../core/sesion.js';
+  eliminarUbicacion,
+  subirImagenUbicacion
+} from '../core/api.js?v=14';
+import { obtenerSesion } from '../core/sesion.js?v=2';
 import { mostrarError } from '../core/validaciones.js?v=2';
 import { escaparHtml } from '../core/seguridad.js';
 
@@ -16,23 +17,49 @@ if (!sesion || sesion.rol !== 'admin') {
   window.location.href = '../auth/formularioInicioSesion.html';
 }
 
+const panelUbicacion = document.querySelector('#panel-ubicacion');
+const btnToggleUbicacion = document.querySelector('#btn-toggle-ubicacion');
 const formUbicacion = document.querySelector('#form-ubicacion');
 const tituloForm = document.querySelector('#titulo-form-ubicacion');
 const btnGuardar = document.querySelector('#btn-guardar-ubicacion');
+const btnResetUb = document.querySelector('#btn-reset-ubicacion');
+const btnCancelarUb = document.querySelector('#btn-cancelar-ubicacion');
 const btnCancelar = document.querySelector('#btn-cancelar-edicion-ubicacion');
 const listaUbicacionesEl = document.querySelector('#lista-ubicaciones-admin');
 const mensajeBox = document.querySelector('#ubicacion-admin-mensaje');
 
+const inputImagen = document.querySelector('#ub-imagen');
+const previewImagen = document.querySelector('#ub-preview');
+const nombreArchivoEl = document.querySelector('#ub-nombre-archivo');
+const btnQuitarFoto = document.querySelector('#btn-quitar-foto-ub');
+
+const PLACEHOLDER_URL = new URL('../../../api/img/ubicaciones/placeholder.png', import.meta.url).href;
 const REGEX_GOOGLE_MAPS = /^https?:\/\/([a-z0-9-]+\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
 
 let ubicaciones = [];
 let ubicacionEditando = null;
+let archivoSeleccionado = null;
+let urlPreviewTemporal = null;
 
 function mostrarMensaje(texto, esError = false) {
   if (!mensajeBox) return;
   mensajeBox.textContent = texto;
   mensajeBox.classList.remove('hidden');
   mensajeBox.style.color = esError ? 'var(--error_texto)' : 'var(--selecionado)';
+}
+
+function limpiarSeleccionFoto() {
+  if (urlPreviewTemporal) {
+    URL.revokeObjectURL(urlPreviewTemporal);
+    urlPreviewTemporal = null;
+  }
+  archivoSeleccionado = null;
+  if (inputImagen) inputImagen.value = '';
+  if (nombreArchivoEl) nombreArchivoEl.textContent = '';
+  if (btnQuitarFoto) btnQuitarFoto.classList.add('hidden');
+  if (previewImagen) {
+    previewImagen.src = ubicacionEditando?.imagen || PLACEHOLDER_URL;
+  }
 }
 
 function limpiarErrores() {
@@ -43,6 +70,8 @@ function resetearFormulario() {
   ubicacionEditando = null;
   formUbicacion.reset();
   limpiarErrores();
+  limpiarSeleccionFoto();
+  if (previewImagen) previewImagen.src = PLACEHOLDER_URL;
   tituloForm.textContent = 'Registrar nueva sucursal';
   btnGuardar.textContent = 'Crear ubicación';
   btnCancelar.classList.add('hidden');
@@ -51,15 +80,18 @@ function resetearFormulario() {
 function cargarUbicacionEnFormulario(ub) {
   ubicacionEditando = ub;
   limpiarErrores();
+  limpiarSeleccionFoto();
   formUbicacion.nombre.value = ub.nombre || '';
   formUbicacion.horario.value = ub.horario || '';
   formUbicacion.telefono.value = ub.telefono || '';
   formUbicacion.direccion.value = ub.direccion || '';
   formUbicacion.mapa_url.value = ub.mapa_url || '';
+  if (previewImagen) previewImagen.src = ub.imagen || PLACEHOLDER_URL;
   tituloForm.textContent = `Editando sucursal #${ub.id}: ${ub.nombre}`;
   btnGuardar.textContent = 'Guardar cambios';
   btnCancelar.classList.remove('hidden');
-  formUbicacion.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  panelUbicacion?.classList.remove('hidden');
+  panelUbicacion?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function renderizarUbicaciones() {
@@ -69,8 +101,8 @@ function renderizarUbicaciones() {
   }
 
   listaUbicacionesEl.innerHTML = ubicaciones.map((ub) => `
-    <article class="tarjeta rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4 border borde-suave">
-      <div class="flex flex-col gap-2">
+    <article class="tarjeta rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4">
+      <div class="flex flex-col gap-3">
         <div class="flex items-start justify-between gap-2">
           <h3 class="text-lg sm:text-xl font-extrabold">${escaparHtml(ub.nombre)}</h3>
           <a href="${escaparHtml(ub.mapa_url)}" target="_blank" rel="noopener noreferrer"
@@ -78,6 +110,12 @@ function renderizarUbicaciones() {
             Abrir Maps ↗
           </a>
         </div>
+
+        <div class="w-full h-44 rounded-xl overflow-hidden bg-black/10">
+          <img src="${escaparHtml(ub.imagen || PLACEHOLDER_URL)}" alt="Foto de ${escaparHtml(ub.nombre)}"
+            class="w-full h-full object-cover">
+        </div>
+
         <p class="text-sm opacity-90"><strong>Dirección:</strong> ${escaparHtml(ub.direccion)}</p>
         ${ub.horario ? `<p class="text-xs sm:text-sm opacity-80"><strong>Horario:</strong> ${escaparHtml(ub.horario)}</p>` : ''}
         ${ub.telefono ? `<p class="text-xs sm:text-sm opacity-80"><strong>Teléfono:</strong> ${escaparHtml(ub.telefono)}</p>` : ''}
@@ -108,7 +146,51 @@ async function cargarUbicaciones() {
   }
 }
 
-btnCancelar.addEventListener('click', resetearFormulario);
+inputImagen?.addEventListener('change', () => {
+  const archivo = inputImagen.files?.[0];
+  if (!archivo) return;
+  if (urlPreviewTemporal) URL.revokeObjectURL(urlPreviewTemporal);
+  archivoSeleccionado = archivo;
+  urlPreviewTemporal = URL.createObjectURL(archivo);
+  if (previewImagen) previewImagen.src = urlPreviewTemporal;
+  if (nombreArchivoEl) nombreArchivoEl.textContent = archivo.name;
+  if (btnQuitarFoto) btnQuitarFoto.classList.remove('hidden');
+});
+
+btnQuitarFoto?.addEventListener('click', limpiarSeleccionFoto);
+
+btnToggleUbicacion?.addEventListener('click', () => {
+  const estabaOculto = panelUbicacion?.classList.contains('hidden');
+  if (estabaOculto) {
+    resetearFormulario();
+    panelUbicacion.classList.remove('hidden');
+  } else if (ubicacionEditando) {
+    resetearFormulario();
+  } else {
+    panelUbicacion?.classList.add('hidden');
+  }
+});
+
+btnResetUb?.addEventListener('click', () => {
+  formUbicacion.nombre.value = '';
+  formUbicacion.horario.value = '';
+  formUbicacion.telefono.value = '';
+  formUbicacion.direccion.value = '';
+  formUbicacion.mapa_url.value = '';
+  limpiarErrores();
+  limpiarSeleccionFoto();
+  if (previewImagen) previewImagen.src = PLACEHOLDER_URL;
+});
+
+btnCancelarUb?.addEventListener('click', () => {
+  resetearFormulario();
+  panelUbicacion?.classList.add('hidden');
+});
+
+btnCancelar.addEventListener('click', () => {
+  resetearFormulario();
+  panelUbicacion?.classList.add('hidden');
+});
 
 formUbicacion.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -159,14 +241,20 @@ formUbicacion.addEventListener('submit', async (e) => {
   btnGuardar.textContent = 'Guardando...';
 
   try {
+    let guardada;
     if (ubicacionEditando) {
-      await actualizarUbicacion(ubicacionEditando.id, payload);
-      mostrarMensaje('Sucursal actualizada correctamente.');
+      guardada = await actualizarUbicacion(ubicacionEditando.id, payload);
     } else {
-      await crearUbicacion(payload);
-      mostrarMensaje('Sucursal creada correctamente.');
+      guardada = await crearUbicacion(payload);
     }
+
+    if (archivoSeleccionado && guardada?.id) {
+      await subirImagenUbicacion(guardada.id, archivoSeleccionado);
+    }
+
+    mostrarMensaje(ubicacionEditando ? 'Sucursal actualizada correctamente.' : 'Sucursal creada correctamente.');
     resetearFormulario();
+    panelUbicacion?.classList.add('hidden');
     await cargarUbicaciones();
   } catch (error) {
     mostrarMensaje(error.message || 'No se pudo guardar la sucursal.', true);

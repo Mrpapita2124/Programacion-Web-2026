@@ -1,11 +1,13 @@
-import '../componentes/cafeHeader.js?v=8';
-import '../componentes/cafeFooter.js?v=2';
+﻿import { bloquearTiendaParaStaff, estaLogueado } from '../core/sesion.js?v=2';
+bloquearTiendaParaStaff('../..');
+
+import '../componentes/cafeHeader.js?v=12';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
-import '../componentes/cafeMenuLateral.js?v=6';
+import '../componentes/cafeMenuLateral.js?v=8';
 import { obtenerProductos, obtenerProductoPorId } from '../core/api.js?v=13';
 import { iniciarSugerenciasBusqueda } from './buscadorSugerencias.js?v=2';
-import { iniciarCarrito, agregarAlCarrito, renderizarCarrito } from './carrito.js?v=3';
-import { estaLogueado } from '../core/sesion.js';
+import { iniciarCarrito, agregarAlCarrito, renderizarCarrito } from './carrito.js?v=7';
 import { escaparHtml } from '../core/seguridad.js';
 
 const contenedorProducto = document.querySelector('#contenedor-producto');
@@ -22,7 +24,7 @@ function crearTarjetaHtml(item) {
   const unidadTexto = item.unidad_medida ? ` / ${escaparHtml(item.unidad_medida)}` : '';
   const agotado = item.disponibles !== undefined && item.disponibles <= 0;
   return `
-    <article class="tarjeta flex flex-col h-full max-w-sm rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10">
+    <article class="tarjeta w-full max-w-[300px] mx-auto flex flex-col h-full rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10">
       <a href="producto.html?id=${encodeURIComponent(item.id)}" class="flex flex-col flex-1 cursor-pointer">
         <div class="w-full h-44 sm:h-52 shrink-0 flex items-center justify-center bg-black/10 overflow-hidden">
           <img class="w-full h-full object-contain" src="${escaparHtml(item.imagen)}" alt="${escaparHtml(item.nombre)}">
@@ -32,10 +34,10 @@ function crearTarjetaHtml(item) {
           <p class="text-xs sm:text-base mb-2 line-clamp-2 opacity-85">${escaparHtml(item.descripcion)}</p>
         </div>
       </a>
-      <div class="px-4 sm:px-6 pb-4 pt-2 flex flex-wrap items-center justify-between gap-2">
-        <span class="precio-badge inline-block rounded-full px-3 py-1 text-sm font-semibold">$${escaparHtml(item.precio)}${unidadTexto}</span>
+      <div class="px-4 sm:px-5 pb-4 pt-2 flex flex-wrap items-center justify-between gap-2">
+        <span class="precio-badge inline-block rounded-full px-3 py-1 text-sm font-semibold whitespace-nowrap">$${escaparHtml(item.precio)}${unidadTexto}</span>
         <button type="button" data-agregar-id="${escaparHtml(item.id)}" ${agotado ? 'disabled' : ''}
-          class="btn-ver-mas min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+          class="btn-ver-mas min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
           ${agotado ? 'Agotado' : '+ Agregar'}
         </button>
       </div>
@@ -67,32 +69,31 @@ function renderizarProducto(item) {
   `).join('');
 
   contenedorProducto.innerHTML = `
-    <div class="tarjeta rounded-2xl overflow-hidden shadow-xl p-6 sm:p-8 md:p-10 flex flex-col md:flex-row items-center gap-8 md:gap-12">
-      <div class="w-full md:w-1/2 flex flex-col items-center gap-4">
-        <div class="w-full flex justify-center">
-          <img id="imagen-principal" src="${escaparHtml(imagenes[0])}" alt="${escaparHtml(item.nombre)}" class="h-72 sm:h-80 md:h-96 w-auto max-w-full object-contain rounded-xl drop-shadow-md transition-all duration-200">
-        </div>
-        <div class="flex items-center justify-center gap-2.5 overflow-x-auto max-w-full py-1 px-1">
-          ${miniaturasHtml}
-        </div>
+    <div class="tarjeta rounded-2xl overflow-hidden shadow-xl p-6 sm:p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-x-12 md:gap-y-4 items-stretch">
+      <div class="w-full flex justify-center items-center md:col-start-1 md:row-start-1">
+        <img id="imagen-principal" src="${escaparHtml(imagenes[0])}" alt="${escaparHtml(item.nombre)}" class="h-72 sm:h-80 md:h-96 w-auto max-w-full object-contain rounded-xl drop-shadow-md transition-all duration-200">
       </div>
-      <div class="w-full md:w-1/2 flex flex-col items-start gap-4">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="categoria-badge inline-block font-semibold text-xs uppercase tracking-wider px-3.5 py-1.5 rounded-full shadow-sm">
-            ${escaparHtml(item.categoria)}
-          </span>
-          <span class="precio-badge inline-block font-semibold text-xs px-3 py-1.5 rounded-full">
-            ${escaparHtml(textoStock)}
-          </span>
+      <div class="flex items-center justify-center gap-2.5 overflow-x-auto max-w-full py-1 px-1 md:col-start-1 md:row-start-2">
+        ${miniaturasHtml}
+      </div>
+      <div class="w-full flex flex-col justify-between items-start gap-6 md:col-start-2 md:row-start-1">
+        <div class="flex flex-col items-start gap-4">
+          <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold">${escaparHtml(item.nombre)}</h1>
+          <p class="text-base sm:text-lg opacity-90 leading-relaxed">${escaparHtml(descripcionLarga)}</p>
         </div>
-        <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold">${escaparHtml(item.nombre)}</h1>
-        <p class="text-base sm:text-lg opacity-90 leading-relaxed">${escaparHtml(descripcionLarga)}</p>
-        <div class="mt-4 flex flex-wrap items-center gap-4">
-          <div class="flex items-baseline gap-2">
-            <span class="text-3xl sm:text-4xl font-extrabold">$${escaparHtml(item.precio)}</span>
-            <span class="text-base sm:text-lg opacity-75 font-semibold">${unidadTexto}</span>
+        <div class="flex flex-col items-start gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-baseline gap-2">
+              <span class="text-3xl sm:text-4xl font-extrabold">$${escaparHtml(item.precio)}</span>
+              <span class="text-base sm:text-lg opacity-75 font-semibold">${unidadTexto}</span>
+            </div>
+            <span class="precio-badge inline-block font-bold text-sm px-3.5 py-1.5 rounded-full">
+              ${escaparHtml(textoStock)}
+            </span>
           </div>
-          ${accionPrincipalHtml}
+          <div>
+            ${accionPrincipalHtml}
+          </div>
         </div>
       </div>
     </div>
@@ -107,7 +108,7 @@ function renderizarRecomendaciones(productoActual) {
   );
 
   if (recomendaciones.length === 0) {
-    recomendaciones = menuCafeteria.filter((item) => item.id !== productoActual.id).slice(0, 4);
+    recomendaciones = menuCafeteria.filter((item) => item.id !== productoActual.id).slice(0, 5);
   }
 
   const subtitulo = document.querySelector('#subtitulo-recomendaciones');

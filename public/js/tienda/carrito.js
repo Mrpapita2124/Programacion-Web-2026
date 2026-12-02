@@ -224,7 +224,7 @@ export function renderizarCarrito() {
         if (!promo) return '';
         const subtotal = (Number(promo.precio) * item.cantidad).toFixed(2);
         const alLimite = promo.disponibles !== undefined && item.cantidad >= promo.disponibles;
-        const imgCombo = promo.productos?.[0]?.imagen || PLACEHOLDER_COMBO_IMG;
+        const imgCombo = promo.imagen || promo.productos?.[0]?.imagen || PLACEHOLDER_COMBO_IMG;
         const resumenIncluye = (promo.productos || [])
           .map((pr) => `${pr.cantidad}× ${pr.nombre}`)
           .join(' + ');
@@ -234,18 +234,18 @@ export function renderizarCarrito() {
             <img src="${escaparHtml(imgCombo)}" alt="${escaparHtml(promo.nombre)}" class="w-14 h-14 object-cover rounded-lg shrink-0">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="categoria-badge text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full">Combo</span>
-                <span class="font-bold text-sm truncate">${escaparHtml(promo.nombre)}</span>
+                <span class="categoria-badge text-xs font-extrabold uppercase px-2 py-0.5 rounded-full">Combo</span>
+                <span class="font-bold text-base truncate">${escaparHtml(promo.nombre)}</span>
               </div>
-              <div class="text-[11px] opacity-80 line-clamp-2 mt-0.5">${escaparHtml(resumenIncluye)}</div>
-              <div class="text-xs opacity-75 mt-0.5">$${escaparHtml(promo.precio)} c/u · Subtotal: $${subtotal}</div>
+              <div class="text-xs opacity-80 line-clamp-2 mt-0.5">${escaparHtml(resumenIncluye)}</div>
+              <div class="text-sm opacity-80 mt-0.5">$${escaparHtml(promo.precio)} c/u · Subtotal: $${subtotal}</div>
               <div class="flex items-center gap-2.5 mt-2">
-                <button type="button" data-accion="menos" aria-label="Disminuir cantidad" class="w-9 h-9 rounded-lg font-bold hover:opacity-75 flex items-center justify-center cursor-pointer">-</button>
-                <span class="text-sm font-bold min-w-[20px] text-center">${escaparHtml(item.cantidad)}</span>
-                <button type="button" data-accion="mas" aria-label="Aumentar cantidad" ${alLimite ? 'disabled' : ''} class="w-9 h-9 rounded-lg font-bold hover:opacity-75 disabled:opacity-40 flex items-center justify-center cursor-pointer">+</button>
+                <button type="button" data-accion="menos" aria-label="Disminuir cantidad" class="w-9 h-9 rounded-lg text-base font-bold hover:opacity-75 flex items-center justify-center cursor-pointer">-</button>
+                <span class="text-base font-bold min-w-[20px] text-center">${escaparHtml(item.cantidad)}</span>
+                <button type="button" data-accion="mas" aria-label="Aumentar cantidad" ${alLimite ? 'disabled' : ''} class="w-9 h-9 rounded-lg text-base font-bold hover:opacity-75 disabled:opacity-40 flex items-center justify-center cursor-pointer">+</button>
               </div>
             </div>
-            <button type="button" data-accion="quitar" class="w-9 h-9 ml-1 flex items-center justify-center rounded-lg text-sm font-bold opacity-75 hover:opacity-100 cursor-pointer" aria-label="Quitar promoción">✕</button>
+            <button type="button" data-accion="quitar" class="w-9 h-9 ml-1 flex items-center justify-center rounded-lg text-base font-bold opacity-75 hover:opacity-100 cursor-pointer" aria-label="Quitar promoción">✕</button>
           </li>
         `;
       }
@@ -259,15 +259,15 @@ export function renderizarCarrito() {
         <li class="mini-tarjeta flex items-center gap-3 p-3 rounded-xl" data-carrito-tipo="producto" data-carrito-id="${escaparHtml(item.id)}">
           <img src="${escaparHtml(prod.imagen)}" alt="${escaparHtml(prod.nombre)}" class="w-14 h-14 object-cover rounded-lg shrink-0">
           <div class="min-w-0 flex-1">
-            <div class="font-bold text-sm truncate">${escaparHtml(prod.nombre)}</div>
-            <div class="text-xs opacity-75">$${escaparHtml(prod.precio)} c/u · Subtotal: $${subtotal}</div>
+            <div class="font-bold text-base truncate">${escaparHtml(prod.nombre)}</div>
+            <div class="text-sm opacity-80">$${escaparHtml(prod.precio)} c/u · Subtotal: $${subtotal}</div>
             <div class="flex items-center gap-2.5 mt-2">
-              <button type="button" data-accion="menos" aria-label="Disminuir cantidad" class="w-9 h-9 rounded-lg font-bold hover:opacity-75 flex items-center justify-center cursor-pointer">-</button>
-              <span class="text-sm font-bold min-w-[20px] text-center">${escaparHtml(item.cantidad)}</span>
-              <button type="button" data-accion="mas" aria-label="Aumentar cantidad" ${alLimite ? 'disabled' : ''} class="w-9 h-9 rounded-lg font-bold hover:opacity-75 disabled:opacity-40 flex items-center justify-center cursor-pointer">+</button>
+              <button type="button" data-accion="menos" aria-label="Disminuir cantidad" class="w-9 h-9 rounded-lg text-base font-bold hover:opacity-75 flex items-center justify-center cursor-pointer">-</button>
+              <span class="text-base font-bold min-w-[20px] text-center">${escaparHtml(item.cantidad)}</span>
+              <button type="button" data-accion="mas" aria-label="Aumentar cantidad" ${alLimite ? 'disabled' : ''} class="w-9 h-9 rounded-lg text-base font-bold hover:opacity-75 disabled:opacity-40 flex items-center justify-center cursor-pointer">+</button>
             </div>
           </div>
-          <button type="button" data-accion="quitar" class="w-9 h-9 ml-1 flex items-center justify-center rounded-lg text-sm font-bold opacity-75 hover:opacity-100 cursor-pointer" aria-label="Quitar producto">✕</button>
+          <button type="button" data-accion="quitar" class="w-9 h-9 ml-1 flex items-center justify-center rounded-lg text-base font-bold opacity-75 hover:opacity-100 cursor-pointer" aria-label="Quitar producto">✕</button>
         </li>
       `;
     })
@@ -303,6 +303,7 @@ export function agregarAlCarrito(id, cantidad = 1) {
 
   guardarCarrito();
   renderizarCarrito();
+  abrirCarrito();
 }
 
 export function agregarPromocionAlCarrito(id, cantidad = 1) {
@@ -435,6 +436,7 @@ export function iniciarCarrito(obtenerLista, obtenerPromos = null) {
         ui.form.reset();
         renderizarCarrito();
         mostrarMensajeCarrito(`¡Pedido #${pedido.id} confirmado! Total: $${Number(pedido.total).toFixed(2)}`);
+        setTimeout(() => window.location.reload(), 900);
       } catch (error) {
         mostrarMensajeCarrito(error.message || 'No se pudo procesar el pedido.', true);
       } finally {

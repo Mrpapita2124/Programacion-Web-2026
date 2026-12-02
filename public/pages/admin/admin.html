@@ -3,10 +3,10 @@
 
 <head>
           <script src="https://cdn.tailwindcss.com"></script>
-          <script type="module" src="../../js/componentes/cafeAdminHeader.js?v=7" defer></script>
-          <script type="module" src="../../js/componentes/cafeFooter.js?v=2" defer></script>
+          <script type="module" src="../../js/componentes/cafeAdminHeader.js?v=11" defer></script>
+          <script type="module" src="../../js/componentes/cafeFooter.js?v=5" defer></script>
           <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
-          <script type="module" src="../../js/admin/admin.js?v=9" defer></script>
+          <script type="module" src="../../js/admin/admin.js?v=14" defer></script>
 
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,7 +22,7 @@
 
           <cafe-admin-header></cafe-admin-header>
 
-          <div class="max-w-7xl w-full mx-auto flex-1 flex flex-col md:flex-row gap-6 p-4 sm:p-6 lg:p-8">
+          <div class="max-w-7xl xl:max-w-[92%] w-full mx-auto flex-1 flex flex-col md:flex-row gap-6 p-4 sm:p-6 lg:p-8">
 
                     <button type="button" id="btn-abrir-filtros"
                               class="tarjeta md:hidden self-end px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition hover:scale-105">
@@ -33,7 +33,7 @@
 
                     <nav id="nav"
                               class="fixed inset-x-0 bottom-0 z-50 translate-y-full transition-transform duration-300 max-h-[75vh] overflow-y-auto rounded-t-2xl shadow-2xl 
- md:static md:inset-auto md:z-auto md:translate-y-0 md:max-h-none md:overflow-visible md:w-56 lg:w-64 shrink-0 md:rounded-2xl md:shadow-lg md:border md:self-start md:sticky md:top-36">
+ md:static md:inset-auto md:z-auto md:translate-y-0 md:max-h-none md:overflow-visible md:w-56 lg:w-64 shrink-0 md:rounded-2xl md:shadow-lg md:self-start md:sticky md:top-36">
                               <div class="flex items-center justify-between mb-3 pb-2.5 md:hidden">
                                         <span class="font-bold text-lg">Secciones</span>
                                         <button type="button" id="btn-cerrar-filtros"
@@ -71,31 +71,42 @@
                                                   </div>
                                                   <div id="acciones-seccion-activa" class="flex gap-2"></div>
                                         </div>
-                                        <form id="form-editar-seccion" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 items-end pt-2 border-t borde-suave">
-                                                  <div>
-                                                            <label class="block text-xs font-semibold mb-1" for="edit-sec-nombre">Nombre de la sección</label>
-                                                            <input id="edit-sec-nombre" name="nombre" type="text" required
-                                                                      class="input-tema w-full rounded-xl px-3 py-2 text-sm">
+                                        <form id="form-editar-seccion" class="hidden flex flex-col gap-3 pt-2 border-t borde-suave">
+                                                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                            <div>
+                                                                      <label class="block text-xs font-semibold mb-1" for="edit-sec-nombre">Nombre de la sección</label>
+                                                                      <input id="edit-sec-nombre" name="nombre" type="text" required
+                                                                                class="input-tema w-full rounded-xl px-3 py-2 text-sm">
+                                                            </div>
+                                                            <div>
+                                                                      <label class="block text-xs font-semibold mb-1" for="edit-sec-desc">Descripción</label>
+                                                                      <input id="edit-sec-desc" name="descripcion" type="text"
+                                                                                class="input-tema w-full rounded-xl px-3 py-2 text-sm">
+                                                            </div>
                                                   </div>
                                                   <div>
-                                                            <label class="block text-xs font-semibold mb-1" for="edit-sec-desc">Descripción</label>
-                                                            <input id="edit-sec-desc" name="descripcion" type="text"
-                                                                      class="input-tema w-full rounded-xl px-3 py-2 text-sm">
+                                                            <span class="block text-xs font-semibold mb-1.5">Ícono de la sección</span>
+                                                            <input type="hidden" id="edit-sec-icono" name="icono" value="coffee">
+                                                            <div id="selector-icono-editar-seccion" class="flex flex-wrap gap-2"></div>
                                                   </div>
                                                   <div class="flex flex-wrap gap-2">
                                                             <button type="submit" id="btn-guardar-edicion-seccion"
                                                                       class="btn-ver-mas px-4 py-2 rounded-xl font-bold text-xs sm:text-sm cursor-pointer">
                                                                       Guardar cambios
                                                             </button>
-                                                            <button type="button" id="btn-cancelar-edicion-seccion"
+                                                            <button type="button" id="btn-reset-editar-seccion"
                                                                       class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm hover:opacity-75 transition cursor-pointer">
+                                                                      Resetear
+                                                            </button>
+                                                            <button type="button" id="btn-cancelar-edicion-seccion"
+                                                                      class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm text-red-500 hover:opacity-75 transition cursor-pointer">
                                                                       Cancelar
                                                             </button>
                                                   </div>
                                         </form>
                               </div>
 
-                              <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 w-full"
+                              <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-3.5 w-full"
                                         id="contenedor-tarjetas">
                                         <p class="col-span-full text-center py-8 opacity-75">Cargando productos...</p>
                               </div>

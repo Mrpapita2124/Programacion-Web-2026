@@ -21,10 +21,10 @@
  <link rel="canonical" href="https://mrpapita2124.github.io/Programacion-Web-2026/">
  <link rel="stylesheet" href="css/variables.css">
  <link rel="stylesheet" href="css/styles.css">
- <script type="module" src="js/componentes/cafeFooter.js?v=2" defer></script>
+ <script type="module" src="js/componentes/cafeFooter.js?v=5" defer></script>
  <script type="module" src="js/componentes/cafeTemaBoton.js" defer></script>
- <script type="module" src="js/componentes/cafeMenuLateral.js?v=6" defer></script>
- <script type="module" src="js/tienda/index.js?v=6" defer></script>
+ <script type="module" src="js/componentes/cafeMenuLateral.js?v=8" defer></script>
+ <script type="module" src="js/tienda/index.js?v=8" defer></script>
 
  <link rel="preconnect" href="https://fonts.googleapis.com">
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,7 +64,7 @@
  </div>
 
  <div
- class="w-full max-w-6xl mx-auto px-6 sm:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 z-10">
+ class="w-full max-w-6xl xl:max-w-[92%] mx-auto px-6 sm:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 z-10">
  <div class="hidden sm:block w-12"></div>
  <div class="flex items-center gap-4 sm:gap-6">
  <img
@@ -79,69 +79,8 @@
  </header>
 
  <nav
- class="nav-principal hidden md:block sticky top-0 z-20 w-full shadow-md transition-colors duration-300">
- <ul class="max-w-4xl mx-auto flex items-center justify-around py-2.5 sm:py-3 px-4">
- <li>
- <a href="pages/tienda/busqueda.html?categoria=calientes" aria-label="Bebidas calientes" title="Bebidas calientes"
- class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
- <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
- stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
- <path d="M10 2v2" />
- <path d="M14 2v2" />
- <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
- <path d="M6 2v2" />
- </svg>
- </a>
- </li>
- <li>
- <a href="pages/tienda/busqueda.html?categoria=bebidas frías" aria-label="Bebidas frías" title="Bebidas frías"
- class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
- <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
- stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
- <path d="m10 20-1.25-2.5L6 18" />
- <path d="M10 4 8.75 6.5 6 6" />
- <path d="m14 20 1.25-2.5L18 18" />
- <path d="m14 4 1.25 2.5L18 6" />
- <path d="m17 21-3-6h-4" />
- <path d="m17 3-3 6 1.5 3" />
- <path d="M2 12h6.5L10 9" />
- <path d="m20 10-1.5 2 1.5 2" />
- <path d="M22 12h-6.5L14 15" />
- <path d="m4 10 1.5 2L4 14" />
- <path d="m7 21 3-6-1.5-3" />
- <path d="m7 3 3 6h4" />
- </svg>
- </a>
- </li>
- <li>
- <a href="pages/tienda/busqueda.html?categoria=postres" aria-label="Postres" title="Postres"
- class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
- <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
- stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
- <path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" />
- <path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1" />
- <path d="M2 21h20" />
- <path d="M7 8v3" />
- <path d="M12 8v3" />
- <path d="M17 8v3" />
- <path d="M7 4h.01" />
- <path d="M12 4h.01" />
- <path d="M17 4h.01" />
- </svg>
- </a>
- </li>
- <li>
- <a href="pages/tienda/busqueda.html?categoria=extras" aria-label="Extras" title="Extras"
- class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
- <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
- stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
- <path d="M8 2h8" />
- <path
- d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2" />
- <path d="M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0" />
- </svg>
- </a>
- </li>
+ class="nav-principal hidden md:block sticky top-0 z-20 w-full shadow-md transition-colors duration-300" aria-label="Secciones del menú">
+ <ul id="nav-iconos-index" class="max-w-4xl mx-auto flex flex-wrap items-center justify-around py-2.5 sm:py-3 px-4 gap-2">
  </ul>
  </nav>
 
@@ -151,7 +90,7 @@
 
  <main class="flex-1 flex flex-col gap-10 sm:gap-14 pb-8">
 
- <section class="w-full max-w-6xl mx-auto px-6 pt-10 sm:pt-14">
+ <section class="w-full max-w-6xl xl:max-w-[92%] mx-auto px-6 pt-10 sm:pt-14">
  <div class="flex flex-col-reverse md:flex-row items-center justify-between gap-8 md:gap-12">
  <p class="text-2xl sm:text-3xl md:text-4xl font-medium text-center md:text-left leading-relaxed max-w-2xl">
  Un <b class="font-extrabold">aroma</b> que despierta tus <i class="italic">sentidos</i> y un sabor diseñado
@@ -166,7 +105,7 @@
  </section>
 
  <figure class="galeria-tema w-full py-10 px-4 sm:px-8 shadow-inner">
- <div class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+ <div class="max-w-6xl xl:max-w-[92%] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
  <img
  class="galeria-img w-full aspect-[4/3] object-cover rounded-2xl shadow-lg hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-300"
  src="./assets/img/recursos/cafe.jpg" alt="Café carrusel 1" loading="lazy">
@@ -182,7 +121,7 @@
  </div>
  </figure>
 
- <div class="w-full max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-6">
+ <div class="w-full max-w-6xl xl:max-w-[92%] mx-auto px-4 sm:px-8 flex flex-col gap-6">
  <a href="pages/tienda/productos.html" class="block">
  <section id="menu-alimentos" class="!h-52 sm:!h-64 rounded-2xl overflow-hidden shadow-xl">
  <div class="menu__banner px-6 sm:px-10">

@@ -39,6 +39,18 @@ function validarUbicacion(array $entrada): array
     ];
 }
 
+function eliminarArchivoUbicacionSiAplica(?string $archivo): void
+{
+    $nombre = trim($archivo ?? '');
+    if ($nombre === '' || $nombre === 'placeholder.png' || preg_match('#^https?://#i', $nombre)) {
+        return;
+    }
+    $ruta = dirname(__DIR__) . '/img/ubicaciones/' . basename($nombre);
+    if (is_file($ruta)) {
+        @unlink($ruta);
+    }
+}
+
 $metodo = $_SERVER['REQUEST_METHOD'];
 $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
 
@@ -46,7 +58,7 @@ try {
     if ($metodo === 'GET') {
         $pdo = conectar('cliente');
         $filas = $pdo->query(
-            'SELECT id, nombre, direccion, horario, telefono, mapa_url, creado_en
+            'SELECT id, nombre, direccion, horario, telefono, mapa_url, imagen, creado_en
              FROM ubicaciones
              WHERE activo = TRUE
              ORDER BY id ASC'
@@ -54,6 +66,7 @@ try {
 
         foreach ($filas as &$u) {
             $u['id'] = (int) $u['id'];
+            $u['imagen'] = urlImagenUbicacion($u['imagen'] ?? 'placeholder.png');
         }
         unset($u);
 
@@ -63,17 +76,67 @@ try {
     requerirRol(['admin']);
     $pdo = conectar('admin');
 
+    if ($metodo === 'POST' && !empty($_GET['imagen'])) {
+        $ubicacionId = (int) ($_POST['ubicacion_id'] ?? $id ?? 0);
+        if ($ubicacionId <= 0) {
+            responder(['error' => 'Falta el id de la ubicación'], 400);
+        }
+
+        $stmt = $pdo->prepare('SELECT id, imagen FROM ubicaciones WHERE id = :id AND activo = TRUE');
+        $stmt->execute(['id' => $ubicacionId]);
+        $actual = $stmt->fetch();
+        if (!$actual) {
+            responder(['error' => 'Ubicación no encontrada'], 404);
+        }
+
+        if (empty($_FILES['imagen']) || $_FILES['imagen']['error'] !== UPLOAD_ERR_OK) {
+            responder(['error' => 'No se recibió una imagen válida'], 422);
+        }
+
+        $archivo = $_FILES['imagen'];
+        $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
+        $permitidas = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+        if (!in_array($ext, $permitidas, true)) {
+            responder(['error' => 'Formato de imagen no permitido (usa PNG, JPG, WEBP o GIF)'], 422);
+        }
+
+        $dirDestino = dirname(__DIR__) . '/img/ubicaciones';
+        if (!is_dir($dirDestino)) {
+            mkdir($dirDestino, 0775, true);
+        }
+
+        $nombreArchivo = 'ubic_' . $ubicacionId . '_' . uniqid() . '.' . $ext;
+        $rutaDestino = $dirDestino . '/' . $nombreArchivo;
+
+        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+            responder(['error' => 'No se pudo guardar la imagen en el servidor'], 500);
+        }
+
+        $upd = $pdo->prepare('UPDATE ubicaciones SET imagen = :imagen WHERE id = :id');
+        $upd->execute(['imagen' => $nombreArchivo, 'id' => $ubicacionId]);
+
+        eliminarArchivoUbicacionSiAplica($actual['imagen'] ?? '');
+
+        responder([
+            'id' => $ubicacionId,
+            'imagen' => urlImagenUbicacion($nombreArchivo),
+        ]);
+    }
+
     switch ($metodo) {
         case 'POST':
             $datos = validarUbicacion(leerJson());
             $ins = $pdo->prepare(
-                'INSERT INTO ubicaciones (nombre, direccion, horario, telefono, mapa_url, activo)
-                 VALUES (:nombre, :direccion, :horario, :telefono, :mapa_url, TRUE)'
+                'INSERT INTO ubicaciones (nombre, direccion, horario, telefono, mapa_url, imagen, activo)
+                 VALUES (:nombre, :direccion, :horario, :telefono, :mapa_url, :imagen, TRUE)'
             );
-            $ins->execute($datos);
+            $ins->execute($datos + ['imagen' => 'placeholder.png']);
             $nuevoId = (int) $pdo->lastInsertId();
 
-            responder(['id' => $nuevoId] + $datos, 201);
+            responder([
+                'id' => $nuevoId,
+                'imagen' => urlImagenUbicacion('placeholder.png'),
+            ] + $datos, 201);
             break;
 
         case 'PUT':
@@ -81,9 +144,10 @@ try {
                 responder(['error' => 'Falta el id de la ubicación'], 400);
             }
 
-            $existe = $pdo->prepare('SELECT id FROM ubicaciones WHERE id = :id AND activo = TRUE');
+            $existe = $pdo->prepare('SELECT id, imagen FROM ubicaciones WHERE id = :id AND activo = TRUE');
             $existe->execute(['id' => $id]);
-            if (!$existe->fetch()) {
+            $actual = $existe->fetch();
+            if (!$actual) {
                 responder(['error' => 'Ubicación no encontrada'], 404);
             }
 
@@ -96,7 +160,10 @@ try {
             );
             $upd->execute($datos + ['id' => $id]);
 
-            responder(['id' => $id] + $datos);
+            responder([
+                'id' => $id,
+                'imagen' => urlImagenUbicacion($actual['imagen'] ?? 'placeholder.png'),
+            ] + $datos);
             break;
 
         case 'DELETE':
@@ -104,11 +171,17 @@ try {
                 responder(['error' => 'Falta el id de la ubicación'], 400);
             }
 
-            $del = $pdo->prepare('DELETE FROM ubicaciones WHERE id = :id');
-            $del->execute(['id' => $id]);
-            if ($del->rowCount() === 0) {
+            $stmtImg = $pdo->prepare('SELECT imagen FROM ubicaciones WHERE id = :id');
+            $stmtImg->execute(['id' => $id]);
+            $actual = $stmtImg->fetch();
+            if (!$actual) {
                 responder(['error' => 'Ubicación no encontrada'], 404);
             }
+
+            $del = $pdo->prepare('DELETE FROM ubicaciones WHERE id = :id');
+            $del->execute(['id' => $id]);
+
+            eliminarArchivoUbicacionSiAplica($actual['imagen'] ?? '');
 
             http_response_code(204);
             exit;

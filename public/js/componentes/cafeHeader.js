@@ -1,5 +1,5 @@
-import { obtenerSeccionesActivas } from '../core/api.js?v=13';
-import { obtenerSesion } from '../core/sesion.js';
+﻿import { obtenerSeccionesActivas } from '../core/api.js?v=13';
+import { obtenerSesion, bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
 import { escaparHtml } from '../core/seguridad.js';
 
 function capitalizar(texto) {
@@ -14,12 +14,11 @@ function normalizar(texto) {
 class CafeHeader extends HTMLElement {
   connectedCallback() {
     const base = this.getAttribute('base') || '../..';
+    if (bloquearTiendaParaStaff(base)) return;
     const sesion = obtenerSesion();
     const logueado = Boolean(sesion && sesion.nombre);
     const textoUsuario = logueado ? escaparHtml(sesion.nombre) : 'Iniciar sesión';
     const hrefUsuario = logueado ? `${base}/pages/auth/perfil.html` : `${base}/pages/auth/formularioInicioSesion.html`;
-    const esStaff = sesion && (sesion.rol === 'admin' || sesion.rol === 'empleado');
-    const hrefPanel = sesion?.rol === 'admin' ? `${base}/pages/admin/admin.html` : `${base}/pages/admin/adminPedidos.html`;
 
     const paginaActual = window.location.pathname.split('/').pop();
     const params = new URLSearchParams(window.location.search);
@@ -33,7 +32,7 @@ class CafeHeader extends HTMLElement {
 
     this.innerHTML = `
       <header class="w-full shadow-md transition-colors duration-300" id="header">
-        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 sm:gap-6 px-4 sm:px-8 py-3">
+        <div class="max-w-7xl xl:max-w-[92%] mx-auto flex items-center justify-between gap-3 sm:gap-6 px-4 sm:px-8 py-3">
           <a href="${base}/index.html" class="shrink-0" aria-label="Ir a la página principal de 40-20 Café">
             <img src="${base}/assets/img/recursos/logo.png" alt="Logo de 40-20 Café"
               class="h-12 sm:h-16 w-auto transition-transform duration-300 hover:scale-105">
@@ -44,11 +43,6 @@ class CafeHeader extends HTMLElement {
             class="flex-1 max-w-xl h-10 sm:h-11 rounded-xl px-4 shadow-sm transition">
 
           <div class="hidden md:flex items-center gap-2 shrink-0">
-            ${esStaff ? `
-              <a href="${hrefPanel}" class="btn-ver-mas px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition">
-                Panel
-              </a>
-            ` : ''}
             <a href="${hrefUsuario}"
               class="shrink-0 px-2.5 py-1.5 rounded-lg transition-all duration-300 hover:opacity-75 flex items-center justify-center gap-2 ${claseActiva(paginaActual === 'perfil.html')}"
               aria-label="${textoUsuario}">
@@ -65,11 +59,11 @@ class CafeHeader extends HTMLElement {
 
         <nav class="subnav hidden md:block w-full" aria-label="Secciones de la tienda">
           <ul id="subnav-lista"
-            class="max-w-7xl mx-auto flex items-center gap-2 sm:gap-5 px-4 sm:px-8 py-2 overflow-x-auto text-sm sm:text-base font-semibold whitespace-nowrap">
+            class="max-w-7xl xl:max-w-[92%] mx-auto flex items-center gap-2 sm:gap-5 px-4 sm:px-8 py-2 overflow-x-auto text-sm sm:text-base font-semibold whitespace-nowrap">
             <li><a href="${base}/pages/tienda/productos.html" class="px-3 py-1 rounded-lg transition ${claseActiva(paginaActual === 'productos.html')}">Catálogo</a></li>
-            <li><a href="${base}/pages/tienda/promociones.html" class="px-3 py-1 rounded-lg transition ${claseActiva(paginaActual === 'promociones.html')}">Promociones</a></li>
             <li><a href="${base}/pages/tienda/busqueda.html" class="px-3 py-1 rounded-lg transition ${claseActiva(paginaActual === 'busqueda.html' && !catUrl)}">Todo el menú</a></li>
-            <li><a href="${base}/pages/tienda/ubicaciones.html" class="px-3 py-1 rounded-lg transition ${claseActiva(paginaActual === 'ubicaciones.html')}">Ubicaciones</a></li>
+            <li id="subnav-promociones"><a href="${base}/pages/tienda/promociones.html" class="px-3 py-1 rounded-lg transition ${claseActiva(paginaActual === 'promociones.html')}">Promociones</a></li>
+            <li id="subnav-ubicaciones"><a href="${base}/pages/tienda/ubicaciones.html" class="px-3 py-1 rounded-lg transition ${claseActiva(paginaActual === 'ubicaciones.html')}">Ubicaciones</a></li>
           </ul>
         </nav>
       </header>
@@ -91,7 +85,12 @@ class CafeHeader extends HTMLElement {
           return `<li><a href="${base}/pages/tienda/busqueda.html?categoria=${encodeURIComponent(sec.nombre)}" class="px-3 py-1 rounded-lg transition ${clase}">${escaparHtml(capitalizar(sec.nombre))}</a></li>`;
         })
         .join('');
-      lista.insertAdjacentHTML('beforeend', enlaces);
+      const ancla = this.querySelector('#subnav-promociones') || this.querySelector('#subnav-ubicaciones');
+      if (ancla) {
+        ancla.insertAdjacentHTML('beforebegin', enlaces);
+      } else {
+        lista.insertAdjacentHTML('beforeend', enlaces);
+      }
     } catch (error) {
       console.error('No se pudieron cargar las secciones del menú:', error);
     }

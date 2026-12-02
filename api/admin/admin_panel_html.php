@@ -61,20 +61,35 @@ $botonesSeccionHtml = ob_get_clean();
 ob_start(); ?>
 <section id="panel-nueva-seccion" class="hidden tarjeta rounded-2xl p-5 shadow-md">
   <h2 class="text-lg font-bold mb-3">Agregar nueva sección</h2>
-  <form id="form-nueva-seccion" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-    <div>
-      <label class="block text-xs font-semibold mb-1" for="sec-nombre">Nombre</label>
-      <input id="sec-nombre" name="nombre" type="text" required placeholder="Ej. Temporada"
-        class="w-full rounded-xl px-3 py-2 input-tema">
+  <form id="form-nueva-seccion" class="flex flex-col gap-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1" for="sec-nombre">Nombre</label>
+        <input id="sec-nombre" name="nombre" type="text" required placeholder="Ej. Temporada"
+          class="w-full rounded-xl px-3 py-2 input-tema">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1" for="sec-desc">Descripción</label>
+        <input id="sec-desc" name="descripcion" type="text" placeholder="Descripción breve"
+          class="w-full rounded-xl px-3 py-2 input-tema">
+      </div>
     </div>
     <div>
-      <label class="block text-xs font-semibold mb-1" for="sec-desc">Descripción</label>
-      <input id="sec-desc" name="descripcion" type="text" placeholder="Descripción breve"
-        class="w-full rounded-xl px-3 py-2 input-tema">
+      <span class="block text-xs font-semibold mb-1.5">Ícono de la sección</span>
+      <input type="hidden" id="sec-icono" name="icono" value="coffee">
+      <div id="selector-icono-nueva-seccion" class="flex flex-wrap gap-2"></div>
     </div>
-    <div>
+    <div class="flex flex-wrap items-center gap-2.5">
       <button type="submit" class="btn-ver-mas px-5 py-2.5 rounded-xl font-bold text-sm cursor-pointer">
         Guardar sección
+      </button>
+      <button type="button" id="btn-reset-nueva-seccion"
+        class="px-4 py-2.5 rounded-xl font-bold text-sm hover:opacity-75 transition cursor-pointer">
+        Resetear
+      </button>
+      <button type="button" id="btn-cancelar-nueva-seccion"
+        class="px-4 py-2.5 rounded-xl font-bold text-sm text-red-500 hover:opacity-75 transition cursor-pointer">
+        Cancelar
       </button>
     </div>
   </form>
@@ -145,9 +160,17 @@ ob_start(); ?>
           class="w-full rounded-xl px-3 py-2 text-sm input-tema"></textarea>
       </div>
 
-      <div class="pt-2">
+      <div class="pt-2 flex flex-wrap items-center gap-2.5">
         <button type="submit" class="btn-ver-mas px-6 py-3 rounded-xl font-bold text-sm sm:text-base shadow-md cursor-pointer">
           Crear producto
+        </button>
+        <button type="button" id="btn-reset-nuevo-producto"
+          class="px-4 py-3 rounded-xl font-bold text-sm hover:opacity-75 transition cursor-pointer">
+          Resetear
+        </button>
+        <button type="button" id="btn-cancelar-nuevo-producto"
+          class="px-4 py-3 rounded-xl font-bold text-sm text-red-500 hover:opacity-75 transition cursor-pointer">
+          Cancelar
         </button>
       </div>
     </div>

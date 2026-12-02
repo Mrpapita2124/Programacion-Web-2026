@@ -1,22 +1,24 @@
-import '../componentes/cafeHeader.js?v=8';
-import '../componentes/cafeFooter.js?v=2';
+﻿import '../componentes/cafeHeader.js?v=12';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
-import '../componentes/cafeMenuLateral.js?v=6';
+import '../componentes/cafeMenuLateral.js?v=8';
 import {
   actualizarPerfilUsuario,
   eliminarCuentaUsuario,
   obtenerHistorialPedidos,
   obtenerProductos
 } from '../core/api.js?v=13';
-import { obtenerSesion, guardarSesion, cerrarSesion } from '../core/sesion.js';
+import { obtenerSesion, guardarSesion, cerrarSesion, bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
 import { validarNombre, validarTelefono, validarEstado } from '../core/validaciones.js?v=2';
 import { iniciarSugerenciasBusqueda } from '../tienda/buscadorSugerencias.js?v=2';
-import { iniciarCarrito, renderizarCarrito } from '../tienda/carrito.js?v=3';
+import { iniciarCarrito, renderizarCarrito } from '../tienda/carrito.js?v=7';
 import { escaparHtml } from '../core/seguridad.js';
 
 const sesion = obtenerSesion();
 if (!sesion || !sesion.id) {
   window.location.href = 'formularioInicioSesion.html';
+} else {
+  bloquearTiendaParaStaff('../..');
 }
 
 const formPerfil = document.querySelector('#form-perfil');

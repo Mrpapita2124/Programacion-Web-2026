@@ -52,8 +52,6 @@ function enriquecerPromociones(PDO $pdo, array $filas): array
             $dispProd = (int) $pr['disponibles'];
             $precioProd = (float) $pr['precio'];
             $precioIndividual += $precioProd * $cant;
-            $combosPorProd = $cant > 0 ? intdiv(max(0, $dispProd), $cant) : 0;
-            $minCombos = $minCombos === null ? $combosPorProd : min($minCombos, $combosPorProd);
 
             $productos[] = [
                 'id' => (int) $pr['id'],
@@ -88,7 +86,8 @@ function enriquecerPromociones(PDO $pdo, array $filas): array
             'fecha_inicio' => $f['fecha_inicio'],
             'fecha_fin' => $f['fecha_fin'],
             'estado_vigencia' => $estadoVigencia,
-            'disponibles' => $minCombos ?? 0,
+            'imagen' => urlImagenPromocion($f['imagen'] ?? 'placeholder.png'),
+            'disponibles' => (int) ($f['disponibles'] ?? 0),
             'productos' => $productos,
         ];
     }
@@ -131,8 +130,9 @@ function validarPromocion(PDO $pdo, array $entrada, ?string $fechaInicioExistent
     $cambioFechaInicio = $fechaInicioExistente === null
         || strtotime($fechaInicioExistente) !== $tsInicio;
 
-    if ($cambioFechaInicio && $tsInicio <= time()) {
-        responder(['error' => 'La fecha de inicio debe ser posterior a la fecha y hora actual'], 422);
+    $minutoActual = (int) floor(time() / 60) * 60;
+    if ($cambioFechaInicio && $tsInicio < $minutoActual) {
+        responder(['error' => 'La fecha de inicio no puede ser anterior a la fecha y hora actual'], 422);
     }
 
     if ($tsFin <= $tsInicio) {
@@ -172,6 +172,18 @@ function validarPromocion(PDO $pdo, array $entrada, ?string $fechaInicioExistent
     ];
 }
 
+function eliminarArchivoPromocionSiAplica(?string $archivo): void
+{
+    $nombre = trim($archivo ?? '');
+    if ($nombre === '' || $nombre === 'placeholder.png' || preg_match('#^https?://#i', $nombre)) {
+        return;
+    }
+    $ruta = dirname(__DIR__) . '/img/promociones/' . basename($nombre);
+    if (is_file($ruta)) {
+        @unlink($ruta);
+    }
+}
+
 $metodo = $_SERVER['REQUEST_METHOD'];
 $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
 
@@ -207,6 +219,53 @@ try {
 
     requerirRol(['admin']);
     $pdo = conectar('admin');
+
+    if ($metodo === 'POST' && !empty($_GET['imagen'])) {
+        $promoId = (int) ($_POST['promocion_id'] ?? $id ?? 0);
+        if ($promoId <= 0) {
+            responder(['error' => 'Falta el id de la promoción'], 400);
+        }
+
+        $stmt = $pdo->prepare('SELECT id, imagen FROM promociones WHERE id = :id AND activo = TRUE');
+        $stmt->execute(['id' => $promoId]);
+        $actual = $stmt->fetch();
+        if (!$actual) {
+            responder(['error' => 'Promoción no encontrada'], 404);
+        }
+
+        if (empty($_FILES['imagen']) || $_FILES['imagen']['error'] !== UPLOAD_ERR_OK) {
+            responder(['error' => 'No se recibió una imagen válida'], 422);
+        }
+
+        $archivo = $_FILES['imagen'];
+        $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
+        $permitidas = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+        if (!in_array($ext, $permitidas, true)) {
+            responder(['error' => 'Formato de imagen no permitido (usa PNG, JPG, WEBP o GIF)'], 422);
+        }
+
+        $dirDestino = dirname(__DIR__) . '/img/promociones';
+        if (!is_dir($dirDestino)) {
+            mkdir($dirDestino, 0775, true);
+        }
+
+        $nombreArchivo = 'promo_' . $promoId . '_' . uniqid() . '.' . $ext;
+        $rutaDestino = $dirDestino . '/' . $nombreArchivo;
+
+        if (!move_uploaded_file($archivo['tmp_name'], $rutaDestino)) {
+            responder(['error' => 'No se pudo guardar la imagen en el servidor'], 500);
+        }
+
+        $upd = $pdo->prepare('UPDATE promociones SET imagen = :imagen WHERE id = :id');
+        $upd->execute(['imagen' => $nombreArchivo, 'id' => $promoId]);
+
+        eliminarArchivoPromocionSiAplica($actual['imagen'] ?? '');
+
+        responder([
+            'id' => $promoId,
+            'imagen' => urlImagenPromocion($nombreArchivo),
+        ]);
+    }
 
     switch ($metodo) {
         case 'POST':
@@ -300,11 +359,17 @@ try {
                 responder(['error' => 'Falta el id de la promoción'], 400);
             }
 
-            $del = $pdo->prepare('DELETE FROM promociones WHERE id = :id');
-            $del->execute(['id' => $id]);
-            if ($del->rowCount() === 0) {
+            $stmtImg = $pdo->prepare('SELECT imagen FROM promociones WHERE id = :id');
+            $stmtImg->execute(['id' => $id]);
+            $actual = $stmtImg->fetch();
+            if (!$actual) {
                 responder(['error' => 'Promoción no encontrada'], 404);
             }
+
+            $del = $pdo->prepare('DELETE FROM promociones WHERE id = :id');
+            $del->execute(['id' => $id]);
+
+            eliminarArchivoPromocionSiAplica($actual['imagen'] ?? '');
 
             http_response_code(204);
             exit;

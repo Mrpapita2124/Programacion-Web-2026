@@ -199,6 +199,9 @@ if ($metodo !== 'POST') {
 $entrada = leerJson();
 $usuarioId = isset($entrada['usuario_id']) && (int) $entrada['usuario_id'] > 0 ? (int) $entrada['usuario_id'] : null;
 $sesion = obtenerSesionPhp();
+if ($sesion && in_array($sesion['rol'] ?? '', ['admin', 'empleado'], true)) {
+    responder(['error' => 'El personal administrativo no puede realizar pedidos en la tienda'], 403);
+}
 if ($usuarioId !== null && (!$sesion || $sesion['id'] !== $usuarioId)) {
     responder(['error' => 'No tienes permisos para asociar este pedido a otro usuario'], 403);
 }

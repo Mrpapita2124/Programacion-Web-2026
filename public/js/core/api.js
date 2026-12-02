@@ -247,6 +247,20 @@ export function eliminarPromocion(id) {
  );
 }
 
+export function subirImagenPromocion(id, archivo) {
+ const formData = new FormData();
+ formData.append('promocion_id', String(id));
+ formData.append('imagen', archivo);
+ return solicitarJson(
+ `${URL_PROMOCIONES_PHP}?imagen=1&id=${encodeURIComponent(id)}`,
+ {
+ method: 'POST',
+ body: formData
+ },
+ 'No se pudo subir la imagen de la promoción'
+ );
+}
+
 export function obtenerUbicaciones() {
  return solicitarJson(URL_UBICACIONES_PHP, {}, 'No se pudieron cargar las ubicaciones');
 }
@@ -269,5 +283,19 @@ export function eliminarUbicacion(id) {
  `${URL_UBICACIONES_PHP}?id=${encodeURIComponent(id)}`,
  { method: 'DELETE' },
  'No se pudo eliminar la ubicación'
+ );
+}
+
+export function subirImagenUbicacion(id, archivo) {
+ const formData = new FormData();
+ formData.append('ubicacion_id', String(id));
+ formData.append('imagen', archivo);
+ return solicitarJson(
+ `${URL_UBICACIONES_PHP}?imagen=1&id=${encodeURIComponent(id)}`,
+ {
+ method: 'POST',
+ body: formData
+ },
+ 'No se pudo subir la imagen de la sucursal'
  );
 }

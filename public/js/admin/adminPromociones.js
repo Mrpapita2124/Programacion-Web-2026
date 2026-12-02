@@ -1,13 +1,14 @@
-import '../componentes/cafeAdminHeader.js?v=7';
-import '../componentes/cafeFooter.js?v=2';
+import '../componentes/cafeAdminHeader.js?v=11';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import {
   obtenerProductos,
   obtenerPromociones,
   crearPromocion,
   actualizarPromocion,
-  eliminarPromocion
-} from '../core/api.js?v=13';
+  eliminarPromocion,
+  subirImagenPromocion
+} from '../core/api.js?v=15';
 import { obtenerSesion } from '../core/sesion.js';
 import { mostrarError } from '../core/validaciones.js?v=2';
 import { escaparHtml } from '../core/seguridad.js';
@@ -17,9 +18,13 @@ if (!sesion || sesion.rol !== 'admin') {
   window.location.href = '../auth/formularioInicioSesion.html';
 }
 
+const panelPromocion = document.querySelector('#panel-promocion');
+const btnTogglePromocion = document.querySelector('#btn-toggle-promocion');
 const formPromo = document.querySelector('#form-promocion');
 const tituloForm = document.querySelector('#titulo-form-promo');
 const btnGuardar = document.querySelector('#btn-guardar-promocion');
+const btnResetPromo = document.querySelector('#btn-reset-promocion');
+const btnCancelarPromo = document.querySelector('#btn-cancelar-promocion');
 const btnCancelarEdicion = document.querySelector('#btn-cancelar-edicion-promo');
 const selectProducto = document.querySelector('#select-producto-combo');
 const inputCantidadProd = document.querySelector('#input-cantidad-combo');
@@ -28,11 +33,33 @@ const listaProductosComboEl = document.querySelector('#lista-productos-combo');
 const resumenPreciosEl = document.querySelector('#resumen-precios-combo');
 const listaPromocionesEl = document.querySelector('#lista-promociones-admin');
 const mensajeBox = document.querySelector('#promo-admin-mensaje');
+const inputImagen = document.querySelector('#promo-imagen');
+const previewImagen = document.querySelector('#promo-preview');
+const nombreArchivoEl = document.querySelector('#promo-nombre-archivo');
+const btnQuitarFoto = document.querySelector('#btn-quitar-foto-promo');
+
+const PLACEHOLDER_URL = new URL('../../../api/img/promociones/placeholder.png', import.meta.url).href;
 
 let catalogoProductos = [];
 let promociones = [];
 let productosSeleccionados = [];
 let promoEditando = null;
+let archivoSeleccionado = null;
+let urlPreviewTemporal = null;
+
+function limpiarSeleccionFoto() {
+  if (urlPreviewTemporal) {
+    URL.revokeObjectURL(urlPreviewTemporal);
+    urlPreviewTemporal = null;
+  }
+  archivoSeleccionado = null;
+  if (inputImagen) inputImagen.value = '';
+  if (nombreArchivoEl) nombreArchivoEl.textContent = '';
+  if (btnQuitarFoto) btnQuitarFoto.classList.add('hidden');
+  if (previewImagen) {
+    previewImagen.src = promoEditando?.imagen || PLACEHOLDER_URL;
+  }
+}
 
 function mostrarMensaje(texto, esError = false) {
   if (!mensajeBox) return;
@@ -66,7 +93,7 @@ function formatearFechaHora(sql) {
 }
 
 function inicializarFechasPorDefecto() {
-  const inicio = new Date(Date.now() + 15 * 60 * 1000);
+  const inicio = new Date();
   const fin = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   formPromo.fecha_inicio.value = aDatetimeLocal(inicio);
   formPromo.fecha_fin.value = aDatetimeLocal(fin);
@@ -142,6 +169,8 @@ function resetearModoCreacion() {
   formPromo.reset();
   productosSeleccionados = [];
   limpiarErroresFormulario();
+  limpiarSeleccionFoto();
+  if (previewImagen) previewImagen.src = PLACEHOLDER_URL;
   inicializarFechasPorDefecto();
   renderizarProductosSeleccionados();
   tituloForm.textContent = 'Crear nueva promoción';
@@ -152,12 +181,14 @@ function resetearModoCreacion() {
 function cargarPromoEnFormulario(promo) {
   promoEditando = promo;
   limpiarErroresFormulario();
+  limpiarSeleccionFoto();
   formPromo.nombre.value = promo.nombre || '';
   formPromo.precio.value = Number(promo.precio || 0).toFixed(2);
   formPromo.fecha_inicio.value = sqlADatetimeLocal(promo.fecha_inicio);
   formPromo.fecha_fin.value = sqlADatetimeLocal(promo.fecha_fin);
   formPromo.descripcion.value = promo.descripcion || '';
   formPromo.descripcion_larga.value = promo.descripcion_larga || '';
+  if (previewImagen) previewImagen.src = promo.imagen || PLACEHOLDER_URL;
   productosSeleccionados = (promo.productos || []).map((pr) => ({
     id: Number(pr.id),
     cantidad: Number(pr.cantidad),
@@ -169,7 +200,8 @@ function cargarPromoEnFormulario(promo) {
   tituloForm.textContent = `Editando promoción #${promo.id}: ${promo.nombre}`;
   btnGuardar.textContent = 'Guardar cambios';
   btnCancelarEdicion.classList.remove('hidden');
-  formPromo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  panelPromocion?.classList.remove('hidden');
+  panelPromocion?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function badgeEstadoVigencia(estado) {
@@ -194,7 +226,7 @@ function renderizarPromocionesAdmin() {
       .join('');
 
     return `
-      <article class="tarjeta rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4 border borde-suave">
+      <article class="tarjeta rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4">
         <div class="flex flex-col gap-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -208,6 +240,11 @@ function renderizarPromocionesAdmin() {
             <strong>Inicio:</strong> ${escaparHtml(formatearFechaHora(promo.fecha_inicio))} ·
             <strong>Fin:</strong> ${escaparHtml(formatearFechaHora(promo.fecha_fin))}
           </p>
+
+          <div class="w-full h-40 rounded-xl overflow-hidden bg-black/10">
+            <img src="${escaparHtml(promo.imagen || PLACEHOLDER_URL)}" alt="Foto de ${escaparHtml(promo.nombre)}"
+              class="w-full h-full object-cover">
+          </div>
 
           <p class="text-sm font-semibold opacity-90">${escaparHtml(promo.descripcion)}</p>
           <p class="text-xs opacity-80 leading-relaxed">${escaparHtml(promo.descripcion_larga)}</p>
@@ -287,8 +324,57 @@ listaProductosComboEl.addEventListener('click', (e) => {
   renderizarProductosSeleccionados();
 });
 
+inputImagen?.addEventListener('change', () => {
+  const archivo = inputImagen.files?.[0];
+  if (!archivo) return;
+  if (urlPreviewTemporal) URL.revokeObjectURL(urlPreviewTemporal);
+  archivoSeleccionado = archivo;
+  urlPreviewTemporal = URL.createObjectURL(archivo);
+  if (previewImagen) previewImagen.src = urlPreviewTemporal;
+  if (nombreArchivoEl) nombreArchivoEl.textContent = archivo.name;
+  if (btnQuitarFoto) btnQuitarFoto.classList.remove('hidden');
+});
+
+btnQuitarFoto?.addEventListener('click', limpiarSeleccionFoto);
+
 formPromo.precio.addEventListener('input', actualizarResumenPrecios);
-btnCancelarEdicion.addEventListener('click', resetearModoCreacion);
+btnTogglePromocion?.addEventListener('click', () => {
+  const estabaOculto = panelPromocion?.classList.contains('hidden');
+  if (estabaOculto) {
+    resetearModoCreacion();
+    panelPromocion.classList.remove('hidden');
+  } else if (promoEditando) {
+    resetearModoCreacion();
+  } else {
+    panelPromocion?.classList.add('hidden');
+  }
+});
+
+function limpiarEnBlancoFormularioPromo() {
+  formPromo.nombre.value = '';
+  formPromo.precio.value = '';
+  formPromo.fecha_inicio.value = '';
+  formPromo.fecha_fin.value = '';
+  formPromo.descripcion.value = '';
+  formPromo.descripcion_larga.value = '';
+  productosSeleccionados = [];
+  limpiarErroresFormulario();
+  limpiarSeleccionFoto();
+  if (previewImagen) previewImagen.src = PLACEHOLDER_URL;
+  renderizarProductosSeleccionados();
+}
+
+btnResetPromo?.addEventListener('click', limpiarEnBlancoFormularioPromo);
+
+btnCancelarPromo?.addEventListener('click', () => {
+  resetearModoCreacion();
+  panelPromocion?.classList.add('hidden');
+});
+
+btnCancelarEdicion.addEventListener('click', () => {
+  resetearModoCreacion();
+  panelPromocion?.classList.add('hidden');
+});
 
 formPromo.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -318,11 +404,12 @@ formPromo.addEventListener('submit', async (e) => {
   const inicioOriginalLocal = promoEditando ? sqlADatetimeLocal(promoEditando.fecha_inicio) : null;
   const cambioFechaInicio = !promoEditando || inicioOriginalLocal !== fechaInicioRaw;
 
+  const minutoActual = Math.floor(Date.now() / 60000) * 60000;
   if (Number.isNaN(tsInicio)) {
     mostrarError('fecha_inicio', 'Selecciona una fecha y hora de inicio válida.');
     valido = false;
-  } else if (cambioFechaInicio && tsInicio <= Date.now()) {
-    mostrarError('fecha_inicio', 'La fecha de inicio debe ser mayor a la fecha y hora actual.');
+  } else if (cambioFechaInicio && tsInicio < minutoActual) {
+    mostrarError('fecha_inicio', 'La fecha de inicio no puede ser anterior a la fecha y hora actual.');
     valido = false;
   }
 
@@ -364,14 +451,20 @@ formPromo.addEventListener('submit', async (e) => {
   btnGuardar.textContent = 'Guardando...';
 
   try {
+    let guardada;
     if (promoEditando) {
-      await actualizarPromocion(promoEditando.id, payload);
-      mostrarMensaje('Promoción actualizada correctamente.');
+      guardada = await actualizarPromocion(promoEditando.id, payload);
     } else {
-      await crearPromocion(payload);
-      mostrarMensaje('Promoción creada correctamente.');
+      guardada = await crearPromocion(payload);
     }
+
+    if (archivoSeleccionado && guardada?.id) {
+      await subirImagenPromocion(guardada.id, archivoSeleccionado);
+    }
+
+    mostrarMensaje(promoEditando ? 'Promoción actualizada correctamente.' : 'Promoción creada correctamente.');
     resetearModoCreacion();
+    panelPromocion?.classList.add('hidden');
     await cargarDatos();
   } catch (error) {
     mostrarMensaje(error.message || 'No se pudo guardar la promoción.', true);

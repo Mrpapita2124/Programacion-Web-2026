@@ -1,5 +1,5 @@
-import '../componentes/cafeAdminHeader.js?v=7';
-import '../componentes/cafeFooter.js?v=2';
+﻿import '../componentes/cafeAdminHeader.js?v=11';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import { buscarUsuarios, cambiarRolUsuario } from '../core/api.js?v=13';
 import { obtenerSesion } from '../core/sesion.js';

@@ -1,5 +1,5 @@
-import '../componentes/cafeAdminHeader.js?v=7';
-import '../componentes/cafeFooter.js?v=2';
+import '../componentes/cafeAdminHeader.js?v=11';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import {
   obtenerProductos,
@@ -15,6 +15,11 @@ import {
 } from '../core/api.js?v=13';
 import { obtenerSesion } from '../core/sesion.js';
 import { escaparHtml } from '../core/seguridad.js';
+import {
+  iniciarSelectorIconos,
+  renderizarSelectorIconos,
+  normalizarIconoLucide
+} from '../core/iconos.js';
 
 const sesion = obtenerSesion();
 if (!sesion || (sesion.rol !== 'admin' && sesion.rol !== 'empleado')) {
@@ -46,6 +51,8 @@ const descSeccionActiva = document.querySelector('#desc-seccion-activa');
 const formEditarSeccion = document.querySelector('#form-editar-seccion');
 const inputEditarSecNombre = document.querySelector('#edit-sec-nombre');
 const inputEditarSecDesc = document.querySelector('#edit-sec-desc');
+const inputEditarSecIcono = document.querySelector('#edit-sec-icono');
+const selectorIconoEditar = document.querySelector('#selector-icono-editar-seccion');
 
 const PLACEHOLDER_URL = new URL('../../../api/img/productos/placeholder.png', import.meta.url).href;
 let previewNuevaFoto = null;
@@ -135,7 +142,7 @@ function capitalizar(texto) {
 function crearTarjetaAdminHtml(item) {
   const unidadTexto = item.unidad_medida ? ` / ${escaparHtml(item.unidad_medida)}` : '';
   return `
-    <a href="adminProducto.html?id=${encodeURIComponent(item.id)}" class="tarjeta flex flex-col h-full rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10 cursor-pointer">
+    <a href="adminProducto.html?id=${encodeURIComponent(item.id)}" class="tarjeta w-full max-w-[300px] mx-auto flex flex-col h-full rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10 cursor-pointer">
       <div class="w-full h-44 sm:h-52 shrink-0 flex items-center justify-center bg-black/10 overflow-hidden">
         <img class="w-full h-full object-contain" src="${escaparHtml(item.imagen)}" alt="${escaparHtml(item.nombre)}">
       </div>
@@ -144,7 +151,7 @@ function crearTarjetaAdminHtml(item) {
         <p class="text-xs sm:text-base opacity-85 mb-2 line-clamp-2">${escaparHtml(item.descripcion)}</p>
         <div class="mt-auto pt-2 flex flex-wrap items-center justify-between gap-2">
           <span class="precio-badge inline-block rounded-full px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-sm font-semibold">$${escaparHtml(item.precio)}${unidadTexto}</span>
-          <span class="text-xs font-semibold opacity-75">Stock: ${escaparHtml(item.disponibles)}</span>
+          <span class="text-sm sm:text-base font-bold opacity-85">Stock: ${escaparHtml(item.disponibles)}</span>
         </div>
       </div>
     </a>
@@ -243,6 +250,11 @@ function inicializarControlesAdmin() {
   contadorFotosNuevas = document.querySelector('#nuevo-prod-contador-fotos');
   inputFotosNuevas = document.querySelector('#nuevo-prod-fotos');
 
+  const selectorIconoNueva = document.querySelector('#selector-icono-nueva-seccion');
+  const inputIconoNueva = document.querySelector('#sec-icono');
+  iniciarSelectorIconos(selectorIconoNueva, inputIconoNueva, 'coffee');
+  iniciarSelectorIconos(selectorIconoEditar, inputEditarSecIcono, 'coffee');
+
   inputFotosNuevas?.addEventListener('change', () => {
     const archivos = Array.from(inputFotosNuevas.files || []);
     for (const archivo of archivos) {
@@ -282,6 +294,47 @@ function inicializarControlesAdmin() {
     panelSeccion?.classList.add('hidden');
   });
 
+  function limpiarFormularioNuevaSeccion() {
+    const form = document.querySelector('#form-nueva-seccion');
+    if (form) {
+      form.nombre.value = '';
+      form.descripcion.value = '';
+    }
+    renderizarSelectorIconos(selectorIconoNueva, inputIconoNueva, 'coffee');
+  }
+
+  function limpiarFormularioNuevoProducto() {
+    const form = document.querySelector('#form-nuevo-producto');
+    if (form) {
+      form.nombre.value = '';
+      form.precio.value = '';
+      form.unidad_medida.value = '';
+      form.disponibles.value = '';
+      form.descripcion.value = '';
+      form.descripcion_larga.value = '';
+      if (form.categoria?.options?.length > 0) {
+        form.categoria.selectedIndex = 0;
+      }
+    }
+    for (const item of fotosNuevas) {
+      URL.revokeObjectURL(item.url);
+    }
+    fotosNuevas = [];
+    renderizarFotosNuevas();
+  }
+
+  document.querySelector('#btn-reset-nueva-seccion')?.addEventListener('click', limpiarFormularioNuevaSeccion);
+  document.querySelector('#btn-cancelar-nueva-seccion')?.addEventListener('click', () => {
+    limpiarFormularioNuevaSeccion();
+    panelSeccion?.classList.add('hidden');
+  });
+
+  document.querySelector('#btn-reset-nuevo-producto')?.addEventListener('click', limpiarFormularioNuevoProducto);
+  document.querySelector('#btn-cancelar-nuevo-producto')?.addEventListener('click', () => {
+    limpiarFormularioNuevoProducto();
+    panelProducto?.classList.add('hidden');
+  });
+
   document.querySelector('#form-nueva-seccion')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btnSubmit = e.target.querySelector('button[type="submit"]');
@@ -294,9 +347,11 @@ function inicializarControlesAdmin() {
     try {
       await crearSeccion({
         nombre: (datos.nombre || '').trim(),
-        descripcion: (datos.descripcion || '').trim()
+        descripcion: (datos.descripcion || '').trim(),
+        icono: normalizarIconoLucide(datos.icono)
       });
       e.target.reset();
+      renderizarSelectorIconos(selectorIconoNueva, inputIconoNueva, 'coffee');
       panelSeccion?.classList.add('hidden');
       mostrarMensaje('Sección creada correctamente.');
       await cargarDatos();
@@ -365,10 +420,17 @@ function inicializarControlesAdmin() {
     if (!sec || !formEditarSeccion) return;
     inputEditarSecNombre.value = sec.nombre || '';
     inputEditarSecDesc.value = sec.descripcion || '';
+    renderizarSelectorIconos(selectorIconoEditar, inputEditarSecIcono, sec.icono || 'coffee');
     formEditarSeccion.classList.toggle('hidden');
     if (!formEditarSeccion.classList.contains('hidden')) {
       inputEditarSecNombre.focus();
     }
+  });
+
+  document.querySelector('#btn-reset-editar-seccion')?.addEventListener('click', () => {
+    if (inputEditarSecNombre) inputEditarSecNombre.value = '';
+    if (inputEditarSecDesc) inputEditarSecDesc.value = '';
+    renderizarSelectorIconos(selectorIconoEditar, inputEditarSecIcono, 'coffee');
   });
 
   document.querySelector('#btn-cancelar-edicion-seccion')?.addEventListener('click', () => {
@@ -380,6 +442,7 @@ function inicializarControlesAdmin() {
     const id = Number(barraSeccion.dataset.seccionId);
     const nuevoNombre = (inputEditarSecNombre?.value || '').trim();
     const nuevaDesc = (inputEditarSecDesc?.value || '').trim();
+    const nuevoIcono = normalizarIconoLucide(inputEditarSecIcono?.value);
     if (!nuevoNombre) {
       mostrarMensaje('El nombre de la sección no puede estar vacío.', true);
       return;
@@ -391,7 +454,7 @@ function inicializarControlesAdmin() {
       btnGuardar.textContent = 'Guardando...';
     }
     try {
-      await actualizarSeccion(id, { nombre: nuevoNombre, descripcion: nuevaDesc });
+      await actualizarSeccion(id, { nombre: nuevoNombre, descripcion: nuevaDesc, icono: nuevoIcono });
       categoriaActual = nuevoNombre;
       formEditarSeccion.classList.add('hidden');
       mostrarMensaje('Sección actualizada correctamente.');

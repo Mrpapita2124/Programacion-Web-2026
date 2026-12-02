@@ -1,5 +1,5 @@
-import '../componentes/cafeAdminHeader.js?v=7';
-import '../componentes/cafeFooter.js?v=2';
+﻿import '../componentes/cafeAdminHeader.js?v=11';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import {
  obtenerProductoPorId,
