@@ -1,218 +1,214 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <meta charset="UTF-8">
-  <meta property="og:title" content="40-20 Café">
-  <meta property="og:description"
-    content="Bienvenido a 40-20 Café, donde encontrará las mejores bebidas calientes y frías, así como deliciosos postres y snacks">
-  <meta property="og:image" content="https://mrpapita2124.github.io/Programacion-Web-2026/assets/img/recursos/cafe2.jpg">
-  <meta property="og:url" content="https://mrpapita2124.github.io/Programacion-Web-2026/">
-  <meta property="og:type" content="website">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="author" content="José Carlos Arce, Azarias Villanueva Collins, Irving Adrian Romero Hernandez">
-  <meta name="description"
-    content="Bienvenido a 40-20 Café, donde encontrará las mejores bebidas calientes y frías, así como deliciosos postres y snacks">
-  <meta name="keywords"
-    content="Cafetería, Sistema de punto de venta, POS, Coffee Shop, Coffee, Café, Barista, Bebidas calientes, Bebidas frías, Comida rápida, Snacks, Pasteles, Postres, Menú de café, Experiencia de café">
-  <meta name="robots" content="index, follow">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="canonical" href="https://mrpapita2124.github.io/Programacion-Web-2026/">
-  <link rel="stylesheet" href="css/variables.css">
-  <link rel="stylesheet" href="css/styles.css">
-  <script type="module" src="js/componentes/cafeFooter.js" defer></script>
-  <script type="module" src="js/componentes/cafeTemaBoton.js" defer></script>
-  <script type="module" src="js/componentes/cafeMenuLateral.js?v=2" defer></script>
-  <script type="module" src="js/index.js?v=3" defer></script>
+ <script src="https://cdn.tailwindcss.com"></script>
+ <meta charset="UTF-8">
+ <meta property="og:title" content="40-20 Café">
+ <meta property="og:description"
+ content="Bienvenido a 40-20 Café, donde encontrará las mejores bebidas calientes y frías, así como deliciosos postres y snacks">
+ <meta property="og:image" content="https://mrpapita2124.github.io/Programacion-Web-2026/assets/img/recursos/cafe2.jpg">
+ <meta property="og:url" content="https://mrpapita2124.github.io/Programacion-Web-2026/">
+ <meta property="og:type" content="website">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <meta name="author" content="José Carlos Arce, Azarias Villanueva Collins, Irving Adrian Romero Hernandez">
+ <meta name="description"
+ content="Bienvenido a 40-20 Café, donde encontrará las mejores bebidas calientes y frías, así como deliciosos postres y snacks">
+ <meta name="keywords"
+ content="Cafetería, Sistema de punto de venta, POS, Coffee Shop, Coffee, Café, Barista, Bebidas calientes, Bebidas frías, Comida rápida, Snacks, Pasteles, Postres, Menú de café, Experiencia de café">
+ <meta name="robots" content="index, follow">
+ <meta name="twitter:card" content="summary_large_image">
+ <link rel="canonical" href="https://mrpapita2124.github.io/Programacion-Web-2026/">
+ <link rel="stylesheet" href="css/variables.css">
+ <link rel="stylesheet" href="css/styles.css">
+ <script type="module" src="js/componentes/cafeFooter.js" defer></script>
+ <script type="module" src="js/componentes/cafeTemaBoton.js" defer></script>
+ <script type="module" src="js/componentes/cafeMenuLateral.js?v=5" defer></script>
+ <script type="module" src="js/tienda/index.js?v=5" defer></script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+ <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+ <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
 
-  <title>40-20 Café: Bebidas calientes, frias, deliciosos postres</title>
+ <title>40-20 Café: Bebidas calientes, frias, deliciosos postres</title>
 </head>
 
 <body class="min-h-screen flex flex-col font-['Inconsolata',monospace] antialiased">
-  <div class="flex flex-col min-h-screen w-full">
-    <header class="relative w-full h-56 sm:h-72 md:h-80 flex items-center justify-center overflow-hidden shadow-xl">
-      <video class="absolute inset-0 w-full h-full object-cover -z-20 scale-105" autoplay muted loop playsinline>
-        <source src="./assets/vid/video stock cafeteria.mp4" type="video/mp4" alt="Video de fondo de la cafetería">
-      </video>
-      <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-black/60 to-black/80 -z-10"></div>
+ <div class="flex flex-col min-h-screen w-full">
+ <header class="relative w-full h-56 sm:h-72 md:h-80 flex items-center justify-center overflow-hidden shadow-xl">
+ <video class="absolute inset-0 w-full h-full object-cover -z-20 scale-105" autoplay muted loop playsinline>
+ <source src="./assets/vid/video stock cafeteria.mp4" type="video/mp4" alt="Video de fondo de la cafetería">
+ </video>
+ <div class="absolute inset-0 bg-gradient-to-b from-black/75 via-black/60 to-black/80 -z-10"></div>
 
-      <div class="hidden md:flex items-center gap-2.5 absolute top-4 right-4 sm:right-6 z-20">
-        <a href="pages/productos.html"
-          class="btn-header-secundario text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg backdrop-blur-sm border transition">
-          Catálogo
-        </a>
-        <a href="pages/formularioInicioSesion.html"
-          class="btn-header-secundario text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg backdrop-blur-sm border transition">
-          Iniciar sesión
-        </a>
-      </div>
+ <div class="hidden md:flex items-center gap-2.5 absolute top-4 right-4 sm:right-6 z-20">
+ <a href="pages/tienda/productos.html"
+ class="btn-header-secundario text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg transition">
+ Catálogo
+ </a>
+ <a id="enlace-sesion-header" href="pages/auth/formularioInicioSesion.html"
+ class="btn-header-secundario text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg transition">
+ Iniciar sesión
+ </a>
+ </div>
 
-      <div
-        class="w-full max-w-6xl mx-auto px-6 sm:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 z-10">
-        <div class="hidden sm:block w-12"></div>
-        <div class="flex items-center gap-4 sm:gap-6">
-          <img
-            class="h-20 sm:h-28 md:h-32 w-auto drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition-transform duration-500 hover:scale-105"
-            src="./assets/img/recursos/logo.png" alt="Logo de 40-20 Café" loading="lazy">
-          <h1
-            class="titulo-principal text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]">
-            40-20 Café</h1>
-        </div>
-        <div class="hidden sm:block w-12"></div>
-      </div>
-    </header>
+ <div
+ class="w-full max-w-6xl mx-auto px-6 sm:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 z-10">
+ <div class="hidden sm:block w-12"></div>
+ <div class="flex items-center gap-4 sm:gap-6">
+ <img
+ class="h-20 sm:h-28 md:h-32 w-auto drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)] transition-transform duration-500 hover:scale-105"
+ src="./assets/img/recursos/logo.png" alt="Logo de 40-20 Café" loading="lazy">
+ <h1
+ class="titulo-principal text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]">
+ 40-20 Café</h1>
+ </div>
+ <div class="hidden sm:block w-12"></div>
+ </div>
+ </header>
 
-    <nav
-      class="nav-principal hidden md:block sticky top-0 z-20 w-full shadow-md backdrop-blur-md border-b transition-colors duration-300">
-      <ul class="max-w-4xl mx-auto flex items-center justify-around py-2.5 sm:py-3 px-4">
-        <li>
-          <a href="pages/busqueda.html?categoria=calientes" target="_blank" rel="noopener noreferrer"
-            class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
-            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M10 2v2" />
-              <path d="M14 2v2" />
-              <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
-              <path d="M6 2v2" />
-            </svg>
-          </a>
-        </li>
-        <li>
-          <a href="pages/busqueda.html?categoria=bebidas frías" target="_blank" rel="noopener noreferrer"
-            class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
-            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m10 20-1.25-2.5L6 18" />
-              <path d="M10 4 8.75 6.5 6 6" />
-              <path d="m14 20 1.25-2.5L18 18" />
-              <path d="m14 4 1.25 2.5L18 6" />
-              <path d="m17 21-3-6h-4" />
-              <path d="m17 3-3 6 1.5 3" />
-              <path d="M2 12h6.5L10 9" />
-              <path d="m20 10-1.5 2 1.5 2" />
-              <path d="M22 12h-6.5L14 15" />
-              <path d="m4 10 1.5 2L4 14" />
-              <path d="m7 21 3-6-1.5-3" />
-              <path d="m7 3 3 6h4" />
-            </svg>
-          </a>
-        </li>
-        <li>
-          <a href="pages/busqueda.html?categoria=postres" target="_blank" rel="noopener noreferrer"
-            class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
-            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" />
-              <path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1" />
-              <path d="M2 21h20" />
-              <path d="M7 8v3" />
-              <path d="M12 8v3" />
-              <path d="M17 8v3" />
-              <path d="M7 4h.01" />
-              <path d="M12 4h.01" />
-              <path d="M17 4h.01" />
-            </svg>
-          </a>
-        </li>
-        <li>
-          <a href="pages/busqueda.html?categoria=extras" target="_blank" rel="noopener noreferrer"
-            class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
-            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 2h8" />
-              <path
-                d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2" />
-              <path d="M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0" />
-            </svg>
-          </a>
-        </li>
-      </ul>
-    </nav>
-
-
-
-    <cafe-menu-lateral base="." top="top-3"></cafe-menu-lateral>
-
-    <main class="flex-1 flex flex-col gap-10 sm:gap-14 pb-8">
-
-      <section class="w-full max-w-6xl mx-auto px-6 pt-10 sm:pt-14">
-        <div class="flex flex-col-reverse md:flex-row items-center justify-between gap-8 md:gap-12">
-          <p class="text-2xl sm:text-3xl md:text-4xl font-medium text-center md:text-left leading-relaxed max-w-2xl">
-            Un <b class="font-extrabold">aroma</b> que despierta tus <i class="italic">sentidos</i> y un sabor diseñado
-            para acompañar tus mejores momentos.
-          </p>
-          <div
-            class="circulo-tema w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 shrink-0 rounded-full shadow-2xl flex items-center justify-center p-4 transition-transform duration-300 hover:scale-105">
-            <img src="./assets/img/recursos/frappe.png" alt="Café frappé" loading="lazy"
-              class="w-full h-full object-contain rotate-12 hover:-rotate-12 hover:scale-110 transition-transform duration-300">
-          </div>
-        </div>
-      </section>
-
-      <figure class="galeria-tema w-full py-10 px-4 sm:px-8 shadow-inner">
-        <div class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <img
-            class="galeria-img w-full aspect-[4/3] object-cover rounded-2xl shadow-lg hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-300"
-            src="./assets/img/recursos/cafe.jpg" alt="Café carrusel 1" loading="lazy">
-          <img
-            class="galeria-img w-full aspect-[4/3] object-cover rounded-2xl shadow-lg hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-300"
-            src="./assets/img/recursos/cafe2.jpg" alt="Café carrusel 2" loading="lazy">
-          <img
-            class="galeria-img w-full aspect-[4/3] object-cover rounded-2xl shadow-lg hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-300"
-            src="./assets/img/recursos/cafe3.jpg" alt="Café carrusel 3" loading="lazy">
-          <img
-            class="galeria-img w-full aspect-[4/3] object-cover rounded-2xl shadow-lg hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-300"
-            src="./assets/img/recursos/photo0jpg.jpg" alt="Café carrusel 4" loading="lazy">
-        </div>
-      </figure>
-
-      <div class="w-full max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-6">
-        <section id="menu-alimentos" class="!h-52 sm:!h-64 rounded-2xl overflow-hidden shadow-xl">
-          <div class="menu__banner px-6 sm:px-10">
-            <h2 class="subtitulo !text-2xl sm:!text-4xl !text-white drop-shadow-lg">Ver Menu de Alimentos</h2>
-          </div>
-        </section>
-
-        <section id="menu-bebidas" class="!h-52 sm:!h-64 rounded-2xl overflow-hidden shadow-xl">
-          <div class="menu__banner px-6 sm:px-10">
-            <h2 class="subtitulo !text-2xl sm:!text-4xl !text-white drop-shadow-lg">Ver Menu de Bebidas</h2>
-          </div>
-        </section>
-      </div>
-
-      <section id="descripcion"
-        class="tarjeta max-w-4xl !mx-auto px-6 sm:px-10 py-8 sm:py-12 rounded-2xl shadow-sm border text-left">
-        <h2 class="subtitulo_descripcion text-2xl sm:text-3xl md:text-4xl font-bold mb-4 sm:mb-6">Sobre Nuestra
-          Experiencia</h2>
-        <p class="text-lg sm:text-xl md:text-2xl font-medium sm:font-semibold leading-relaxed mb-4 sm:mb-6">
-          En <span class="texto-destacado font-bold">40-20 Café</span> nos apasiona crear un espacio
-          acogedor donde cada taza cuenta una historia única.
-        </p>
-        <p class="text-base sm:text-lg md:text-xl leading-relaxed mb-4 sm:mb-5 opacity-90">
-          Disfruta de nuestra exclusiva selección de bebidas artesanales frías y calientes, acompañadas de postres
-          recién horneados y snacks irresistibles.
-        </p>
-        <p class="text-base sm:text-lg md:text-xl leading-relaxed opacity-85">
-          Seleccionamos cuidadosamente ingredientes de la más alta calidad para garantizar un sabor excepcional en cada
-          visita.
-        </p>
-      </section>
-
-    </main>
-
-    <cafe-footer base="."></cafe-footer>
+ <nav
+ class="nav-principal hidden md:block sticky top-0 z-20 w-full shadow-md transition-colors duration-300">
+ <ul class="max-w-4xl mx-auto flex items-center justify-around py-2.5 sm:py-3 px-4">
+ <li>
+ <a href="pages/tienda/busqueda.html?categoria=calientes" aria-label="Bebidas calientes" title="Bebidas calientes"
+ class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
+ <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
+ stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+ <path d="M10 2v2" />
+ <path d="M14 2v2" />
+ <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
+ <path d="M6 2v2" />
+ </svg>
+ </a>
+ </li>
+ <li>
+ <a href="pages/tienda/busqueda.html?categoria=bebidas frías" aria-label="Bebidas frías" title="Bebidas frías"
+ class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
+ <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
+ stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+ <path d="m10 20-1.25-2.5L6 18" />
+ <path d="M10 4 8.75 6.5 6 6" />
+ <path d="m14 20 1.25-2.5L18 18" />
+ <path d="m14 4 1.25 2.5L18 6" />
+ <path d="m17 21-3-6h-4" />
+ <path d="m17 3-3 6 1.5 3" />
+ <path d="M2 12h6.5L10 9" />
+ <path d="m20 10-1.5 2 1.5 2" />
+ <path d="M22 12h-6.5L14 15" />
+ <path d="m4 10 1.5 2L4 14" />
+ <path d="m7 21 3-6-1.5-3" />
+ <path d="m7 3 3 6h4" />
+ </svg>
+ </a>
+ </li>
+ <li>
+ <a href="pages/tienda/busqueda.html?categoria=postres" aria-label="Postres" title="Postres"
+ class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
+ <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
+ stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+ <path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" />
+ <path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1" />
+ <path d="M2 21h20" />
+ <path d="M7 8v3" />
+ <path d="M12 8v3" />
+ <path d="M17 8v3" />
+ <path d="M7 4h.01" />
+ <path d="M12 4h.01" />
+ <path d="M17 4h.01" />
+ </svg>
+ </a>
+ </li>
+ <li>
+ <a href="pages/tienda/busqueda.html?categoria=extras" aria-label="Extras" title="Extras"
+ class="btn-icono flex items-center justify-center p-2.5 rounded-xl hover:scale-110 transition-all duration-300">
+ <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
+ stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+ <path d="M8 2h8" />
+ <path
+ d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2" />
+ <path d="M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0" />
+ </svg>
+ </a>
+ </li>
+ </ul>
+ </nav>
 
 
-  </div>
-  <cafe-tema></cafe-tema>
+
+ <cafe-menu-lateral base="." top="top-3"></cafe-menu-lateral>
+
+ <main class="flex-1 flex flex-col gap-10 sm:gap-14 pb-8">
+
+ <section class="w-full max-w-6xl mx-auto px-6 pt-10 sm:pt-14">
+ <div class="flex flex-col-reverse md:flex-row items-center justify-between gap-8 md:gap-12">
+ <p class="text-2xl sm:text-3xl md:text-4xl font-medium text-center md:text-left leading-relaxed max-w-2xl">
+ Un <b class="font-extrabold">aroma</b> que despierta tus <i class="italic">sentidos</i> y un sabor diseñado
+ para acompañar tus mejores momentos.
+ </p>
+ <div
+ class="circulo-tema w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 shrink-0 rounded-full shadow-2xl flex items-center justify-center p-4 transition-transform duration-300 hover:scale-105">
+ <img src="./assets/img/recursos/frappe.png" alt="Café frappé" loading="lazy"
+ class="w-full h-full object-contain rotate-12 hover:-rotate-12 hover:scale-110 transition-transform duration-300">
+ </div>
+ </div>
+ </section>
+
+ <figure class="galeria-tema w-full py-10 px-4 sm:px-8 shadow-inner">
+ <div class="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+ <img
+ class="galeria-img w-full aspect-[4/3] object-cover rounded-2xl shadow-lg hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-300"
+ src="./assets/img/recursos/cafe.jpg" alt="Café carrusel 1" loading="lazy">
+ <img
+ class="galeria-img w-full aspect-[4/3] object-cover rounded-2xl shadow-lg hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-300"
+ src="./assets/img/recursos/cafe2.jpg" alt="Café carrusel 2" loading="lazy">
+ <img
+ class="galeria-img w-full aspect-[4/3] object-cover rounded-2xl shadow-lg hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-300"
+ src="./assets/img/recursos/cafe3.jpg" alt="Café carrusel 3" loading="lazy">
+ <img
+ class="galeria-img w-full aspect-[4/3] object-cover rounded-2xl shadow-lg hover:shadow-2xl hover:scale-[1.03] hover:-translate-y-1 transition-all duration-300"
+ src="./assets/img/recursos/photo0jpg.jpg" alt="Café carrusel 4" loading="lazy">
+ </div>
+ </figure>
+
+ <div class="w-full max-w-6xl mx-auto px-4 sm:px-8 flex flex-col gap-6">
+ <a href="pages/tienda/productos.html" class="block">
+ <section id="menu-alimentos" class="!h-52 sm:!h-64 rounded-2xl overflow-hidden shadow-xl">
+ <div class="menu__banner px-6 sm:px-10">
+ <h2 class="subtitulo !text-2xl sm:!text-4xl !text-white drop-shadow-lg">Explorar nuestros productos</h2>
+ </div>
+ </section>
+ </a>
+ </div>
+
+ <section id="descripcion"
+ class="tarjeta max-w-4xl !mx-auto px-6 sm:px-10 py-8 sm:py-12 rounded-2xl shadow-sm text-left">
+ <h2 class="subtitulo_descripcion text-2xl sm:text-3xl md:text-4xl font-bold mb-4 sm:mb-6">Sobre Nuestra
+ Experiencia</h2>
+ <p class="text-lg sm:text-xl md:text-2xl font-medium sm:font-semibold leading-relaxed mb-4 sm:mb-6">
+ En <span class="texto-destacado font-bold">40-20 Café</span> nos apasiona crear un espacio
+ acogedor donde cada taza cuenta una historia única.
+ </p>
+ <p class="text-base sm:text-lg md:text-xl leading-relaxed mb-4 sm:mb-5 opacity-90">
+ Disfruta de nuestra exclusiva selección de bebidas artesanales frías y calientes, acompañadas de postres
+ recién horneados y snacks irresistibles.
+ </p>
+ <p class="text-base sm:text-lg md:text-xl leading-relaxed opacity-85">
+ Seleccionamos cuidadosamente ingredientes de la más alta calidad para garantizar un sabor excepcional en cada
+ visita.
+ </p>
+ </section>
+
+ </main>
+
+ <cafe-footer base="."></cafe-footer>
+
+
+ </div>
+ <cafe-tema></cafe-tema>
 
 </body>
 

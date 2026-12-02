@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+ <script src="https://cdn.tailwindcss.com"></script>
+ <script type="module" src="../../js/componentes/cafeAdminHeader.js?v=6" defer></script>
+ <script type="module" src="../../js/componentes/cafeFooter.js" defer></script>
+ <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
+ <script type="module" src="../../js/admin/adminUsuarios.js?v=3" defer></script>
+
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+ <link rel="stylesheet" href="../../css/variables.css">
+ <link rel="stylesheet" href="../../css/producto.css">
+ <title>Usuarios Admin - 40-20 Café</title>
+</head>
+
+<body class="w-full min-h-screen m-0 flex flex-col justify-between antialiased">
+
+ <cafe-admin-header></cafe-admin-header>
+
+ <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 py-8 flex flex-col gap-6">
+
+ <div>
+ <h1 class="text-2xl sm:text-4xl font-extrabold">Panel de Usuarios</h1>
+ <p class="text-sm sm:text-base opacity-75">Busca un usuario por correo electrónico para ver su perfil y cambiar su rol entre cliente y empleado.</p>
+ </div>
+
+ <form id="form-buscar-usuario" class="flex flex-col sm:flex-row gap-3">
+ <input type="email" id="input-buscar-email" placeholder="Buscar por correo electrónico (ej. cliente@correo.com)"
+ class="flex-1 rounded-xl px-4 py-2.5 bg-white text-stone-900">
+ <button type="submit" class="btn-ver-mas px-6 py-2.5 rounded-xl font-bold text-sm cursor-pointer">
+ Buscar
+ </button>
+ </form>
+
+ <p id="usuarios-mensaje" class="hidden text-sm font-semibold"></p>
+
+ <section id="lista-usuarios" class="flex flex-col gap-4">
+ <p class="text-center py-8 opacity-75">Cargando usuarios...</p>
+ </section>
+
+ </main>
+
+ <cafe-footer></cafe-footer>
+ <cafe-tema></cafe-tema>
+
+</body>
+
+</html>

@@ -12,21 +12,30 @@ body {
   padding: var(--espaciado);
 }
 
-.formulario input {
+.formulario input,
+.formulario select {
   background-color: var(--input_fondo);
   color: var(--input_texto);
   border-color: var(--borde_suave);
 }
 
-.formulario input:focus {
+.formulario select option,
+select option {
+  background-color: var(--fondo_marcado);
+  color: var(--texto);
+}
+
+.formulario input:focus,
+.formulario select:focus {
   outline: none;
   box-shadow: 0 0 0 2px var(--selecionado);
 }
 
 label {
   color: var(--texto);
-  font-size: calc(var(--tamanio-fuente-altura) * 0.6);
-  margin-bottom: 5px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 4px;
 }
 
 span {
@@ -36,7 +45,7 @@ span {
 .formulario button[type="submit"] {
   background-color: var(--texto);
   color: var(--fondo);
-  border: 1px solid var(--texto);
+  border: none;
   border-radius: 6px;
   padding: 6px 16px;
   font-weight: 600;
@@ -48,10 +57,15 @@ span {
   opacity: 0.85;
 }
 
+.formulario button[type="submit"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .formulario button[type="reset"] {
   background-color: var(--superficie_suave);
   color: var(--texto);
-  border: 1px solid var(--borde_suave);
+  border: none;
   border-radius: 6px;
   padding: 6px 16px;
   font-weight: 600;
@@ -69,8 +83,8 @@ legend {
 
 .error-campo {
   color: var(--error_texto);
-  font-size: calc(var(--tamanio-fuente-altura) * 0.4);
-  font-weight: 500;
+  font-size: 0.85rem;
+  font-weight: 600;
   display: block;
   min-height: 18px;
 }

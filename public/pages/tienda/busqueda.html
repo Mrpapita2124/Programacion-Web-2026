@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+ <script src="https://cdn.tailwindcss.com"></script>
+ <script type="module" src="../../js/componentes/cafeHeader.js?v=7" defer></script>
+ <script type="module" src="../../js/componentes/cafeFooter.js" defer></script>
+ <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
+ <script type="module" src="../../js/componentes/cafeMenuLateral.js?v=5" defer></script>
+ <script type="module" src="../../js/tienda/menu.js?v=14" defer></script>
+
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+
+ <link rel="stylesheet" href="../../css/variables.css">
+ <link rel="stylesheet" href="../../css/menu.css">
+
+ <title>Menu de Productos</title>
+</head>
+
+<body class="w-full min-h-screen m-0 flex flex-col justify-between antialiased">
+
+ <cafe-header></cafe-header>
+
+ <cafe-menu-lateral></cafe-menu-lateral>
+
+ <div class="max-w-7xl w-full mx-auto flex-1 flex flex-col md:flex-row gap-6 p-4 sm:p-6 lg:p-8">
+
+ <button type="button" id="btn-abrir-filtros"
+ class="tarjeta md:hidden self-end px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition hover:scale-105">
+ Filtros
+ </button>
+
+ <div id="filtros-backdrop" class="hidden fixed inset-0 bg-black/50 z-40 md:hidden"></div>
+
+ <nav id="nav"
+ class="fixed inset-x-0 bottom-0 z-50 translate-y-full transition-transform duration-300 max-h-[75vh] overflow-y-auto rounded-t-2xl shadow-2xl 
+ md:static md:inset-auto md:z-auto md:translate-y-0 md:max-h-none md:overflow-visible md:w-56 lg:w-64 shrink-0 md:rounded-2xl md:shadow-lg md:border md:self-start md:sticky md:top-36">
+ <div class="flex items-center justify-between mb-3 pb-2.5 md:hidden">
+ <span class="font-bold text-lg">Filtros</span>
+ <button type="button" id="btn-cerrar-filtros"
+ class="px-3 py-1 rounded-lg font-bold text-sm transition hover:opacity-75"
+ aria-label="Ocultar filtros">
+ Ocultar ✕
+ </button>
+ </div>
+ <div id="contenedor-filtros" class="flex flex-col gap-2.5">
+ <button data-categoria="todas" class="active w-full px-4">Todas</button>
+ </div>
+ </nav>
+
+ <main id="main" class="flex-1 min-w-0">
+ <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 w-full" id="contenedor-tarjetas">
+ </div>
+ </main>
+
+ </div>
+
+ <cafe-footer></cafe-footer>
+ 
+ <cafe-tema></cafe-tema>
+</body>
+
+</html>

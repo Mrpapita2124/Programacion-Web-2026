@@ -5,9 +5,9 @@
   --fondo_marcado: #EBD494;
   --texto: #472836;
   --texto-titulo: #EBD494;
-  --texto_destacado: #b45309;
-  --selecionado: #b38300;
-  --borde_suave: rgba(0, 0, 0, 0.12);
+  --texto_destacado: #92400e;
+  --selecionado: #8a5a00;
+  --borde_suave: transparent;
   --superficie_suave: rgba(0, 0, 0, 0.05);
   --superficie_hover: rgba(0, 0, 0, 0.1);
   --input_fondo: rgba(255, 255, 255, 0.9);
@@ -19,7 +19,7 @@
   --btn_filtro_hover: #dfcbbb;
   --btn_filtro_activo_fondo: #5b3928;
   --btn_filtro_activo_texto: #ffffff;
-  --error_texto: #dc2626;
+  --error_texto: #b91c1c;
   --enlace: #2563eb;
   --enlace_hover: #1d4ed8;
   --hero_gradiente: linear-gradient(135deg, #2a1d17 0%, #4b3123 55%, #6b442c 100%);
@@ -42,7 +42,7 @@ body.dark {
   --texto-titulo: #f6c475;
   --texto_destacado: #fbbf24;
   --selecionado: #2dd4bf;
-  --borde_suave: rgba(255, 255, 255, 0.12);
+  --borde_suave: transparent;
   --superficie_suave: rgba(255, 255, 255, 0.06);
   --superficie_hover: rgba(255, 255, 255, 0.12);
   --input_fondo: rgba(0, 0, 0, 0.35);
@@ -81,9 +81,13 @@ body {
 }
 
 .btn-login,
-.mini-tarjeta,
-.estanteria {
+.mini-tarjeta {
   background-color: var(--superficie_suave);
+  border-color: var(--borde_suave);
+}
+
+.estanteria {
+  background-color: var(--fondo_marcado);
   border-color: var(--borde_suave);
 }
 
@@ -233,10 +237,13 @@ body {
 #theme-toggle {
   background-color: var(--fondo_alterno);
   color: var(--texto);
-  border: 1px solid var(--borde_suave);
-  border-right: none;
 }
 
 #theme-toggle:hover {
   background-color: var(--fondo_marcado);
+}
+
+:focus-visible {
+  outline: 2px solid var(--selecionado);
+  outline-offset: 2px;
 }

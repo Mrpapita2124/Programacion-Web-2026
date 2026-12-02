@@ -106,6 +106,11 @@ CREATE TABLE pedido_items (
   CONSTRAINT fk_pedido_items_producto FOREIGN KEY (producto_id) REFERENCES productos (id)
 );
 
+
+-- Usuario administrador inicial (admin@cafeteria4020.com / Admin1234)
+INSERT INTO usuarios (nombre, apellidos, email, password, estado, telefono, rol, acepta_terminos, acepta_notificaciones) VALUES
+  ('Admin', '40-20 Café', 'admin@cafeteria4020.com', 'Admin1234', 'Baja California Sur', '6120000000', 'admin', TRUE, FALSE);
+
 -- Datos iniciales de categorias
 INSERT INTO categorias (id, nombre, descripcion, activo) VALUES
   (1, 'bebidas frías', 'Opciones refrescantes y frappés', TRUE),
@@ -518,6 +523,174 @@ BEGIN
 END $$
 DELIMITER ;
 
+
+-- Transacción para eliminar usuario, devolver stock de pedidos pendientes y cancelarlos
+DELIMITER $$
+CREATE PROCEDURE eliminar_usuario(IN uid int)
+BEGIN
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+
+  UPDATE productos p
+  INNER JOIN (
+    SELECT pi.producto_id, SUM(pi.cantidad) AS total_devolver
+    FROM pedido_items pi
+    INNER JOIN pedidos ped ON ped.id = pi.pedido_id
+    WHERE ped.usuario_id = uid AND ped.estado = 'pendiente'
+    GROUP BY pi.producto_id
+  ) dev ON dev.producto_id = p.id
+  SET p.disponibles = p.disponibles + dev.total_devolver;
+
+  UPDATE pedidos
+  SET estado = 'cancelado'
+  WHERE usuario_id = uid AND estado = 'pendiente';
+
+  DELETE FROM usuarios WHERE id = uid;
+
+  COMMIT;
+END $$
+DELIMITER ;
+
+
+-- Transacción para realizar un pedido, descontar stock y registrar ítems
+DELIMITER $$
+CREATE PROCEDURE realizar_pedido(
+  IN uid int,
+  IN nombre_pedido varchar(100),
+  IN notas_pedido text,
+  IN items_json json
+)
+BEGIN
+  DECLARE nuevo_pedido_id int;
+  DECLARE total_calculado decimal(10,2) DEFAULT 0.00;
+  DECLARE items_solicitados int DEFAULT 0;
+  DECLARE items_validos int DEFAULT 0;
+  DECLARE sin_stock int DEFAULT 0;
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+
+  SET items_solicitados = JSON_LENGTH(items_json);
+  IF items_solicitados IS NULL OR items_solicitados = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El carrito no puede estar vacío';
+  END IF;
+
+  SELECT COUNT(*) INTO items_validos
+  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
+    producto_id int PATH '$.id',
+    cantidad int PATH '$.cantidad'
+  )) jt
+  INNER JOIN productos p ON p.id = jt.producto_id AND p.activo = TRUE
+  WHERE jt.cantidad > 0;
+
+  IF items_validos <> items_solicitados THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Uno o más productos o cantidades son inválidos';
+  END IF;
+
+  SELECT COUNT(*) INTO sin_stock
+  FROM (
+    SELECT jt.producto_id, SUM(jt.cantidad) AS total_pedida
+    FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
+      producto_id int PATH '$.id',
+      cantidad int PATH '$.cantidad'
+    )) jt
+    GROUP BY jt.producto_id
+  ) req
+  INNER JOIN productos p ON p.id = req.producto_id
+  WHERE p.disponibles < req.total_pedida;
+
+  IF sin_stock > 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No hay suficientes existencias para uno o más productos';
+  END IF;
+
+  SELECT SUM(p.precio * jt.cantidad) INTO total_calculado
+  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
+    producto_id int PATH '$.id',
+    cantidad int PATH '$.cantidad'
+  )) jt
+  INNER JOIN productos p ON p.id = jt.producto_id;
+
+  INSERT INTO pedidos (usuario_id, nombre, notas, total, estado)
+  VALUES (uid, nombre_pedido, notas_pedido, total_calculado, 'pendiente');
+  SET nuevo_pedido_id = LAST_INSERT_ID();
+
+  INSERT INTO pedido_items (pedido_id, producto_id, cantidad, precio_unitario)
+  SELECT nuevo_pedido_id, p.id, jt.cantidad, p.precio
+  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
+    producto_id int PATH '$.id',
+    cantidad int PATH '$.cantidad'
+  )) jt
+  INNER JOIN productos p ON p.id = jt.producto_id;
+
+  UPDATE productos p
+  INNER JOIN (
+    SELECT jt.producto_id, SUM(jt.cantidad) AS total_pedida
+    FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
+      producto_id int PATH '$.id',
+      cantidad int PATH '$.cantidad'
+    )) jt
+    GROUP BY jt.producto_id
+  ) req ON req.producto_id = p.id
+  SET p.disponibles = p.disponibles - req.total_pedida;
+
+  COMMIT;
+
+  SELECT nuevo_pedido_id AS id, total_calculado AS total;
+END $$
+
+DROP PROCEDURE IF EXISTS cancelar_pedido $$
+CREATE PROCEDURE cancelar_pedido(IN pid int)
+BEGIN
+  DECLARE estado_actual varchar(20) DEFAULT NULL;
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+
+  SELECT estado INTO estado_actual
+  FROM pedidos
+  WHERE id = pid
+  FOR UPDATE;
+
+  IF estado_actual IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Pedido no encontrado';
+  END IF;
+
+  IF estado_actual IN ('entregado', 'cancelado') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Este pedido ya finalizó y no puede cancelarse';
+  END IF;
+
+  UPDATE productos p
+  INNER JOIN (
+    SELECT producto_id, SUM(cantidad) AS total_devolver
+    FROM pedido_items
+    WHERE pedido_id = pid
+    GROUP BY producto_id
+  ) dev ON dev.producto_id = p.id
+  SET p.disponibles = p.disponibles + dev.total_devolver;
+
+  UPDATE pedidos
+  SET estado = 'cancelado'
+  WHERE id = pid;
+
+  COMMIT;
+END $$
+DELIMITER ;
+
 -- Vista de catálogo para el rol cliente
 CREATE OR REPLACE VIEW vista_catalogo_cliente AS
 SELECT
@@ -547,11 +720,14 @@ GRANT SELECT ON cafeteria_40_20.categorias TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT ON cafeteria_40_20.producto_categoria TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT ON cafeteria_40_20.producto_imagenes TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, UPDATE (disponibles) ON cafeteria_40_20.productos TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, INSERT ON cafeteria_40_20.usuarios TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT, INSERT, UPDATE (nombre, apellidos, estado, telefono, acepta_notificaciones), DELETE ON cafeteria_40_20.usuarios TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carritos TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carrito_items TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, INSERT ON cafeteria_40_20.pedidos TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, INSERT ON cafeteria_40_20.pedido_items TO 'cafeteria_cliente'@'localhost';
 GRANT EXECUTE ON PROCEDURE cafeteria_40_20.obtenerSeccionesActivas TO 'cafeteria_cliente'@'localhost';
 GRANT EXECUTE ON PROCEDURE cafeteria_40_20.iniciar_sesion TO 'cafeteria_cliente'@'localhost';
+GRANT EXECUTE ON PROCEDURE cafeteria_40_20.eliminar_usuario TO 'cafeteria_cliente'@'localhost';
+GRANT EXECUTE ON PROCEDURE cafeteria_40_20.realizar_pedido TO 'cafeteria_cliente'@'localhost';
+GRANT EXECUTE ON PROCEDURE cafeteria_40_20.cancelar_pedido TO 'cafeteria_cliente'@'localhost';
 FLUSH PRIVILEGES;

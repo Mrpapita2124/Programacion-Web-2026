@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module" src="../../js/componentes/cafeAdminHeader.js?v=6" defer></script>
+  <script type="module" src="../../js/componentes/cafeFooter.js" defer></script>
+  <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
+  <script type="module" src="../../js/admin/adminPedidos.js?v=4" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/producto.css">
+  <title>Pedidos Admin - 40-20 Café</title>
+</head>
+
+<body class="w-full min-h-screen m-0 flex flex-col justify-between antialiased">
+
+  <cafe-admin-header></cafe-admin-header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 py-8 flex flex-col gap-6">
+
+    <div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold">Historial General de Pedidos</h1>
+      <p class="text-sm sm:text-base opacity-75">Todos los pedidos ordenados del más reciente al más antiguo.</p>
+    </div>
+
+    <p id="pedidos-mensaje" class="hidden text-sm font-semibold px-4 py-3 rounded-xl"></p>
+
+    <section id="lista-pedidos-admin" class="flex flex-col gap-4">
+      <p class="text-center py-8 opacity-75">Cargando pedidos...</p>
+    </section>
+
+  </main>
+
+  <cafe-footer></cafe-footer>
+  <cafe-tema></cafe-tema>
+
+</body>
+
+</html>

@@ -10,7 +10,8 @@ body {
   border-color: var(--borde_suave);
 }
 
-#nav button[data-categoria] {
+#nav button[data-categoria],
+#nav button[data-seccion] {
   height: 42px;
   padding: 10px;
   border: none;
@@ -23,11 +24,13 @@ body {
   transition: 0.2s;
 }
 
-#nav button[data-categoria]:hover {
+#nav button[data-categoria]:hover,
+#nav button[data-seccion]:hover {
   background: var(--btn_filtro_hover);
 }
 
-#nav button[data-categoria].active {
+#nav button[data-categoria].active,
+#nav button[data-seccion].active {
   background: var(--btn_filtro_activo_fondo);
   color: var(--btn_filtro_activo_texto);
 }
