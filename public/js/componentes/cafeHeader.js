@@ -2,23 +2,23 @@ import { obtenerSeccionesActivas } from '../core/api.js?v=12';
 import { obtenerSesion } from '../core/sesion.js';
 
 function capitalizar(texto) {
- if (!texto) return '';
- return texto.charAt(0).toUpperCase() + texto.slice(1);
+          if (!texto) return '';
+          return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 class CafeHeader extends HTMLElement {
- connectedCallback() {
- const base = this.getAttribute('base') || '../..';
- const sesion = obtenerSesion();
- const logueado = Boolean(sesion && sesion.nombre);
- const textoUsuario = logueado ? sesion.nombre : 'Iniciar sesión';
- const hrefUsuario = logueado ? `${base}/pages/auth/perfil.html` : `${base}/pages/auth/formularioInicioSesion.html`;
- this.style.display = 'block';
- this.style.width = '100%';
- this.classList.add('sticky', 'top-0', 'z-30');
+          connectedCallback() {
+                    const base = this.getAttribute('base') || '../..';
+                    const sesion = obtenerSesion();
+                    const logueado = Boolean(sesion && sesion.nombre);
+                    const textoUsuario = logueado ? sesion.nombre : 'Iniciar sesión';
+                    const hrefUsuario = logueado ? `${base}/pages/auth/perfil.html` : `${base}/pages/auth/formularioInicioSesion.html`;
+                    this.style.display = 'block';
+                    this.style.width = '100%';
+                    this.classList.add('sticky', 'top-0', 'z-30');
 
- this.innerHTML = `
- <header class="w-full shadow-md transition-colors duration-300" id="header">
+                    this.innerHTML = `
+ <header class="w-full shadow-md" id="header">
  <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 sm:gap-6 px-4 sm:px-8 py-3">
  <a href="${base}/index.html" class="shrink-0">
  <img src="${base}/assets/img/recursos/logo.png" alt="Logo de 40-20 Café"
@@ -51,28 +51,28 @@ class CafeHeader extends HTMLElement {
  </header>
  `;
 
- this.cargarSecciones(base);
- }
+                    this.cargarSecciones(base);
+          }
 
- async cargarSecciones(base) {
- const lista = this.querySelector('#subnav-lista');
- if (!lista) return;
+          async cargarSecciones(base) {
+                    const lista = this.querySelector('#subnav-lista');
+                    if (!lista) return;
 
- try {
- const secciones = await obtenerSeccionesActivas();
- const enlaces = secciones
- .map(
- sec =>
- `<li><a href="${base}/pages/tienda/busqueda.html?categoria=${encodeURIComponent(sec.nombre)}" class="px-3 py-1 rounded-lg transition">${capitalizar(sec.nombre)}</a></li>`
- )
- .join('');
- lista.insertAdjacentHTML('beforeend', enlaces);
- } catch (error) {
- console.error('No se pudieron cargar las secciones del menú:', error);
- }
- }
+                    try {
+                              const secciones = await obtenerSeccionesActivas();
+                              const enlaces = secciones
+                                        .map(
+                                                  sec =>
+                                                            `<li><a href="${base}/pages/tienda/busqueda.html?categoria=${encodeURIComponent(sec.nombre)}" class="px-3 py-1 rounded-lg transition">${capitalizar(sec.nombre)}</a></li>`
+                                        )
+                                        .join('');
+                              lista.insertAdjacentHTML('beforeend', enlaces);
+                    } catch (error) {
+                              console.error('No se pudieron cargar las secciones del menú:', error);
+                    }
+          }
 }
 
 if (!customElements.get('cafe-header')) {
- customElements.define('cafe-header', CafeHeader);
+          customElements.define('cafe-header', CafeHeader);
 }
