@@ -6,7 +6,7 @@
   <script type="module" src="../../js/componentes/cafeAdminHeader.js?v=11" defer></script>
   <script type="module" src="../../js/componentes/cafeFooter.js?v=5" defer></script>
   <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
-  <script type="module" src="../../js/admin/adminUbicaciones.js?v=5" defer></script>
+  <script type="module" src="../../js/admin/adminUbicaciones.js?v=7" defer></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,15 +37,11 @@
       </button>
     </div>
 
-    <p id="ubicacion-admin-mensaje" class="hidden text-sm font-semibold px-4 py-3 rounded-xl tarjeta" role="status"></p>
+    <p id="ubicacion-admin-mensaje" class="hidden text-sm font-semibold px-4 py-3 rounded-xl estanteria-seccion text-[var(--texto)]" role="status"></p>
 
-    <section id="panel-ubicacion" class="hidden tarjeta rounded-2xl p-6 sm:p-8 shadow-xl" aria-labelledby="titulo-form-ubicacion">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <section id="panel-ubicacion" class="hidden scroll-mt-36 estanteria-seccion text-[var(--texto)] rounded-2xl p-6 sm:p-8 shadow-xl" aria-labelledby="titulo-form-ubicacion">
+      <div class="mb-5">
         <h2 id="titulo-form-ubicacion" class="text-xl sm:text-2xl font-bold">Registrar nueva sucursal</h2>
-        <button type="button" id="btn-cancelar-edicion-ubicacion"
-          class="hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold hover:opacity-75 transition cursor-pointer">
-          Cancelar edición
-        </button>
       </div>
 
       <form id="form-ubicacion" class="flex flex-col gap-4" novalidate>

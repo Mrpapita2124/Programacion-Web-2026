@@ -5,32 +5,33 @@ require_once dirname(__DIR__) . '/core/db.php';
 function cargarLineasPedido(PDO $pdo, int $pedidoId): array
 {
     $stmtItems = $pdo->prepare(
-        'SELECT pi.producto_id AS id, p.nombre, pi.precio_unitario AS precio, pi.cantidad,
+        "SELECT pi.id_producto AS id, COALESCE(p.nombre, 'Producto desconocido') AS nombre,
+                pi.precio_unitario AS precio, pi.cantidad,
                 (pi.precio_unitario * pi.cantidad) AS subtotal
          FROM pedido_items pi
-         JOIN productos p ON p.id = pi.producto_id
-         WHERE pi.pedido_id = :pedido_id'
+         LEFT JOIN productos p ON p.id_producto = pi.id_producto
+         WHERE pi.id_pedido = :pedido_id"
     );
     $stmtItems->execute(['pedido_id' => $pedidoId]);
     $items = $stmtItems->fetchAll();
 
     $stmtPromos = $pdo->prepare(
-        'SELECT pp.id AS pedido_promocion_id, pp.promocion_id AS id, pp.nombre_promocion AS nombre,
+        'SELECT pp.id_pedido_promocion AS pedido_promocion_id, pp.id_promocion AS id, pp.nombre_promocion AS nombre,
                 pp.precio_unitario AS precio, pp.cantidad,
                 (pp.precio_unitario * pp.cantidad) AS subtotal
          FROM pedido_promociones pp
-         WHERE pp.pedido_id = :pedido_id'
+         WHERE pp.id_pedido = :pedido_id'
     );
     $stmtPromos->execute(['pedido_id' => $pedidoId]);
     $promos = $stmtPromos->fetchAll();
 
     if (count($promos) > 0) {
         $stmtDetalle = $pdo->prepare(
-            'SELECT ppi.producto_id AS id, pr.nombre, ppi.cantidad_por_combo
+            "SELECT ppi.id_producto AS id, COALESCE(pr.nombre, 'Producto desconocido') AS nombre, ppi.cantidad_por_combo
              FROM pedido_promocion_items ppi
-             JOIN productos pr ON pr.id = ppi.producto_id
-             WHERE ppi.pedido_promocion_id = :pp_id
-             ORDER BY pr.nombre ASC'
+             LEFT JOIN productos pr ON pr.id_producto = ppi.id_producto
+             WHERE ppi.id_pedido_promocion = :pp_id
+             ORDER BY nombre ASC"
         );
 
         foreach ($promos as &$promo) {
@@ -68,7 +69,7 @@ if ($metodo === 'GET') {
         $pdo = conectar();
 
         if (isset($_GET['id'])) {
-            $stmt = $pdo->prepare('SELECT id, nombre, notas, total, creado_en FROM pedidos WHERE id = :id');
+            $stmt = $pdo->prepare('SELECT id_pedido AS id, nombre, notas, total, fecha_realizacion AS creado_en FROM pedidos WHERE id_pedido = :id');
             $stmt->execute(['id' => (int) $_GET['id']]);
             $pedido = $stmt->fetch();
 
@@ -92,10 +93,10 @@ if ($metodo === 'GET') {
                 responder(['error' => 'No tienes permisos para consultar estos pedidos'], 403);
             }
             $stmt = $pdo->prepare(
-                'SELECT id, nombre, notas, total, estado, creado_en
+                'SELECT id_pedido AS id, nombre, notas, total, estado, fecha_realizacion AS creado_en
                  FROM pedidos
-                 WHERE usuario_id = :usuario_id
-                 ORDER BY id DESC'
+                 WHERE id_usuario = :usuario_id
+                 ORDER BY id_pedido DESC'
             );
             $stmt->execute(['usuario_id' => $usuarioId]);
             $pedidos = $stmt->fetchAll();
@@ -115,11 +116,11 @@ if ($metodo === 'GET') {
         requerirRol(['admin', 'empleado']);
         $pdoAdmin = conectar('admin');
         $pedidos = $pdoAdmin->query(
-            "SELECT p.id, p.usuario_id, p.nombre, p.notas, p.total, p.estado, p.creado_en,
+            "SELECT p.id_pedido AS id, p.id_usuario AS usuario_id, p.nombre, p.notas, p.total, p.estado, p.fecha_realizacion AS creado_en,
                     u.email AS usuario_email, u.nombre AS usuario_nombre, u.apellidos AS usuario_apellidos
              FROM pedidos p
-             LEFT JOIN usuarios u ON u.id = p.usuario_id
-             ORDER BY p.id DESC"
+             LEFT JOIN usuarios u ON u.id_usuario = p.id_usuario
+             ORDER BY p.id_pedido DESC"
         )->fetchAll();
 
         foreach ($pedidos as &$p) {
@@ -165,7 +166,7 @@ if ($metodo === 'PUT') {
             responder(['id' => $id, 'estado' => 'cancelado']);
         }
 
-        $stmt = $pdoAdmin->prepare('SELECT id, estado FROM pedidos WHERE id = :id');
+        $stmt = $pdoAdmin->prepare('SELECT id_pedido AS id, estado FROM pedidos WHERE id_pedido = :id');
         $stmt->execute(['id' => $id]);
         $actual = $stmt->fetch();
 
@@ -177,7 +178,7 @@ if ($metodo === 'PUT') {
             responder(['error' => 'Este pedido ya finalizó y no puede modificarse'], 422);
         }
 
-        $upd = $pdoAdmin->prepare('UPDATE pedidos SET estado = :estado WHERE id = :id');
+        $upd = $pdoAdmin->prepare('UPDATE pedidos SET estado = :estado WHERE id_pedido = :id');
         $upd->execute(['estado' => $nuevoEstado, 'id' => $id]);
 
         responder(['id' => $id, 'estado' => $nuevoEstado]);

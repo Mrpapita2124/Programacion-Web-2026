@@ -1,7 +1,7 @@
-﻿import { bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
+import { bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
 bloquearTiendaParaStaff('../..');
 
-import '../componentes/cafeHeader.js?v=12';
+import '../componentes/cafeHeader.js?v=13';
 import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import '../componentes/cafeMenuLateral.js?v=8';
@@ -44,7 +44,7 @@ function crearTarjetaComboHtml(promo, esProxima = false) {
         <span class="font-bold shrink-0">${escaparHtml(pr.cantidad)}×</span>
         <span class="truncate font-semibold">${escaparHtml(pr.nombre)}</span>
       </a>
-      <span class="text-xs opacity-75 shrink-0">$${Number(pr.precio ?? pr.precio_unitario ?? 0).toFixed(2)} c/u</span>
+      <span class="font-semibold shrink-0">$${Number(pr.precio ?? pr.precio_unitario ?? 0).toFixed(2)} c/u</span>
     </li>
   `).join('');
 
@@ -60,7 +60,7 @@ function crearTarjetaComboHtml(promo, esProxima = false) {
       </button>`;
 
   return `
-    <article class="tarjeta rounded-2xl overflow-hidden shadow-xl p-5 sm:p-6 flex flex-col gap-4">
+    <article id="combo-${escaparHtml(promo.id)}" class="estanteria text-[var(--texto)] scroll-mt-36 rounded-2xl overflow-hidden shadow-xl p-5 sm:p-6 flex flex-col gap-4 transition-all duration-300">
       <div class="flex justify-end">
         <span class="text-xs font-semibold opacity-75">${escaparHtml(textoVigencia)}</span>
       </div>
@@ -74,7 +74,7 @@ function crearTarjetaComboHtml(promo, esProxima = false) {
         ${promo.descripcion_larga ? `<p class="text-xs sm:text-sm opacity-85 leading-relaxed">${escaparHtml(promo.descripcion_larga)}</p>` : ''}
       </div>
 
-      <div class="mini-tarjeta rounded-xl p-3.5">
+      <div class="bg-black/15 rounded-xl p-3.5">
         <span class="block text-xs font-extrabold uppercase tracking-wider opacity-75 mb-2">Tu combo incluye:</span>
         <ul class="flex flex-col">
           ${listaIncluyeHtml}
@@ -125,10 +125,32 @@ async function cargarPromociones() {
     } else {
       seccionProximas.classList.add('hidden');
     }
+
+    enfocarComboSeleccionado();
   } catch (error) {
     console.error(error);
     contenedorVigentes.innerHTML = '<p class="col-span-full text-center text-red-500 py-8">No se pudieron cargar las promociones.</p>';
   }
+}
+
+function enfocarComboSeleccionado() {
+  const params = new URLSearchParams(window.location.search);
+  let comboId = params.get('combo');
+  if (!comboId && window.location.hash.startsWith('#combo-')) {
+    comboId = window.location.hash.replace('#combo-', '');
+  }
+  if (!comboId) return;
+
+  const tarjeta = document.getElementById(`combo-${comboId}`);
+  if (!tarjeta) return;
+
+  requestAnimationFrame(() => {
+    tarjeta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    tarjeta.classList.add('ring-4', 'ring-[var(--selecionado)]');
+    setTimeout(() => {
+      tarjeta.classList.remove('ring-4', 'ring-[var(--selecionado)]');
+    }, 2500);
+  });
 }
 
 if (busquedaInput) {

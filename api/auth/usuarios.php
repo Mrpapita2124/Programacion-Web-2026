@@ -13,22 +13,22 @@ if ($metodo === 'GET') {
 
         if ($email !== '') {
             $stmt = $pdo->prepare(
-                "SELECT id, nombre, apellidos, email,
+                "SELECT id_usuario AS id, nombre, apellidos, email,
                         CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
-                        estado, rol, activo, creado_en
+                        estado, rol, activo, fecha_creacion AS creado_en
                  FROM usuarios
                  WHERE LOWER(email) LIKE LOWER(:email)
-                 ORDER BY id"
+                 ORDER BY id_usuario"
             );
             $stmt->execute(['email' => "%{$email}%"]);
             $usuarios = $stmt->fetchAll();
         } else {
             $usuarios = $pdo->query(
-                "SELECT id, nombre, apellidos, email,
+                "SELECT id_usuario AS id, nombre, apellidos, email,
                         CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
-                        estado, rol, activo, creado_en
+                        estado, rol, activo, fecha_creacion AS creado_en
                  FROM usuarios
-                 ORDER BY id"
+                 ORDER BY id_usuario"
             )->fetchAll();
         }
 
@@ -62,7 +62,7 @@ if ($metodo === 'PUT') {
 
         try {
             $pdo = conectar('admin');
-            $stmt = $pdo->prepare('SELECT id, rol FROM usuarios WHERE id = :id');
+            $stmt = $pdo->prepare('SELECT id_usuario AS id, rol FROM usuarios WHERE id_usuario = :id');
             $stmt->execute(['id' => $id]);
             $actual = $stmt->fetch();
 
@@ -74,7 +74,7 @@ if ($metodo === 'PUT') {
                 responder(['error' => 'No se puede modificar el rol de un administrador'], 422);
             }
 
-            $upd = $pdo->prepare('UPDATE usuarios SET rol = :rol WHERE id = :id');
+            $upd = $pdo->prepare('UPDATE usuarios SET rol = :rol WHERE id_usuario = :id');
             $upd->execute(['rol' => $nuevoRol, 'id' => $id]);
 
             responder(['id' => $id, 'rol' => $nuevoRol]);
@@ -115,7 +115,7 @@ if ($metodo === 'PUT') {
             'UPDATE usuarios
              SET nombre = :nombre, apellidos = :apellidos, estado = :estado,
                  telefono = :telefono, acepta_notificaciones = :notificaciones
-             WHERE id = :id'
+             WHERE id_usuario = :id'
         );
         $upd->execute([
             'nombre' => $nombre,
@@ -127,11 +127,11 @@ if ($metodo === 'PUT') {
         ]);
 
         $stmt = $pdo->prepare(
-            "SELECT id, nombre, apellidos, email,
+            "SELECT id_usuario AS id, nombre, apellidos, email,
                     CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
-                    estado, rol, acepta_notificaciones, creado_en
+                    estado, rol, acepta_notificaciones, fecha_creacion AS creado_en
              FROM usuarios
-             WHERE id = :id"
+             WHERE id_usuario = :id"
         );
         $stmt->execute(['id' => $id]);
         $usuario = $stmt->fetch();
@@ -163,7 +163,7 @@ if ($metodo === 'DELETE') {
 
     try {
         $pdo = conectar('cliente');
-        $existe = $pdo->prepare('SELECT id FROM usuarios WHERE id = :id');
+        $existe = $pdo->prepare('SELECT id_usuario FROM usuarios WHERE id_usuario = :id');
         $existe->execute(['id' => $id]);
         if (!$existe->fetch()) {
             responder(['error' => 'Usuario no encontrado'], 404);
@@ -226,7 +226,7 @@ if (!$aceptaTerminos) {
 try {
     $pdo = conectar();
 
-    $existe = $pdo->prepare('SELECT id FROM usuarios WHERE email = :email LIMIT 1');
+    $existe = $pdo->prepare('SELECT id_usuario FROM usuarios WHERE email = :email LIMIT 1');
     $existe->execute(['email' => $email]);
     if ($existe->fetch()) {
         responder(['error' => 'Este correo electrónico ya está registrado'], 409);

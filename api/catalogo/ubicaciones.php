@@ -58,10 +58,10 @@ try {
     if ($metodo === 'GET') {
         $pdo = conectar('cliente');
         $filas = $pdo->query(
-            'SELECT id, nombre, direccion, horario, telefono, mapa_url, imagen, creado_en
+            'SELECT id_ubicacion AS id, nombre, direccion, horario, telefono, mapa_url, imagen, fecha_creacion AS creado_en
              FROM ubicaciones
              WHERE activo = TRUE
-             ORDER BY id ASC'
+             ORDER BY id_ubicacion ASC'
         )->fetchAll();
 
         foreach ($filas as &$u) {
@@ -82,7 +82,7 @@ try {
             responder(['error' => 'Falta el id de la ubicación'], 400);
         }
 
-        $stmt = $pdo->prepare('SELECT id, imagen FROM ubicaciones WHERE id = :id AND activo = TRUE');
+        $stmt = $pdo->prepare('SELECT id_ubicacion AS id, imagen FROM ubicaciones WHERE id_ubicacion = :id AND activo = TRUE');
         $stmt->execute(['id' => $ubicacionId]);
         $actual = $stmt->fetch();
         if (!$actual) {
@@ -112,7 +112,7 @@ try {
             responder(['error' => 'No se pudo guardar la imagen en el servidor'], 500);
         }
 
-        $upd = $pdo->prepare('UPDATE ubicaciones SET imagen = :imagen WHERE id = :id');
+        $upd = $pdo->prepare('UPDATE ubicaciones SET imagen = :imagen WHERE id_ubicacion = :id');
         $upd->execute(['imagen' => $nombreArchivo, 'id' => $ubicacionId]);
 
         eliminarArchivoUbicacionSiAplica($actual['imagen'] ?? '');
@@ -144,7 +144,7 @@ try {
                 responder(['error' => 'Falta el id de la ubicación'], 400);
             }
 
-            $existe = $pdo->prepare('SELECT id, imagen FROM ubicaciones WHERE id = :id AND activo = TRUE');
+            $existe = $pdo->prepare('SELECT id_ubicacion AS id, imagen FROM ubicaciones WHERE id_ubicacion = :id AND activo = TRUE');
             $existe->execute(['id' => $id]);
             $actual = $existe->fetch();
             if (!$actual) {
@@ -156,7 +156,7 @@ try {
                 'UPDATE ubicaciones
                  SET nombre = :nombre, direccion = :direccion, horario = :horario,
                      telefono = :telefono, mapa_url = :mapa_url
-                 WHERE id = :id'
+                 WHERE id_ubicacion = :id'
             );
             $upd->execute($datos + ['id' => $id]);
 
@@ -171,14 +171,14 @@ try {
                 responder(['error' => 'Falta el id de la ubicación'], 400);
             }
 
-            $stmtImg = $pdo->prepare('SELECT imagen FROM ubicaciones WHERE id = :id');
+            $stmtImg = $pdo->prepare('SELECT imagen FROM ubicaciones WHERE id_ubicacion = :id');
             $stmtImg->execute(['id' => $id]);
             $actual = $stmtImg->fetch();
             if (!$actual) {
                 responder(['error' => 'Ubicación no encontrada'], 404);
             }
 
-            $del = $pdo->prepare('DELETE FROM ubicaciones WHERE id = :id');
+            $del = $pdo->prepare('DELETE FROM ubicaciones WHERE id_ubicacion = :id');
             $del->execute(['id' => $id]);
 
             eliminarArchivoUbicacionSiAplica($actual['imagen'] ?? '');

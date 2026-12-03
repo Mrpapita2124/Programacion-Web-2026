@@ -20,12 +20,12 @@ try {
             requerirRol(['admin', 'empleado']);
             $pdo = conectar('admin');
             $secciones = $pdo->query(
-                'SELECT c.id, c.nombre, c.descripcion, c.icono, COUNT(pc.producto_id) AS total_productos
+                'SELECT c.id_categoria AS id, c.nombre, c.descripcion, c.icono, COUNT(pc.id_producto) AS total_productos
                  FROM categorias c
-                 LEFT JOIN producto_categoria pc ON pc.categoria_id = c.id
+                 LEFT JOIN producto_categoria pc ON pc.id_categoria = c.id_categoria
                  WHERE c.activo = TRUE
-                 GROUP BY c.id, c.nombre, c.descripcion, c.icono
-                 ORDER BY c.id'
+                 GROUP BY c.id_categoria, c.nombre, c.descripcion, c.icono
+                 ORDER BY c.id_categoria'
             )->fetchAll();
 
             foreach ($secciones as &$s) {
@@ -65,7 +65,7 @@ try {
                 responder(['error' => 'El nombre de la sección debe tener entre 2 y 50 caracteres'], 422);
             }
 
-            $existe = $pdo->prepare('SELECT id FROM categorias WHERE LOWER(nombre) = LOWER(:nombre) LIMIT 1');
+            $existe = $pdo->prepare('SELECT id_categoria FROM categorias WHERE LOWER(nombre) = LOWER(:nombre) LIMIT 1');
             $existe->execute(['nombre' => $nombre]);
             if ($existe->fetch()) {
                 responder(['error' => 'Ya existe una sección con ese nombre'], 409);
@@ -96,7 +96,7 @@ try {
                 responder(['error' => 'El nombre de la sección debe tener entre 2 y 50 caracteres'], 422);
             }
 
-            $stmt = $pdo->prepare('UPDATE categorias SET nombre = :nombre, descripcion = :descripcion, icono = :icono WHERE id = :id');
+            $stmt = $pdo->prepare('UPDATE categorias SET nombre = :nombre, descripcion = :descripcion, icono = :icono WHERE id_categoria = :id');
             $stmt->execute(['nombre' => $nombre, 'descripcion' => $descripcion, 'icono' => $icono, 'id' => $id]);
 
             responder(['id' => $id, 'nombre' => $nombre, 'descripcion' => $descripcion, 'icono' => $icono]);
@@ -107,7 +107,7 @@ try {
                 responder(['error' => 'Falta el id'], 400);
             }
 
-            $stmt = $pdo->prepare('DELETE FROM categorias WHERE id = :id');
+            $stmt = $pdo->prepare('DELETE FROM categorias WHERE id_categoria = :id');
             $stmt->execute(['id' => $id]);
             if ($stmt->rowCount() === 0) {
                 responder(['error' => 'Sección no encontrada'], 404);

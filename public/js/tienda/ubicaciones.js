@@ -1,7 +1,7 @@
-﻿import { bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
+import { bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
 bloquearTiendaParaStaff('../..');
 
-import '../componentes/cafeHeader.js?v=12';
+import '../componentes/cafeHeader.js?v=13';
 import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import '../componentes/cafeMenuLateral.js?v=8';
@@ -20,7 +20,7 @@ function crearTarjetaUbicacionHtml(ub) {
   const telLimpio = String(ub.telefono || '').replace(/\D+/g, '');
   const imgUrl = ub.imagen || PLACEHOLDER_URL;
   return `
-    <article class="tarjeta rounded-2xl p-6 shadow-xl flex flex-col justify-between gap-4">
+    <article class="estanteria text-[var(--texto)] rounded-2xl p-6 shadow-xl flex flex-col justify-between gap-4">
       <div class="flex flex-col gap-3">
         <h2 class="text-xl sm:text-2xl font-extrabold">${escaparHtml(ub.nombre)}</h2>
 

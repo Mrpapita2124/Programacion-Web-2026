@@ -27,10 +27,30 @@ let cacheProductosAux = [];
 let cachePromosAux = [];
 let cargandoProductosAux = false;
 let cargandoPromosAux = false;
+let productosCargadosOk = false;
+let promosCargadasOk = false;
 let ui = null;
 
 function guardarCarrito() {
   guardar(CLAVE_CARRITO, carrito);
+}
+
+function depurarCarrito(productos, promociones) {
+  const prodsListos = (Array.isArray(productos) && productos.length > 0) || productosCargadosOk;
+  const promosListos = (Array.isArray(promociones) && promociones.length > 0) || promosCargadasOk;
+  if (!prodsListos && !promosListos) return;
+
+  const filtrados = carrito.filter((item) => {
+    if (item.tipo === 'promocion') {
+      return !promosListos || promociones.some((p) => p.id === item.id);
+    }
+    return !prodsListos || productos.some((p) => p.id === item.id);
+  });
+
+  if (filtrados.length !== carrito.length) {
+    carrito = filtrados;
+    guardarCarrito();
+  }
 }
 
 function contarItems() {
@@ -51,11 +71,12 @@ function asegurarDatosAuxiliares() {
   const tieneProd = carrito.some((i) => i.tipo === 'producto');
   const tienePromo = carrito.some((i) => i.tipo === 'promocion');
 
-  if (tieneProd && listaProductosActual().length === 0 && !cargandoProductosAux) {
+  if (tieneProd && listaProductosActual().length === 0 && !cargandoProductosAux && !productosCargadosOk) {
     cargandoProductosAux = true;
     obtenerProductos()
       .then((datos) => {
         cacheProductosAux = Array.isArray(datos) ? datos : [];
+        productosCargadosOk = true;
         renderizarCarrito();
       })
       .catch(() => {})
@@ -64,11 +85,12 @@ function asegurarDatosAuxiliares() {
       });
   }
 
-  if (tienePromo && listaPromosActual().length === 0 && !cargandoPromosAux) {
+  if (tienePromo && listaPromosActual().length === 0 && !cargandoPromosAux && !promosCargadasOk) {
     cargandoPromosAux = true;
     obtenerPromociones()
       .then((datos) => {
         cachePromosAux = Array.isArray(datos) ? datos : [];
+        promosCargadasOk = true;
         renderizarCarrito();
       })
       .catch(() => {})
@@ -94,8 +116,8 @@ function crearInterfaz() {
   boton.id = 'btn-carrito';
   boton.type = 'button';
   boton.setAttribute('aria-label', 'Abrir carrito de compras');
-  boton.className = 'aside-panel fixed bottom-28 right-0 z-50 text-xl sm:text-2xl font-bold py-3 px-3.5 rounded-l-2xl shadow-xl transition-all duration-300 hover:scale-105 flex items-center gap-2 cursor-pointer';
-  boton.innerHTML = '🛒 <span id="carrito-contador" class="precio-badge text-xs sm:text-sm font-extrabold px-2 py-0.5 rounded-full">0</span>';
+  boton.className = 'estanteria text-[var(--texto)] fixed bottom-28 right-0 z-50 text-xl sm:text-2xl font-bold py-3 px-3.5 rounded-l-2xl shadow-xl transition-all duration-300 hover:scale-105 flex items-center gap-2 cursor-pointer';
+  boton.innerHTML = '<span class="precio-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm sm:text-base font-extrabold">🛒 <span id="carrito-contador">0</span></span>';
 
   const backdrop = document.createElement('div');
   backdrop.id = 'carrito-backdrop';
@@ -121,7 +143,7 @@ function crearInterfaz() {
     </div>
 
     <div id="carrito-footer" class="p-4 flex flex-col gap-3">
-      <div class="flex items-center justify-between text-lg font-extrabold">
+      <div class="flex items-center justify-between text-xl sm:text-2xl font-extrabold">
         <span>Total:</span>
         <span id="carrito-total">$0.00</span>
       </div>
@@ -215,6 +237,7 @@ export function renderizarCarrito() {
   asegurarDatosAuxiliares();
   const productos = listaProductosActual();
   const promociones = listaPromosActual();
+  depurarCarrito(productos, promociones);
   ui.contador.textContent = String(contarItems());
 
   const filas = carrito
@@ -435,8 +458,7 @@ export function iniciarCarrito(obtenerLista, obtenerPromos = null) {
         guardarCarrito();
         ui.form.reset();
         renderizarCarrito();
-        mostrarMensajeCarrito(`¡Pedido #${pedido.id} confirmado! Total: $${Number(pedido.total).toFixed(2)}`);
-        setTimeout(() => window.location.reload(), 900);
+        window.location.href = new URL('../../pages/tienda/compraExitosa.html', import.meta.url).href;
       } catch (error) {
         mostrarMensajeCarrito(error.message || 'No se pudo procesar el pedido.', true);
       } finally {

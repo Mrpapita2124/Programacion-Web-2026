@@ -25,7 +25,6 @@ const tituloForm = document.querySelector('#titulo-form-promo');
 const btnGuardar = document.querySelector('#btn-guardar-promocion');
 const btnResetPromo = document.querySelector('#btn-reset-promocion');
 const btnCancelarPromo = document.querySelector('#btn-cancelar-promocion');
-const btnCancelarEdicion = document.querySelector('#btn-cancelar-edicion-promo');
 const selectProducto = document.querySelector('#select-producto-combo');
 const inputCantidadProd = document.querySelector('#input-cantidad-combo');
 const btnAgregarProd = document.querySelector('#btn-agregar-prod-combo');
@@ -175,7 +174,6 @@ function resetearModoCreacion() {
   renderizarProductosSeleccionados();
   tituloForm.textContent = 'Crear nueva promoción';
   btnGuardar.textContent = 'Crear promoción';
-  btnCancelarEdicion.classList.add('hidden');
 }
 
 function cargarPromoEnFormulario(promo) {
@@ -199,9 +197,11 @@ function cargarPromoEnFormulario(promo) {
   renderizarProductosSeleccionados();
   tituloForm.textContent = `Editando promoción #${promo.id}: ${promo.nombre}`;
   btnGuardar.textContent = 'Guardar cambios';
-  btnCancelarEdicion.classList.remove('hidden');
   panelPromocion?.classList.remove('hidden');
-  panelPromocion?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  requestAnimationFrame(() => {
+    panelPromocion?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    formPromo.nombre?.focus({ preventScroll: true });
+  });
 }
 
 function badgeEstadoVigencia(estado) {
@@ -226,7 +226,7 @@ function renderizarPromocionesAdmin() {
       .join('');
 
     return `
-      <article class="tarjeta rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4">
+      <article class="estanteria text-[var(--texto)] rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4">
         <div class="flex flex-col gap-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -249,7 +249,7 @@ function renderizarPromocionesAdmin() {
           <p class="text-sm font-semibold opacity-90">${escaparHtml(promo.descripcion)}</p>
           <p class="text-xs opacity-80 leading-relaxed">${escaparHtml(promo.descripcion_larga)}</p>
 
-          <div class="mini-tarjeta rounded-xl p-3 mt-1">
+          <div class="bg-black/15 rounded-xl p-3 mt-1">
             <span class="block text-xs font-extrabold uppercase opacity-75 mb-1">Productos (${escaparHtml(promo.disponibles)} combos disponibles):</span>
             <ul class="flex flex-col gap-1">${prodsHtml}</ul>
           </div>
@@ -367,11 +367,6 @@ function limpiarEnBlancoFormularioPromo() {
 btnResetPromo?.addEventListener('click', limpiarEnBlancoFormularioPromo);
 
 btnCancelarPromo?.addEventListener('click', () => {
-  resetearModoCreacion();
-  panelPromocion?.classList.add('hidden');
-});
-
-btnCancelarEdicion.addEventListener('click', () => {
   resetearModoCreacion();
   panelPromocion?.classList.add('hidden');
 });

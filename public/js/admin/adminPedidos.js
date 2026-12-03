@@ -1,4 +1,4 @@
-﻿import '../componentes/cafeAdminHeader.js?v=11';
+import '../componentes/cafeAdminHeader.js?v=11';
 import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import { obtenerTodosPedidos, actualizarEstadoPedido } from '../core/api.js?v=13';
@@ -102,7 +102,7 @@ function renderizarPedidos(pedidos) {
       : '';
 
     return `
-      <article class="tarjeta rounded-2xl p-5 sm:p-6 shadow-md flex flex-col gap-3">
+      <article class="estanteria text-[var(--texto)] rounded-2xl p-5 sm:p-6 shadow-md flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-lg font-extrabold">Pedido #${escaparHtml(ped.id)}</h2>

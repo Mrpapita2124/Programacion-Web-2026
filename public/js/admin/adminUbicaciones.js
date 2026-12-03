@@ -24,7 +24,6 @@ const tituloForm = document.querySelector('#titulo-form-ubicacion');
 const btnGuardar = document.querySelector('#btn-guardar-ubicacion');
 const btnResetUb = document.querySelector('#btn-reset-ubicacion');
 const btnCancelarUb = document.querySelector('#btn-cancelar-ubicacion');
-const btnCancelar = document.querySelector('#btn-cancelar-edicion-ubicacion');
 const listaUbicacionesEl = document.querySelector('#lista-ubicaciones-admin');
 const mensajeBox = document.querySelector('#ubicacion-admin-mensaje');
 
@@ -74,7 +73,6 @@ function resetearFormulario() {
   if (previewImagen) previewImagen.src = PLACEHOLDER_URL;
   tituloForm.textContent = 'Registrar nueva sucursal';
   btnGuardar.textContent = 'Crear ubicación';
-  btnCancelar.classList.add('hidden');
 }
 
 function cargarUbicacionEnFormulario(ub) {
@@ -89,9 +87,11 @@ function cargarUbicacionEnFormulario(ub) {
   if (previewImagen) previewImagen.src = ub.imagen || PLACEHOLDER_URL;
   tituloForm.textContent = `Editando sucursal #${ub.id}: ${ub.nombre}`;
   btnGuardar.textContent = 'Guardar cambios';
-  btnCancelar.classList.remove('hidden');
   panelUbicacion?.classList.remove('hidden');
-  panelUbicacion?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  requestAnimationFrame(() => {
+    panelUbicacion?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    formUbicacion.nombre?.focus({ preventScroll: true });
+  });
 }
 
 function renderizarUbicaciones() {
@@ -101,7 +101,7 @@ function renderizarUbicaciones() {
   }
 
   listaUbicacionesEl.innerHTML = ubicaciones.map((ub) => `
-    <article class="tarjeta rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4">
+    <article class="estanteria text-[var(--texto)] rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4">
       <div class="flex flex-col gap-3">
         <div class="flex items-start justify-between gap-2">
           <h3 class="text-lg sm:text-xl font-extrabold">${escaparHtml(ub.nombre)}</h3>
@@ -183,11 +183,6 @@ btnResetUb?.addEventListener('click', () => {
 });
 
 btnCancelarUb?.addEventListener('click', () => {
-  resetearFormulario();
-  panelUbicacion?.classList.add('hidden');
-});
-
-btnCancelar.addEventListener('click', () => {
   resetearFormulario();
   panelUbicacion?.classList.add('hidden');
 });

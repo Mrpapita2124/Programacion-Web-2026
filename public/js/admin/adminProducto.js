@@ -1,4 +1,4 @@
-﻿import '../componentes/cafeAdminHeader.js?v=11';
+import '../componentes/cafeAdminHeader.js?v=11';
 import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import {
@@ -160,7 +160,7 @@ function renderizarEditor() {
  `;
 
  contenedor.innerHTML = `
- <div class="tarjeta rounded-2xl overflow-hidden shadow-xl p-6 sm:p-8 md:p-10 flex flex-col md:flex-row items-start gap-8 md:gap-12">
+ <div class="estanteria text-[var(--texto)] rounded-2xl overflow-hidden shadow-xl p-6 sm:p-8 md:p-10 flex flex-col md:flex-row items-start gap-8 md:gap-12">
  <div class="w-full md:w-1/2 flex flex-col items-center gap-4">
  <div class="w-full flex justify-center">
  <img id="imagen-principal" src="${escaparHtml(fotoPrincipal)}" alt="${escaparHtml(productoActual.nombre)}"

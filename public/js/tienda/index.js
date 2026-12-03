@@ -1,9 +1,11 @@
 import '../componentes/cafeTemaBoton.js';
 import '../componentes/cafeMenuLateral.js?v=8';
 import { obtenerSesion, bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
-import { obtenerSeccionesActivas } from '../core/api.js?v=15';
+import { obtenerSeccionesActivas, obtenerPromociones } from '../core/api.js?v=15';
 import { normalizarIconoLucide, renderizarIconosLucide } from '../core/iconos.js';
 import { escaparHtml } from '../core/seguridad.js';
+
+const PLACEHOLDER_COMBO = new URL('../../api/img/promociones/placeholder.png', import.meta.url).href;
 
 function capitalizar(texto) {
   return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : '';
@@ -34,12 +36,52 @@ async function cargarIconosNavegacion() {
   }
 }
 
+async function cargarCarruselCombos() {
+  const carrusel = document.querySelector('#carrusel-combos-index');
+  if (!carrusel) return;
+
+  try {
+    const promos = await obtenerPromociones(false);
+    const vigentes = (Array.isArray(promos) ? promos : []).filter((p) => p.estado_vigencia === 'vigente');
+
+    if (vigentes.length === 0) {
+      carrusel.innerHTML = '<p class="text-sm opacity-75 py-4">Por el momento no hay combos vigentes.</p>';
+      return;
+    }
+
+    carrusel.innerHTML = vigentes.map((promo) => `
+      <article class="estanteria text-[var(--texto)] w-64 sm:w-72 shrink-0 snap-center rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <div class="w-full h-44 overflow-hidden shrink-0">
+          <img src="${escaparHtml(promo.imagen || PLACEHOLDER_COMBO)}" alt="${escaparHtml(promo.nombre)}"
+            class="w-full h-full object-cover" loading="lazy">
+        </div>
+        <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+          <h3 class="text-lg font-extrabold truncate">${escaparHtml(promo.nombre)}</h3>
+          <a href="pages/tienda/promociones.html?combo=${encodeURIComponent(promo.id)}#combo-${encodeURIComponent(promo.id)}"
+            class="btn-ver-mas w-full min-h-[40px] px-4 py-2 rounded-xl font-bold text-sm text-center transition shadow">
+            Ver detalles
+          </a>
+        </div>
+      </article>
+    `).join('');
+  } catch (error) {
+    console.error('No se pudieron cargar los combos en el carrusel:', error);
+    carrusel.innerHTML = '<p class="text-sm opacity-75 py-4">No se pudieron cargar las promociones.</p>';
+  }
+}
+
 if (!bloquearTiendaParaStaff('.')) {
   const sesion = obtenerSesion();
   const enlaceSesion = document.querySelector('#enlace-sesion-header');
+  const textoSesion = document.querySelector('#texto-sesion-header');
   if (enlaceSesion && sesion && sesion.nombre) {
-    enlaceSesion.textContent = sesion.nombre;
+    if (textoSesion) {
+      textoSesion.textContent = sesion.nombre;
+    } else {
+      enlaceSesion.textContent = sesion.nombre;
+    }
     enlaceSesion.href = 'pages/auth/perfil.html';
   }
   cargarIconosNavegacion();
+  cargarCarruselCombos();
 }

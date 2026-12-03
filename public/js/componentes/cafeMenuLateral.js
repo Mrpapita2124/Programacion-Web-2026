@@ -11,7 +11,6 @@ class CafeMenuLateral extends HTMLElement {
   connectedCallback() {
     const base = this.getAttribute('base') || '../..';
     const top = this.getAttribute('top') || 'top-20';
-    const pt = base === '.' ? 'pt-20' : 'pt-36';
     const sesion = obtenerSesion();
     const logueado = Boolean(sesion && sesion.nombre);
     const textoUsuario = logueado ? escaparHtml(sesion.nombre) : 'Iniciar sesión';
@@ -33,10 +32,17 @@ class CafeMenuLateral extends HTMLElement {
 
         <ul id="aside-menu"
           class="aside-panel fixed top-0 left-0 h-screen w-72 -translate-x-full transition-transform duration-300
-          flex flex-col justify-start gap-2 ${pt} pb-8 px-5 text-lg font-bold -z-10 shadow-2xl overflow-y-auto">
+          flex flex-col justify-start gap-2 pt-4 pb-8 px-5 text-lg font-bold -z-10 shadow-2xl overflow-y-auto">
+          <li class="flex justify-end">
+            <button type="button" id="aside-menu-cerrar"
+              class="aside-link w-11 h-11 flex items-center justify-center rounded-xl text-2xl font-bold transition cursor-pointer"
+              aria-label="Cerrar menú">✕</button>
+          </li>
           <li class="aside-menu__nav pb-4 mb-2">
             <div id="aside-menu-iconos" class="grid grid-cols-2 gap-2.5"></div>
           </li>
+          <li><a class="aside-link px-4 py-3 rounded-xl hover:translate-x-1 transition-all duration-200 block"
+            href="${base}/index.html">Inicio</a></li>
           <li><a class="aside-link px-4 py-3 rounded-xl hover:translate-x-1 transition-all duration-200 block"
             href="${base}/pages/tienda/productos.html">Catálogo</a></li>
           <li><a class="aside-link px-4 py-3 rounded-xl hover:translate-x-1 transition-all duration-200 block"
@@ -55,6 +61,7 @@ class CafeMenuLateral extends HTMLElement {
 
     const asideMenu = this.querySelector('#aside-menu');
     const menuButton = this.querySelector('#menu-toggle');
+    const closeButton = this.querySelector('#aside-menu-cerrar');
     if (!asideMenu || !menuButton) return;
     asideMenu.inert = true;
 
@@ -66,6 +73,7 @@ class CafeMenuLateral extends HTMLElement {
       asideMenu.classList.add('-translate-x-full');
       asideMenu.inert = true;
       backdrop.classList.add('hidden');
+      menuButton.classList.remove('hidden');
       menuButton.setAttribute('aria-expanded', 'false');
       if (devolverFoco) menuButton.focus();
     };
@@ -74,8 +82,14 @@ class CafeMenuLateral extends HTMLElement {
       const open = asideMenu.classList.toggle('-translate-x-full') === false;
       asideMenu.inert = !open;
       backdrop.classList.toggle('hidden', !open);
+      menuButton.classList.toggle('hidden', open);
       menuButton.setAttribute('aria-expanded', String(open));
+      if (open && closeButton) closeButton.focus();
     });
+
+    if (closeButton) {
+      closeButton.addEventListener('click', () => cerrar(true));
+    }
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !asideMenu.classList.contains('-translate-x-full')) {

@@ -6,7 +6,7 @@
   <script type="module" src="../../js/componentes/cafeAdminHeader.js?v=11" defer></script>
   <script type="module" src="../../js/componentes/cafeFooter.js?v=5" defer></script>
   <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
-  <script type="module" src="../../js/admin/adminPromociones.js?v=6" defer></script>
+  <script type="module" src="../../js/admin/adminPromociones.js?v=8" defer></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,15 +37,11 @@
       </button>
     </div>
 
-    <p id="promo-admin-mensaje" class="hidden text-sm font-semibold px-4 py-3 rounded-xl tarjeta" role="status"></p>
+    <p id="promo-admin-mensaje" class="hidden text-sm font-semibold px-4 py-3 rounded-xl estanteria-seccion text-[var(--texto)]" role="status"></p>
 
-    <section id="panel-promocion" class="hidden tarjeta rounded-2xl p-6 sm:p-8 shadow-xl" aria-labelledby="titulo-form-promo">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <section id="panel-promocion" class="hidden scroll-mt-36 estanteria-seccion text-[var(--texto)] rounded-2xl p-6 sm:p-8 shadow-xl" aria-labelledby="titulo-form-promo">
+      <div class="mb-5">
         <h2 id="titulo-form-promo" class="text-xl sm:text-2xl font-bold">Crear nueva promoción</h2>
-        <button type="button" id="btn-cancelar-edicion-promo"
-          class="hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold hover:opacity-75 transition cursor-pointer">
-          Cancelar edición
-        </button>
       </div>
 
       <form id="form-promocion" class="flex flex-col gap-5" novalidate>

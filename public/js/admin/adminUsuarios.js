@@ -1,4 +1,4 @@
-﻿import '../componentes/cafeAdminHeader.js?v=11';
+import '../componentes/cafeAdminHeader.js?v=11';
 import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import { buscarUsuarios, cambiarRolUsuario } from '../core/api.js?v=13';
@@ -38,7 +38,7 @@ function renderizarUsuarios(usuarios) {
         </button>`;
 
     return `
-      <div class="tarjeta rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="estanteria text-[var(--texto)] rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex flex-col gap-1">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-lg font-bold">${escaparHtml(u.nombre)} ${escaparHtml(u.apellidos)}</h2>

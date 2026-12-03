@@ -5,7 +5,7 @@ USE cafeteria_40_20;
 
 -- Estructura de tabla usuarios
 CREATE TABLE usuarios (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_usuario int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   nombre varchar(100) NOT NULL,
   apellidos varchar(100) NOT NULL,
   email varchar(150) NOT NULL UNIQUE,
@@ -16,22 +16,22 @@ CREATE TABLE usuarios (
   acepta_terminos BOOLEAN NOT NULL DEFAULT TRUE,
   acepta_notificaciones BOOLEAN NOT NULL DEFAULT FALSE,
   activo BOOLEAN NOT NULL DEFAULT TRUE,
-  creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Estructura de tabla categorias
 CREATE TABLE categorias (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_categoria int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   nombre varchar(50) NOT NULL UNIQUE,
   descripcion varchar(255) DEFAULT NULL,
   icono varchar(50) NOT NULL DEFAULT 'coffee',
   activo BOOLEAN NOT NULL DEFAULT TRUE,
-  creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Estructura de tabla productos
 CREATE TABLE productos (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_producto int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   nombre varchar(100) NOT NULL,
   precio decimal(10,2) NOT NULL,
   unidad_medida varchar(30) DEFAULT 'c/u',
@@ -40,76 +40,76 @@ CREATE TABLE productos (
   descripcion_larga text,
   imagen varchar(150) DEFAULT NULL,
   activo BOOLEAN DEFAULT TRUE,
-  creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Estructura de tabla producto_categoria (relación N:M entre productos y categorias)
 CREATE TABLE producto_categoria (
-  producto_id int NOT NULL,
-  categoria_id int NOT NULL,
-  PRIMARY KEY (producto_id, categoria_id),
-  CONSTRAINT fk_pc_producto FOREIGN KEY (producto_id) REFERENCES productos (id) ON DELETE CASCADE,
-  CONSTRAINT fk_pc_categoria FOREIGN KEY (categoria_id) REFERENCES categorias (id) ON DELETE CASCADE
+  id_producto int NOT NULL,
+  id_categoria int NOT NULL,
+  PRIMARY KEY (id_producto, id_categoria),
+  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE,
+  FOREIGN KEY (id_categoria) REFERENCES categorias (id_categoria) ON DELETE CASCADE
 );
 
 
 -- Estructura de tabla producto_imagenes
 CREATE TABLE producto_imagenes (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  producto_id int NOT NULL,
+  id_producto_imagen int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_producto int NOT NULL,
   url varchar(255) NOT NULL,
   orden int NOT NULL DEFAULT 1,
-  creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_pi_producto FOREIGN KEY (producto_id) REFERENCES productos (id) ON DELETE CASCADE
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
 );
 
 -- Estructura de tabla carritos
 CREATE TABLE carritos (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  usuario_id int NOT NULL UNIQUE,
-  creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  actualizado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  CONSTRAINT fk_carritos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE
+  id_carrito int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_usuario int NOT NULL UNIQUE,
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  fecha_actualizacion timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE CASCADE
 );
 
 -- Estructura de tabla carrito_items
 CREATE TABLE carrito_items (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  carrito_id int NOT NULL,
-  producto_id int NOT NULL,
+  id_carrito_item int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_carrito int NOT NULL,
+  id_producto int NOT NULL,
   cantidad int NOT NULL DEFAULT 1,
-  agregado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_carrito_producto (carrito_id, producto_id),
-  CONSTRAINT fk_carrito_items_carrito FOREIGN KEY (carrito_id) REFERENCES carritos (id) ON DELETE CASCADE,
-  CONSTRAINT fk_carrito_items_producto FOREIGN KEY (producto_id) REFERENCES productos (id) ON DELETE CASCADE
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_carrito_producto (id_carrito, id_producto),
+  FOREIGN KEY (id_carrito) REFERENCES carritos (id_carrito) ON DELETE CASCADE,
+  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
 );
 
 -- Estructura de tabla pedidos
 CREATE TABLE pedidos (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  usuario_id int DEFAULT NULL,
+  id_pedido int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_usuario int DEFAULT NULL,
   nombre varchar(100) NOT NULL,
   notas text,
   total decimal(10,2) NOT NULL,
   estado enum('pendiente','preparando','listo','entregado','cancelado') NOT NULL DEFAULT 'pendiente',
-  creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_pedidos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE SET NULL
+  fecha_realizacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE SET NULL
 );
 
 -- Estructura de tabla pedido_items
 CREATE TABLE pedido_items (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  pedido_id int NOT NULL,
-  producto_id int NOT NULL,
+  id_pedido_item int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_pedido int NOT NULL,
+  id_producto int DEFAULT NULL,
   cantidad int NOT NULL,
   precio_unitario decimal(10,2) NOT NULL,
-  CONSTRAINT fk_pedido_items_pedido FOREIGN KEY (pedido_id) REFERENCES pedidos (id) ON DELETE CASCADE,
-  CONSTRAINT fk_pedido_items_producto FOREIGN KEY (producto_id) REFERENCES productos (id)
+  FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
+  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE SET NULL
 );
 
 -- Estructura de tabla promociones (combos)
 CREATE TABLE promociones (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   nombre varchar(100) NOT NULL,
   descripcion varchar(255) NOT NULL DEFAULT '',
   descripcion_larga text,
@@ -119,44 +119,44 @@ CREATE TABLE promociones (
   imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
   disponibles int NOT NULL DEFAULT 0,
   activo BOOLEAN NOT NULL DEFAULT TRUE,
-  creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Relación N:M entre promociones y productos (con cantidad por combo)
 CREATE TABLE promocion_productos (
-  promocion_id int NOT NULL,
-  producto_id int NOT NULL,
+  id_promocion int NOT NULL,
+  id_producto int NOT NULL,
   cantidad int NOT NULL DEFAULT 1,
-  PRIMARY KEY (promocion_id, producto_id),
-  CONSTRAINT fk_pp_promocion FOREIGN KEY (promocion_id) REFERENCES promociones (id) ON DELETE CASCADE,
-  CONSTRAINT fk_pp_producto FOREIGN KEY (producto_id) REFERENCES productos (id)
+  PRIMARY KEY (id_promocion, id_producto),
+  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE CASCADE,
+  FOREIGN KEY (id_producto) REFERENCES productos (id_producto)
 );
 
 -- Promociones incluidas dentro de un pedido
 CREATE TABLE pedido_promociones (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  pedido_id int NOT NULL,
-  promocion_id int DEFAULT NULL,
+  id_pedido_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_pedido int NOT NULL,
+  id_promocion int DEFAULT NULL,
   nombre_promocion varchar(100) NOT NULL,
   cantidad int NOT NULL DEFAULT 1,
   precio_unitario decimal(10,2) NOT NULL,
-  CONSTRAINT fk_ped_promo_pedido FOREIGN KEY (pedido_id) REFERENCES pedidos (id) ON DELETE CASCADE,
-  CONSTRAINT fk_ped_promo_promocion FOREIGN KEY (promocion_id) REFERENCES promociones (id) ON DELETE SET NULL
+  FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
+  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE SET NULL
 );
 
 -- Desglose instantáneo de productos por cada promoción de un pedido
 CREATE TABLE pedido_promocion_items (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  pedido_promocion_id int NOT NULL,
-  producto_id int NOT NULL,
+  id_pedido_promocion_item int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_pedido_promocion int NOT NULL,
+  id_producto int DEFAULT NULL,
   cantidad_por_combo int NOT NULL DEFAULT 1,
-  CONSTRAINT fk_ppi_ped_promo FOREIGN KEY (pedido_promocion_id) REFERENCES pedido_promociones (id) ON DELETE CASCADE,
-  CONSTRAINT fk_ppi_producto FOREIGN KEY (producto_id) REFERENCES productos (id)
+  FOREIGN KEY (id_pedido_promocion) REFERENCES pedido_promociones (id_pedido_promocion) ON DELETE CASCADE,
+  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE SET NULL
 );
 
 -- Estructura de tabla ubicaciones (sucursales del café)
 CREATE TABLE ubicaciones (
-  id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_ubicacion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   nombre varchar(100) NOT NULL,
   direccion varchar(255) NOT NULL,
   horario varchar(150) NOT NULL,
@@ -164,7 +164,7 @@ CREATE TABLE ubicaciones (
   mapa_url varchar(500) NOT NULL,
   imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
   activo BOOLEAN NOT NULL DEFAULT TRUE,
-  creado_en timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -173,7 +173,7 @@ INSERT INTO usuarios (nombre, apellidos, email, password, estado, telefono, rol,
   ('Admin', '40-20 Café', 'admin@cafeteria4020.com', 'Admin1234', 'Baja California Sur', '6120000000', 'admin', TRUE, FALSE);
 
 -- Datos iniciales de categorias
-INSERT INTO categorias (id, nombre, descripcion, icono, activo) VALUES
+INSERT INTO categorias (id_categoria, nombre, descripcion, icono, activo) VALUES
   (1, 'bebidas frías', 'Opciones refrescantes y frappés', 'snowflake', TRUE),
   (2, 'calientes', 'Café recién hecho para cada momento', 'coffee', TRUE),
   (3, 'postres', 'Recién horneados para acompañar', 'cake-slice', TRUE),
@@ -181,7 +181,7 @@ INSERT INTO categorias (id, nombre, descripcion, icono, activo) VALUES
   (5, 'snacks', 'Opciones saladas para acompañar tu bebida', 'sandwich', TRUE);
 
 -- Datos iniciales de productos
-INSERT INTO productos (id, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, imagen, activo) VALUES
+INSERT INTO productos (id_producto, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, imagen, activo) VALUES
   (1, 'Coldbrew', 50.00, 'c/u', 18, 'concentrado fuerte de café en frio', 'Extracción lenta en frío durante más de 16 horas con granos seleccionados de tueste medio. Ofrece un perfil suave, baja acidez y notas intensas a cacao y caramelo, servido sobre hielo.', 'coldbrew.png', TRUE),
   (2, 'Frapucchino', 80.00, 'c/u', 14, 'capucchino frio con mucho hielo', 'Bebida helada batida al momento con espresso recién extraído, leche cremosa y hielo triturado. Coronada con crema batida ligera y un toque de jarabe de chocolate.', 'frapucchino.png', TRUE),
   (3, 'Limonada', 35.00, 'c/u', 25, 'puede ser mineral o natural', 'Refrescante combinación de jugo de limón recién exprimido con el equilibrio justo de dulzor. Disponible con agua natural purificada o agua mineral burbujeante sobre abundante hielo.', 'limonada.png', TRUE),
@@ -216,7 +216,7 @@ INSERT INTO productos (id, nombre, precio, unidad_medida, disponibles, descripci
   (32, 'Bagel', 65.00, 'c/u', 12, 'Pan bagel tostado con queso crema', 'Bagel artesanal recién horneado, ligeramente tostado y servido con queso crema suave.', 'bagel.png', TRUE);
 
 -- Relación inicial producto_categoria
-INSERT INTO producto_categoria (producto_id, categoria_id) VALUES
+INSERT INTO producto_categoria (id_producto, id_categoria) VALUES
   (1, 1),
   (2, 1),
   (3, 1),
@@ -251,7 +251,7 @@ INSERT INTO producto_categoria (producto_id, categoria_id) VALUES
   (32, 5);
 
 -- Imágenes iniciales de producto_imagenes
-INSERT INTO producto_imagenes (producto_id, url, orden) VALUES
+INSERT INTO producto_imagenes (id_producto, url, orden) VALUES
   (1, 'coldbrew.png', 1),
   (1, 'coldbrew_2.png', 2),
   (1, 'coldbrew_3.png', 3),
@@ -446,12 +446,12 @@ INSERT INTO producto_imagenes (producto_id, url, orden) VALUES
   (32, 'placeholder.png', 6);
 
 -- Datos iniciales de promociones (combos estilo Cinépolis)
-INSERT INTO promociones (id, nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, activo) VALUES
+INSERT INTO promociones (id_promocion, nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, activo) VALUES
   (1, 'Combo Mañanero 40-20', '1 Latte + 1 Bagel recién tostado a precio especial', 'Arranca tu día con nuestro clásico Latte caliente de leche texturizada acompañado de un Bagel artesanal recién tostado con queso crema suave.', 95.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, TRUE),
   (2, 'Combo Dúo Frío', '2 Frapucchinos + 2 Conchas tradicionales para compartir', 'Ideal para compartir una tarde fresca: incluye dos Frapucchinos batidos al momento con crema batida y dos Conchas recién horneadas de vainilla o chocolate.', 175.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, TRUE),
   (3, 'Combo Tarde Dulce', '1 Coldbrew + 1 Pay de Queso + 1 Cupcake artesanal', 'La combinación perfecta entre notas intensas de nuestro Coldbrew extraído por 16 horas, una rebanada de Pay de Queso con frutos rojos y un Cupcake de vainilla.', 105.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, TRUE);
 
-INSERT INTO promocion_productos (promocion_id, producto_id, cantidad) VALUES
+INSERT INTO promocion_productos (id_promocion, id_producto, cantidad) VALUES
   (1, 7, 1),
   (1, 32, 1),
   (2, 2, 2),
@@ -461,7 +461,7 @@ INSERT INTO promocion_productos (promocion_id, producto_id, cantidad) VALUES
   (3, 18, 1);
 
 -- Datos iniciales de ubicaciones
-INSERT INTO ubicaciones (id, nombre, direccion, horario, telefono, mapa_url, imagen, activo) VALUES
+INSERT INTO ubicaciones (id_ubicacion, nombre, direccion, horario, telefono, mapa_url, imagen, activo) VALUES
   (1, 'Sucursal Malecón', 'Paseo Álvaro Obregón #420, Zona Centro, La Paz, B.C.S.', 'Lunes a Domingo: 7:00 AM - 10:00 PM', '6121310955', 'https://www.google.com/maps/search/?api=1&query=Malecon+La+Paz+Baja+California+Sur', 'placeholder.png', TRUE),
   (2, 'Sucursal Centro Histórico', 'Calle Francisco I. Madero #115, Centro, La Paz, B.C.S.', 'Lunes a Sábado: 7:30 AM - 9:30 PM', '6121204020', 'https://www.google.com/maps/search/?api=1&query=Centro+Historico+La+Paz+Baja+California+Sur', 'placeholder.png', TRUE),
   (3, 'Sucursal Universidad', 'Blvd. Forjadores de Sudcalifornia #3010, Mezquitito, La Paz, B.C.S.', 'Lunes a Viernes: 6:30 AM - 9:00 PM · Sáb: 8:00 AM - 4:00 PM', '6121454020', 'https://www.google.com/maps/search/?api=1&query=UABCS+La+Paz+Baja+California+Sur', 'placeholder.png', TRUE);
@@ -470,13 +470,13 @@ INSERT INTO ubicaciones (id, nombre, direccion, horario, telefono, mapa_url, ima
 DELIMITER $$
 CREATE PROCEDURE obtenerSeccionesActivas()
 BEGIN
-  SELECT c.id, c.nombre, c.descripcion, c.icono
+  SELECT c.id_categoria AS id, c.nombre, c.descripcion, c.icono
   FROM categorias c
-  INNER JOIN producto_categoria pc ON pc.categoria_id = c.id
-  INNER JOIN productos p ON p.id = pc.producto_id
+  INNER JOIN producto_categoria pc ON pc.id_categoria = c.id_categoria
+  INNER JOIN productos p ON p.id_producto = pc.id_producto
   WHERE c.activo = TRUE AND p.activo = TRUE
-  GROUP BY c.id, c.nombre, c.descripcion, c.icono
-  ORDER BY c.id;
+  GROUP BY c.id_categoria, c.nombre, c.descripcion, c.icono
+  ORDER BY c.id_categoria;
 END $$
 DELIMITER ;
 
@@ -540,7 +540,7 @@ BEGIN
     acepta_terminos,
     acepta_notificaciones,
     activo,
-    creado_en
+    fecha_creacion AS creado_en
   FROM usuarios;
 END $$
 DELIMITER ;
@@ -562,7 +562,7 @@ BEGIN
     acepta_terminos,
     acepta_notificaciones,
     activo,
-    creado_en
+    fecha_creacion AS creado_en
   FROM usuarios
   WHERE email = email_dado;
 END $$
@@ -576,7 +576,7 @@ BEGIN
   DECLARE usuario_id int DEFAULT NULL;
   DECLARE contrasena_guardada char(64) DEFAULT NULL;
 
-  SELECT id, password
+  SELECT id_usuario, password
   INTO usuario_id, contrasena_guardada
   FROM usuarios
   WHERE email = email_dado AND activo = TRUE
@@ -590,7 +590,7 @@ BEGIN
     SET SESSION block_encryption_mode = 'aes-256-ecb';
     SELECT
       'OK' AS resultado,
-      id,
+      id_usuario AS id,
       nombre,
       apellidos,
       email,
@@ -598,9 +598,9 @@ BEGIN
       estado,
       rol,
       acepta_notificaciones,
-      creado_en
+      fecha_creacion AS creado_en
     FROM usuarios
-    WHERE id = usuario_id;
+    WHERE id_usuario = usuario_id;
   END IF;
 END $$
 DELIMITER ;
@@ -622,26 +622,26 @@ BEGIN
   INNER JOIN (
     SELECT producto_id, SUM(cant) AS total_devolver
     FROM (
-      SELECT pi.producto_id, pi.cantidad AS cant
+      SELECT pi.id_producto AS producto_id, pi.cantidad AS cant
       FROM pedido_items pi
-      INNER JOIN pedidos ped ON ped.id = pi.pedido_id
-      WHERE ped.usuario_id = uid AND ped.estado = 'pendiente'
+      INNER JOIN pedidos ped ON ped.id_pedido = pi.id_pedido
+      WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
       UNION ALL
-      SELECT ppi.producto_id, (pp.cantidad * ppi.cantidad_por_combo) AS cant
+      SELECT ppi.id_producto AS producto_id, (pp.cantidad * ppi.cantidad_por_combo) AS cant
       FROM pedido_promociones pp
-      INNER JOIN pedido_promocion_items ppi ON ppi.pedido_promocion_id = pp.id
-      INNER JOIN pedidos ped ON ped.id = pp.pedido_id
-      WHERE ped.usuario_id = uid AND ped.estado = 'pendiente'
+      INNER JOIN pedido_promocion_items ppi ON ppi.id_pedido_promocion = pp.id_pedido_promocion
+      INNER JOIN pedidos ped ON ped.id_pedido = pp.id_pedido
+      WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
     ) dev_union
     GROUP BY producto_id
-  ) dev ON dev.producto_id = p.id
+  ) dev ON dev.producto_id = p.id_producto
   SET p.disponibles = p.disponibles + dev.total_devolver;
 
   UPDATE pedidos
   SET estado = 'cancelado'
-  WHERE usuario_id = uid AND estado = 'pendiente';
+  WHERE id_usuario = uid AND estado = 'pendiente';
 
-  DELETE FROM usuarios WHERE id = uid;
+  DELETE FROM usuarios WHERE id_usuario = uid;
 
   COMMIT;
 END $$
@@ -686,7 +686,7 @@ BEGIN
     ref_id int PATH '$.id',
     cantidad int PATH '$.cantidad'
   )) jt
-  INNER JOIN productos p ON p.id = jt.ref_id AND p.activo = TRUE
+  INNER JOIN productos p ON p.id_producto = jt.ref_id AND p.activo = TRUE
   WHERE COALESCE(jt.tipo, 'producto') = 'producto' AND jt.cantidad > 0;
 
   SELECT COUNT(*) INTO promos_validas
@@ -695,12 +695,12 @@ BEGIN
     ref_id int PATH '$.id',
     cantidad int PATH '$.cantidad'
   )) jt
-  INNER JOIN promociones pr ON pr.id = jt.ref_id
+  INNER JOIN promociones pr ON pr.id_promocion = jt.ref_id
     AND pr.activo = TRUE
     AND NOW() BETWEEN pr.fecha_inicio AND pr.fecha_fin
   WHERE jt.tipo = 'promocion'
     AND jt.cantidad > 0
-    AND EXISTS (SELECT 1 FROM promocion_productos pp WHERE pp.promocion_id = pr.id);
+    AND EXISTS (SELECT 1 FROM promocion_productos pp WHERE pp.id_promocion = pr.id_promocion);
 
   IF (prods_validos + promos_validas) <> items_solicitados THEN
     SELECT COUNT(*) INTO promos_fuera_fecha
@@ -709,7 +709,7 @@ BEGIN
       ref_id int PATH '$.id',
       cantidad int PATH '$.cantidad'
     )) jt
-    INNER JOIN promociones pr ON pr.id = jt.ref_id AND pr.activo = TRUE
+    INNER JOIN promociones pr ON pr.id_promocion = jt.ref_id AND pr.activo = TRUE
     WHERE jt.tipo = 'promocion' AND NOW() NOT BETWEEN pr.fecha_inicio AND pr.fecha_fin;
 
     IF promos_fuera_fecha > 0 THEN
@@ -731,18 +731,18 @@ BEGIN
       )) jt
       WHERE COALESCE(jt.tipo, 'producto') = 'producto'
       UNION ALL
-      SELECT pp.producto_id, (jt.cantidad * pp.cantidad) AS cant
+      SELECT pp.id_producto AS producto_id, (jt.cantidad * pp.cantidad) AS cant
       FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
         tipo varchar(20) PATH '$.tipo',
         ref_id int PATH '$.id',
         cantidad int PATH '$.cantidad'
       )) jt
-      INNER JOIN promocion_productos pp ON pp.promocion_id = jt.ref_id
+      INNER JOIN promocion_productos pp ON pp.id_promocion = jt.ref_id
       WHERE jt.tipo = 'promocion'
     ) demanda
     GROUP BY producto_id
   ) req
-  INNER JOIN productos p ON p.id = req.producto_id
+  INNER JOIN productos p ON p.id_producto = req.producto_id
   WHERE p.disponibles < req.total_pedida OR p.activo = FALSE;
 
   IF sin_stock > 0 THEN
@@ -755,7 +755,7 @@ BEGIN
     ref_id int PATH '$.id',
     cantidad int PATH '$.cantidad'
   )) jt
-  INNER JOIN productos p ON p.id = jt.ref_id
+  INNER JOIN productos p ON p.id_producto = jt.ref_id
   WHERE COALESCE(jt.tipo, 'producto') = 'producto';
 
   SELECT COALESCE(SUM(pr.precio * jt.cantidad), 0.00) INTO total_promos
@@ -764,17 +764,17 @@ BEGIN
     ref_id int PATH '$.id',
     cantidad int PATH '$.cantidad'
   )) jt
-  INNER JOIN promociones pr ON pr.id = jt.ref_id
+  INNER JOIN promociones pr ON pr.id_promocion = jt.ref_id
   WHERE jt.tipo = 'promocion';
 
   SET total_calculado = total_productos + total_promos;
 
-  INSERT INTO pedidos (usuario_id, nombre, notas, total, estado)
+  INSERT INTO pedidos (id_usuario, nombre, notas, total, estado)
   VALUES (uid, nombre_pedido, notas_pedido, total_calculado, 'pendiente');
   SET nuevo_pedido_id = LAST_INSERT_ID();
 
-  INSERT INTO pedido_items (pedido_id, producto_id, cantidad, precio_unitario)
-  SELECT nuevo_pedido_id, p.id, grp.total_cant, p.precio
+  INSERT INTO pedido_items (id_pedido, id_producto, cantidad, precio_unitario)
+  SELECT nuevo_pedido_id, p.id_producto, grp.total_cant, p.precio
   FROM (
     SELECT jt.ref_id AS producto_id, SUM(jt.cantidad) AS total_cant
     FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
@@ -785,10 +785,10 @@ BEGIN
     WHERE COALESCE(jt.tipo, 'producto') = 'producto'
     GROUP BY jt.ref_id
   ) grp
-  INNER JOIN productos p ON p.id = grp.producto_id;
+  INNER JOIN productos p ON p.id_producto = grp.producto_id;
 
-  INSERT INTO pedido_promociones (pedido_id, promocion_id, nombre_promocion, cantidad, precio_unitario)
-  SELECT nuevo_pedido_id, pr.id, pr.nombre, grp.total_combos, pr.precio
+  INSERT INTO pedido_promociones (id_pedido, id_promocion, nombre_promocion, cantidad, precio_unitario)
+  SELECT nuevo_pedido_id, pr.id_promocion, pr.nombre, grp.total_combos, pr.precio
   FROM (
     SELECT jt.ref_id AS promocion_id, SUM(jt.cantidad) AS total_combos
     FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
@@ -799,13 +799,13 @@ BEGIN
     WHERE jt.tipo = 'promocion'
     GROUP BY jt.ref_id
   ) grp
-  INNER JOIN promociones pr ON pr.id = grp.promocion_id;
+  INNER JOIN promociones pr ON pr.id_promocion = grp.promocion_id;
 
-  INSERT INTO pedido_promocion_items (pedido_promocion_id, producto_id, cantidad_por_combo)
-  SELECT ped_pr.id, pp.producto_id, pp.cantidad
+  INSERT INTO pedido_promocion_items (id_pedido_promocion, id_producto, cantidad_por_combo)
+  SELECT ped_pr.id_pedido_promocion, pp.id_producto, pp.cantidad
   FROM pedido_promociones ped_pr
-  INNER JOIN promocion_productos pp ON pp.promocion_id = ped_pr.promocion_id
-  WHERE ped_pr.pedido_id = nuevo_pedido_id;
+  INNER JOIN promocion_productos pp ON pp.id_promocion = ped_pr.id_promocion
+  WHERE ped_pr.id_pedido = nuevo_pedido_id;
 
   UPDATE productos p
   INNER JOIN (
@@ -819,30 +819,30 @@ BEGIN
       )) jt
       WHERE COALESCE(jt.tipo, 'producto') = 'producto'
       UNION ALL
-      SELECT pp.producto_id, (jt.cantidad * pp.cantidad) AS cant
+      SELECT pp.id_producto AS producto_id, (jt.cantidad * pp.cantidad) AS cant
       FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
         tipo varchar(20) PATH '$.tipo',
         ref_id int PATH '$.id',
         cantidad int PATH '$.cantidad'
       )) jt
-      INNER JOIN promocion_productos pp ON pp.promocion_id = jt.ref_id
+      INNER JOIN promocion_productos pp ON pp.id_promocion = jt.ref_id
       WHERE jt.tipo = 'promocion'
     ) demanda
     GROUP BY producto_id
-  ) req ON req.producto_id = p.id
+  ) req ON req.producto_id = p.id_producto
   SET p.disponibles = p.disponibles - req.total_pedida;
 
   UPDATE promociones pr
   SET pr.disponibles = COALESCE((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
-    INNER JOIN productos p ON p.id = pp.producto_id
-    WHERE pp.promocion_id = pr.id
+    INNER JOIN productos p ON p.id_producto = pp.id_producto
+    WHERE pp.id_promocion = pr.id_promocion
   ), 0)
-  WHERE pr.id IN (
-    SELECT DISTINCT pp2.promocion_id
+  WHERE pr.id_promocion IN (
+    SELECT DISTINCT pp2.id_promocion
     FROM promocion_productos pp2
-    WHERE pp2.producto_id IN (
+    WHERE pp2.id_producto IN (
       SELECT producto_id FROM (
         SELECT jt.ref_id AS producto_id
         FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
@@ -851,12 +851,12 @@ BEGIN
         )) jt
         WHERE COALESCE(jt.tipo, 'producto') = 'producto'
         UNION
-        SELECT pp3.producto_id
+        SELECT pp3.id_producto AS producto_id
         FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
           tipo varchar(20) PATH '$.tipo',
           ref_id int PATH '$.id'
         )) jt
-        INNER JOIN promocion_productos pp3 ON pp3.promocion_id = jt.ref_id
+        INNER JOIN promocion_productos pp3 ON pp3.id_promocion = jt.ref_id
         WHERE jt.tipo = 'promocion'
       ) prod_afectados
     )
@@ -882,7 +882,7 @@ BEGIN
 
   SELECT estado INTO estado_actual
   FROM pedidos
-  WHERE id = pid
+  WHERE id_pedido = pid
   FOR UPDATE;
 
   IF estado_actual IS NULL THEN
@@ -897,30 +897,30 @@ BEGIN
   INNER JOIN (
     SELECT producto_id, SUM(cant) AS total_devolver
     FROM (
-      SELECT pi.producto_id, pi.cantidad AS cant
+      SELECT pi.id_producto AS producto_id, pi.cantidad AS cant
       FROM pedido_items pi
-      WHERE pi.pedido_id = pid
+      WHERE pi.id_pedido = pid
       UNION ALL
-      SELECT ppi.producto_id, (pp.cantidad * ppi.cantidad_por_combo) AS cant
+      SELECT ppi.id_producto AS producto_id, (pp.cantidad * ppi.cantidad_por_combo) AS cant
       FROM pedido_promociones pp
-      INNER JOIN pedido_promocion_items ppi ON ppi.pedido_promocion_id = pp.id
-      WHERE pp.pedido_id = pid
+      INNER JOIN pedido_promocion_items ppi ON ppi.id_pedido_promocion = pp.id_pedido_promocion
+      WHERE pp.id_pedido = pid
     ) dev_union
     GROUP BY producto_id
-  ) dev ON dev.producto_id = p.id
+  ) dev ON dev.producto_id = p.id_producto
   SET p.disponibles = p.disponibles + dev.total_devolver;
 
   UPDATE promociones pr
   SET pr.disponibles = COALESCE((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
-    INNER JOIN productos p ON p.id = pp.producto_id
-    WHERE pp.promocion_id = pr.id
+    INNER JOIN productos p ON p.id_producto = pp.id_producto
+    WHERE pp.id_promocion = pr.id_promocion
   ), 0);
 
   UPDATE pedidos
   SET estado = 'cancelado'
-  WHERE id = pid;
+  WHERE id_pedido = pid;
 
   COMMIT;
 END $$
@@ -942,10 +942,10 @@ BEGIN
   SET pr.disponibles = COALESCE((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
-    INNER JOIN productos p ON p.id = pp.producto_id
-    WHERE pp.promocion_id = NEW.promocion_id
+    INNER JOIN productos p ON p.id_producto = pp.id_producto
+    WHERE pp.id_promocion = NEW.id_promocion
   ), 0)
-  WHERE pr.id = NEW.promocion_id;
+  WHERE pr.id_promocion = NEW.id_promocion;
 END $$
 
 DROP TRIGGER IF EXISTS trg_promocion_productos_after_update $$
@@ -957,10 +957,10 @@ BEGIN
   SET pr.disponibles = COALESCE((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
-    INNER JOIN productos p ON p.id = pp.producto_id
-    WHERE pp.promocion_id = NEW.promocion_id
+    INNER JOIN productos p ON p.id_producto = pp.id_producto
+    WHERE pp.id_promocion = NEW.id_promocion
   ), 0)
-  WHERE pr.id = NEW.promocion_id;
+  WHERE pr.id_promocion = NEW.id_promocion;
 END $$
 
 DROP TRIGGER IF EXISTS trg_promocion_productos_after_delete $$
@@ -972,10 +972,10 @@ BEGIN
   SET pr.disponibles = COALESCE((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
-    INNER JOIN productos p ON p.id = pp.producto_id
-    WHERE pp.promocion_id = OLD.promocion_id
+    INNER JOIN productos p ON p.id_producto = pp.id_producto
+    WHERE pp.id_promocion = OLD.id_promocion
   ), 0)
-  WHERE pr.id = OLD.promocion_id;
+  WHERE pr.id_promocion = OLD.id_promocion;
 END $$
 
 DROP TRIGGER IF EXISTS trg_productos_after_update_disponibles $$
@@ -988,20 +988,53 @@ BEGIN
     SET pr.disponibles = COALESCE((
       SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
       FROM promocion_productos pp
-      INNER JOIN productos p ON p.id = pp.producto_id
-      WHERE pp.promocion_id = pr.id
+      INNER JOIN productos p ON p.id_producto = pp.id_producto
+      WHERE pp.id_promocion = pr.id_promocion
     ), 0)
-    WHERE pr.id IN (
-      SELECT promocion_id FROM promocion_productos WHERE producto_id = NEW.id
+    WHERE pr.id_promocion IN (
+      SELECT id_promocion FROM promocion_productos WHERE id_producto = NEW.id_producto
     );
   END IF;
+END $$
+
+DROP TRIGGER IF EXISTS trg_productos_before_delete $$
+CREATE TRIGGER trg_productos_before_delete
+BEFORE DELETE ON productos
+FOR EACH ROW
+BEGIN
+  DELETE FROM carrito_items
+  WHERE id_producto = OLD.id_producto;
+
+  DELETE FROM promociones
+  WHERE id_promocion IN (
+    SELECT id_promocion FROM (
+      SELECT id_promocion
+      FROM promocion_productos
+      WHERE id_producto = OLD.id_producto
+    ) tmp_promos
+  );
+END $$
+
+DROP TRIGGER IF EXISTS trg_categorias_before_delete $$
+CREATE TRIGGER trg_categorias_before_delete
+BEFORE DELETE ON categorias
+FOR EACH ROW
+BEGIN
+  DELETE FROM productos
+  WHERE id_producto IN (
+    SELECT id_producto FROM (
+      SELECT id_producto
+      FROM producto_categoria
+      WHERE id_categoria = OLD.id_categoria
+    ) tmp_prods
+  );
 END $$
 DELIMITER ;
 
 -- Vista de catálogo para el rol cliente
 CREATE OR REPLACE VIEW vista_catalogo_cliente AS
 SELECT
-  p.id,
+  p.id_producto AS id,
   p.nombre,
   COALESCE(MIN(c.nombre), '') AS categoria,
   p.precio,
@@ -1010,14 +1043,14 @@ SELECT
   p.descripcion,
   p.descripcion_larga,
   COALESCE(
-    (SELECT pi.url FROM producto_imagenes pi WHERE pi.producto_id = p.id ORDER BY pi.orden ASC, pi.id ASC LIMIT 1),
+    (SELECT pi.url FROM producto_imagenes pi WHERE pi.id_producto = p.id_producto ORDER BY pi.orden ASC, pi.id_producto_imagen ASC LIMIT 1),
     p.imagen
   ) AS imagen
 FROM productos p
-LEFT JOIN producto_categoria pc ON pc.producto_id = p.id
-LEFT JOIN categorias c ON c.id = pc.categoria_id AND c.activo = TRUE
+LEFT JOIN producto_categoria pc ON pc.id_producto = p.id_producto
+LEFT JOIN categorias c ON c.id_categoria = pc.id_categoria AND c.activo = TRUE
 WHERE p.activo = TRUE
-GROUP BY p.id;
+GROUP BY p.id_producto;
 
 -- Usuario de base de datos con permisos mínimos para clientes
 DROP USER IF EXISTS 'cafeteria_cliente'@'localhost';

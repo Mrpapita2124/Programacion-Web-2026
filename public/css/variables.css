@@ -97,6 +97,15 @@ body {
 }
 
 .estanteria {
+  background-color: #c9b57f;
+  border-color: var(--borde_suave);
+}
+
+body.dark .estanteria {
+  background-color: #2c2520;
+}
+
+.estanteria-seccion {
   background-color: var(--fondo_marcado);
   border-color: var(--borde_suave);
 }
@@ -239,6 +248,14 @@ body.dark .estado-cancelado {
   color: var(--texto_destacado);
 }
 
+.enlace-sesion-amarillo {
+  color: var(--texto_destacado);
+}
+
+body.dark .enlace-sesion-amarillo {
+  color: var(--texto-titulo);
+}
+
 .enlace-tema {
   color: var(--enlace);
 }
@@ -317,13 +334,24 @@ body.dark .estado-cancelado {
 }
 
 .aside-panel {
-  background-color: var(--fondo_alterno);
+  background-color: var(--fondo_marcado);
   color: var(--texto);
   border-color: var(--borde_suave);
 }
 
-.aside-link:hover {
-  background-color: var(--superficie_hover);
+.aside-link,
+#aside-menu-iconos .aside-link {
+  background-color: #c9b57f;
+}
+
+body.dark .aside-link,
+body.dark #aside-menu-iconos .aside-link {
+  background-color: #2c2520;
+}
+
+.aside-link:hover,
+#aside-menu-iconos .aside-link:hover {
+  filter: brightness(0.93);
 }
 
 #theme-toggle {

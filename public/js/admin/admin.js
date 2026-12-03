@@ -142,8 +142,8 @@ function capitalizar(texto) {
 function crearTarjetaAdminHtml(item) {
   const unidadTexto = item.unidad_medida ? ` / ${escaparHtml(item.unidad_medida)}` : '';
   return `
-    <a href="adminProducto.html?id=${encodeURIComponent(item.id)}" class="tarjeta w-full max-w-[300px] mx-auto flex flex-col h-full rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10 cursor-pointer">
-      <div class="w-full h-44 sm:h-52 shrink-0 flex items-center justify-center bg-black/10 overflow-hidden">
+    <a href="adminProducto.html?id=${encodeURIComponent(item.id)}" class="estanteria text-[var(--texto)] w-full max-w-[300px] mx-auto flex flex-col h-full rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10 cursor-pointer">
+      <div class="w-full h-44 sm:h-52 shrink-0 flex items-center justify-center overflow-hidden">
         <img class="w-full h-full object-contain" src="${escaparHtml(item.imagen)}" alt="${escaparHtml(item.nombre)}">
       </div>
       <div class="p-3 sm:px-6 sm:py-4 flex-1 flex flex-col">
@@ -158,11 +158,26 @@ function crearTarjetaAdminHtml(item) {
   `;
 }
 
+function seleccionarCategoriaActualEnNuevoProducto() {
+  if (!selectCategoria || !selectCategoria.options?.length) return;
+  if (categoriaActual && categoriaActual !== 'todas') {
+    const match = Array.from(selectCategoria.options).find(
+      (opt) => normalizar(opt.value) === normalizar(categoriaActual)
+    );
+    if (match) {
+      selectCategoria.value = match.value;
+      return;
+    }
+  }
+  selectCategoria.selectedIndex = 0;
+}
+
 function renderizarSelectCategorias() {
   if (!selectCategoria) return;
   selectCategoria.innerHTML = secciones
     .map((s) => `<option value="${escaparHtml(s.nombre)}">${escaparHtml(capitalizar(s.nombre))}</option>`)
     .join('');
+  seleccionarCategoriaActualEnNuevoProducto();
 }
 
 function renderizarFiltros() {
@@ -237,6 +252,7 @@ contenedorFiltros.addEventListener('click', (e) => {
   categoriaActual = boton.dataset.categoria;
   renderizarFiltros();
   actualizarBarraSeccion();
+  seleccionarCategoriaActualEnNuevoProducto();
   filtrar();
   if (!mqDesktop.matches) cerrarFiltros(false);
 });
@@ -290,8 +306,12 @@ function inicializarControlesAdmin() {
   });
 
   document.querySelector('#btn-toggle-producto')?.addEventListener('click', () => {
+    const seVaAAbrir = panelProducto?.classList.contains('hidden');
     panelProducto?.classList.toggle('hidden');
     panelSeccion?.classList.add('hidden');
+    if (seVaAAbrir) {
+      seleccionarCategoriaActualEnNuevoProducto();
+    }
   });
 
   function limpiarFormularioNuevaSeccion() {
@@ -312,9 +332,7 @@ function inicializarControlesAdmin() {
       form.disponibles.value = '';
       form.descripcion.value = '';
       form.descripcion_larga.value = '';
-      if (form.categoria?.options?.length > 0) {
-        form.categoria.selectedIndex = 0;
-      }
+      seleccionarCategoriaActualEnNuevoProducto();
     }
     for (const item of fotosNuevas) {
       URL.revokeObjectURL(item.url);

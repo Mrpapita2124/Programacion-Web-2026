@@ -1,4 +1,4 @@
-﻿import { obtenerSeccionesActivas } from '../core/api.js?v=13';
+import { obtenerSeccionesActivas } from '../core/api.js?v=13';
 import { obtenerSesion, bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
 import { escaparHtml } from '../core/seguridad.js';
 
@@ -33,7 +33,7 @@ class CafeHeader extends HTMLElement {
     this.innerHTML = `
       <header class="w-full shadow-md transition-colors duration-300" id="header">
         <div class="max-w-7xl xl:max-w-[92%] mx-auto flex items-center justify-between gap-3 sm:gap-6 px-4 sm:px-8 py-3">
-          <a href="${base}/index.html" class="shrink-0" aria-label="Ir a la página principal de 40-20 Café">
+          <a href="${base}/index.html" class="hidden md:block shrink-0" aria-label="Ir a la página principal de 40-20 Café">
             <img src="${base}/assets/img/recursos/logo.png" alt="Logo de 40-20 Café"
               class="h-12 sm:h-16 w-auto transition-transform duration-300 hover:scale-105">
           </a>
@@ -44,7 +44,7 @@ class CafeHeader extends HTMLElement {
 
           <div class="hidden md:flex items-center gap-2 shrink-0">
             <a href="${hrefUsuario}"
-              class="shrink-0 px-2.5 py-1.5 rounded-lg transition-all duration-300 hover:opacity-75 flex items-center justify-center gap-2 ${claseActiva(paginaActual === 'perfil.html')}"
+              class="enlace-sesion-amarillo shrink-0 px-2.5 py-1.5 rounded-lg transition-all duration-300 hover:opacity-75 flex items-center justify-center gap-2 ${claseActiva(paginaActual === 'perfil.html')}"
               aria-label="${textoUsuario}">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"

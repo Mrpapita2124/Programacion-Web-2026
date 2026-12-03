@@ -1,7 +1,7 @@
-﻿import { bloquearTiendaParaStaff, estaLogueado } from '../core/sesion.js?v=2';
+import { bloquearTiendaParaStaff, estaLogueado } from '../core/sesion.js?v=2';
 bloquearTiendaParaStaff('../..');
 
-import '../componentes/cafeHeader.js?v=12';
+import '../componentes/cafeHeader.js?v=13';
 import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import '../componentes/cafeMenuLateral.js?v=8';
@@ -24,9 +24,9 @@ function crearTarjetaHtml(item) {
   const unidadTexto = item.unidad_medida ? ` / ${escaparHtml(item.unidad_medida)}` : '';
   const agotado = item.disponibles !== undefined && item.disponibles <= 0;
   return `
-    <article class="tarjeta w-full max-w-[300px] mx-auto flex flex-col h-full rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10">
+    <article class="estanteria text-[var(--texto)] w-full max-w-[300px] mx-auto flex flex-col h-full rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10">
       <a href="producto.html?id=${encodeURIComponent(item.id)}" class="flex flex-col flex-1 cursor-pointer">
-        <div class="w-full h-44 sm:h-52 shrink-0 flex items-center justify-center bg-black/10 overflow-hidden">
+        <div class="w-full h-44 sm:h-52 shrink-0 flex items-center justify-center overflow-hidden">
           <img class="w-full h-full object-contain" src="${escaparHtml(item.imagen)}" alt="${escaparHtml(item.nombre)}">
         </div>
         <div class="px-4 sm:px-6 pt-4 flex-1 flex flex-col">
@@ -69,7 +69,7 @@ function renderizarProducto(item) {
   `).join('');
 
   contenedorProducto.innerHTML = `
-    <div class="tarjeta rounded-2xl overflow-hidden shadow-xl p-6 sm:p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-x-12 md:gap-y-4 items-stretch">
+    <div class="estanteria text-[var(--texto)] rounded-2xl overflow-hidden shadow-xl p-6 sm:p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-x-12 md:gap-y-4 items-stretch">
       <div class="w-full flex justify-center items-center md:col-start-1 md:row-start-1">
         <img id="imagen-principal" src="${escaparHtml(imagenes[0])}" alt="${escaparHtml(item.nombre)}" class="h-72 sm:h-80 md:h-96 w-auto max-w-full object-contain rounded-xl drop-shadow-md transition-all duration-200">
       </div>

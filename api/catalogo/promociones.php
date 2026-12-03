@@ -24,14 +24,14 @@ function enriquecerPromociones(PDO $pdo, array $filas): array
     }
 
     $stmtProd = $pdo->prepare(
-        'SELECT pp.producto_id AS id, pp.cantidad, p.nombre, p.precio, p.unidad_medida, p.disponibles,
+        'SELECT pp.id_producto AS id, pp.cantidad, p.nombre, p.precio, p.unidad_medida, p.disponibles,
                 COALESCE(
-                  (SELECT pi.url FROM producto_imagenes pi WHERE pi.producto_id = p.id ORDER BY pi.orden ASC, pi.id ASC LIMIT 1),
+                  (SELECT pi.url FROM producto_imagenes pi WHERE pi.id_producto = p.id_producto ORDER BY pi.orden ASC, pi.id_producto_imagen ASC LIMIT 1),
                   p.imagen
                 ) AS imagen
          FROM promocion_productos pp
-         INNER JOIN productos p ON p.id = pp.producto_id
-         WHERE pp.promocion_id = :promo_id
+         INNER JOIN productos p ON p.id_producto = pp.id_producto
+         WHERE pp.id_promocion = :promo_id
          ORDER BY p.nombre ASC'
     );
 
@@ -155,7 +155,7 @@ function validarPromocion(PDO $pdo, array $entrada, ?string $fechaInicioExistent
 
     $ids = array_keys($mapaProductos);
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM productos WHERE activo = TRUE AND id IN ({$placeholders})");
+    $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM productos WHERE activo = TRUE AND id_producto IN ({$placeholders})");
     $stmtCheck->execute($ids);
     if ((int) $stmtCheck->fetchColumn() !== count($ids)) {
         responder(['error' => 'Uno o más productos seleccionados no existen'], 422);
@@ -198,7 +198,7 @@ try {
         }
 
         if ($id !== null && $id > 0) {
-            $stmt = $pdo->prepare('SELECT * FROM promociones WHERE id = :id AND activo = TRUE');
+            $stmt = $pdo->prepare('SELECT *, id_promocion AS id FROM promociones WHERE id_promocion = :id AND activo = TRUE');
             $stmt->execute(['id' => $id]);
             $fila = $stmt->fetch();
             if (!$fila) {
@@ -209,9 +209,9 @@ try {
         }
 
         if ($todas) {
-            $filas = $pdo->query('SELECT * FROM promociones WHERE activo = TRUE ORDER BY id DESC')->fetchAll();
+            $filas = $pdo->query('SELECT *, id_promocion AS id FROM promociones WHERE activo = TRUE ORDER BY id_promocion DESC')->fetchAll();
         } else {
-            $filas = $pdo->query('SELECT * FROM promociones WHERE activo = TRUE AND fecha_fin >= NOW() ORDER BY fecha_inicio ASC, id DESC')->fetchAll();
+            $filas = $pdo->query('SELECT *, id_promocion AS id FROM promociones WHERE activo = TRUE AND fecha_fin >= NOW() ORDER BY fecha_inicio ASC, id_promocion DESC')->fetchAll();
         }
 
         responder(enriquecerPromociones($pdo, $filas));
@@ -226,7 +226,7 @@ try {
             responder(['error' => 'Falta el id de la promoción'], 400);
         }
 
-        $stmt = $pdo->prepare('SELECT id, imagen FROM promociones WHERE id = :id AND activo = TRUE');
+        $stmt = $pdo->prepare('SELECT id_promocion AS id, imagen FROM promociones WHERE id_promocion = :id AND activo = TRUE');
         $stmt->execute(['id' => $promoId]);
         $actual = $stmt->fetch();
         if (!$actual) {
@@ -256,7 +256,7 @@ try {
             responder(['error' => 'No se pudo guardar la imagen en el servidor'], 500);
         }
 
-        $upd = $pdo->prepare('UPDATE promociones SET imagen = :imagen WHERE id = :id');
+        $upd = $pdo->prepare('UPDATE promociones SET imagen = :imagen WHERE id_promocion = :id');
         $upd->execute(['imagen' => $nombreArchivo, 'id' => $promoId]);
 
         eliminarArchivoPromocionSiAplica($actual['imagen'] ?? '');
@@ -287,7 +287,7 @@ try {
                 ]);
                 $nuevoId = (int) $pdo->lastInsertId();
 
-                $insProd = $pdo->prepare('INSERT INTO promocion_productos (promocion_id, producto_id, cantidad) VALUES (:promo_id, :prod_id, :cantidad)');
+                $insProd = $pdo->prepare('INSERT INTO promocion_productos (id_promocion, id_producto, cantidad) VALUES (:promo_id, :prod_id, :cantidad)');
                 foreach ($datos['productos'] as $pid => $cant) {
                     $insProd->execute(['promo_id' => $nuevoId, 'prod_id' => $pid, 'cantidad' => $cant]);
                 }
@@ -298,7 +298,7 @@ try {
                 throw $e;
             }
 
-            $stmt = $pdo->prepare('SELECT * FROM promociones WHERE id = :id');
+            $stmt = $pdo->prepare('SELECT *, id_promocion AS id FROM promociones WHERE id_promocion = :id');
             $stmt->execute(['id' => $nuevoId]);
             $creada = enriquecerPromociones($pdo, [$stmt->fetch()])[0];
             responder($creada, 201);
@@ -309,7 +309,7 @@ try {
                 responder(['error' => 'Falta el id de la promoción'], 400);
             }
 
-            $stmtActual = $pdo->prepare('SELECT * FROM promociones WHERE id = :id AND activo = TRUE');
+            $stmtActual = $pdo->prepare('SELECT *, id_promocion AS id FROM promociones WHERE id_promocion = :id AND activo = TRUE');
             $stmtActual->execute(['id' => $id]);
             $actual = $stmtActual->fetch();
             if (!$actual) {
@@ -324,7 +324,7 @@ try {
                     'UPDATE promociones
                      SET nombre = :nombre, descripcion = :descripcion, descripcion_larga = :descripcion_larga,
                          precio = :precio, fecha_inicio = :fecha_inicio, fecha_fin = :fecha_fin
-                     WHERE id = :id'
+                     WHERE id_promocion = :id'
                 );
                 $upd->execute([
                     'nombre' => $datos['nombre'],
@@ -336,8 +336,8 @@ try {
                     'id' => $id,
                 ]);
 
-                $pdo->prepare('DELETE FROM promocion_productos WHERE promocion_id = :id')->execute(['id' => $id]);
-                $insProd = $pdo->prepare('INSERT INTO promocion_productos (promocion_id, producto_id, cantidad) VALUES (:promo_id, :prod_id, :cantidad)');
+                $pdo->prepare('DELETE FROM promocion_productos WHERE id_promocion = :id')->execute(['id' => $id]);
+                $insProd = $pdo->prepare('INSERT INTO promocion_productos (id_promocion, id_producto, cantidad) VALUES (:promo_id, :prod_id, :cantidad)');
                 foreach ($datos['productos'] as $pid => $cant) {
                     $insProd->execute(['promo_id' => $id, 'prod_id' => $pid, 'cantidad' => $cant]);
                 }
@@ -348,7 +348,7 @@ try {
                 throw $e;
             }
 
-            $stmt = $pdo->prepare('SELECT * FROM promociones WHERE id = :id');
+            $stmt = $pdo->prepare('SELECT *, id_promocion AS id FROM promociones WHERE id_promocion = :id');
             $stmt->execute(['id' => $id]);
             $actualizada = enriquecerPromociones($pdo, [$stmt->fetch()])[0];
             responder($actualizada);
@@ -359,14 +359,14 @@ try {
                 responder(['error' => 'Falta el id de la promoción'], 400);
             }
 
-            $stmtImg = $pdo->prepare('SELECT imagen FROM promociones WHERE id = :id');
+            $stmtImg = $pdo->prepare('SELECT imagen FROM promociones WHERE id_promocion = :id');
             $stmtImg->execute(['id' => $id]);
             $actual = $stmtImg->fetch();
             if (!$actual) {
                 responder(['error' => 'Promoción no encontrada'], 404);
             }
 
-            $del = $pdo->prepare('DELETE FROM promociones WHERE id = :id');
+            $del = $pdo->prepare('DELETE FROM promociones WHERE id_promocion = :id');
             $del->execute(['id' => $id]);
 
             eliminarArchivoPromocionSiAplica($actual['imagen'] ?? '');

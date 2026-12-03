@@ -1,7 +1,7 @@
-﻿import { bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
+import { bloquearTiendaParaStaff } from '../core/sesion.js?v=2';
 bloquearTiendaParaStaff('../..');
 
-import '../componentes/cafeHeader.js?v=12';
+import '../componentes/cafeHeader.js?v=13';
 import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import '../componentes/cafeMenuLateral.js?v=8';
@@ -114,9 +114,9 @@ function crearTarjetaHtml(item) {
   const unidadTexto = item.unidad_medida ? ` / ${escaparHtml(item.unidad_medida)}` : '';
   const agotado = item.disponibles !== undefined && item.disponibles <= 0;
   return `
-    <article class="tarjeta w-full max-w-[300px] mx-auto flex flex-col h-full rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10">
+    <article class="estanteria text-[var(--texto)] w-full max-w-[300px] mx-auto flex flex-col h-full rounded-xl overflow-hidden shadow-lg relative transform transition-all duration-300 ease-in-out hover:scale-[1.03] hover:-translate-y-1.5 hover:shadow-2xl hover:z-10">
       <a href="producto.html?id=${encodeURIComponent(item.id)}" class="flex flex-col flex-1 cursor-pointer">
-        <div class="w-full h-44 sm:h-52 shrink-0 flex items-center justify-center bg-black/10 overflow-hidden">
+        <div class="w-full h-44 sm:h-52 shrink-0 flex items-center justify-center overflow-hidden">
           <img class="w-full h-full object-contain" src="${escaparHtml(item.imagen)}" alt="${escaparHtml(item.nombre)}">
         </div>
         <div class="px-3 pt-3 sm:px-6 sm:pt-4 flex-1 flex flex-col">
