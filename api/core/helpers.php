@@ -86,7 +86,7 @@ function leerJson(): array
     return is_array($datos) ? $datos : [];
 }
 
-function urlImagenProducto(?string $imagen): string
+function urlImagenCarpeta(?string $imagen, string $carpeta = 'productos'): string
 {
     $archivo = trim($imagen ?? '');
     if ($archivo === '') {
@@ -106,7 +106,22 @@ function urlImagenProducto(?string $imagen): string
         $baseApi = rtrim(dirname($scriptName), '/');
     }
 
-    return "{$protocolo}://{$host}{$baseApi}/img/productos/" . rawurlencode($archivo);
+    return "{$protocolo}://{$host}{$baseApi}/img/{$carpeta}/" . rawurlencode($archivo);
+}
+
+function urlImagenProducto(?string $imagen): string
+{
+    return urlImagenCarpeta($imagen, 'productos');
+}
+
+function urlImagenUbicacion(?string $imagen): string
+{
+    return urlImagenCarpeta($imagen ?: 'placeholder.png', 'ubicaciones');
+}
+
+function urlImagenPromocion(?string $imagen): string
+{
+    return urlImagenCarpeta($imagen ?: 'placeholder.png', 'promociones');
 }
 
 function formatearProducto(array $p): array

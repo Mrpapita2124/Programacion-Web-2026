@@ -1,5 +1,5 @@
-import '../componentes/cafeAdminHeader.js?v=6';
-import '../componentes/cafeFooter.js';
+﻿import '../componentes/cafeAdminHeader.js?v=11';
+import '../componentes/cafeFooter.js?v=5';
 import '../componentes/cafeTemaBoton.js';
 import {
  obtenerProductoPorId,
@@ -9,7 +9,7 @@ import {
  eliminarProducto,
  subirImagenProducto,
  eliminarImagenProducto
-} from '../core/api.js?v=12';
+} from '../core/api.js?v=13';
 import { obtenerSesion } from '../core/sesion.js';
 import { escaparHtml } from '../core/seguridad.js';
 
@@ -125,13 +125,13 @@ function renderizarEditor() {
  const req = c.required ? 'required' : '';
  let control = '';
  if (c.tipo === 'select') {
- control = `<select id="${c.id}" name="${c.name}" class="w-full rounded-xl px-3 py-2 bg-white text-stone-900">${c.opcionesHtml}</select>`;
+ control = `<select id="${c.id}" name="${c.name}" class="w-full rounded-xl px-3 py-2 input-tema">${c.opcionesHtml}</select>`;
  } else if (c.tipo === 'textarea') {
- control = `<textarea id="${c.id}" name="${c.name}" rows="${c.rows || 3}" class="w-full rounded-xl px-3 py-2 bg-white text-stone-900">${escaparHtml(c.valor)}</textarea>`;
+ control = `<textarea id="${c.id}" name="${c.name}" rows="${c.rows || 3}" class="w-full rounded-xl px-3 py-2 input-tema">${escaparHtml(c.valor)}</textarea>`;
  } else {
  const minAttr = c.min !== undefined ? `min="${c.min}"` : '';
  const stepAttr = c.step !== undefined ? `step="${c.step}"` : '';
- control = `<input id="${c.id}" name="${c.name}" type="${c.tipo}" ${minAttr} ${stepAttr} ${req} value="${escaparHtml(c.valor)}" class="w-full rounded-xl px-3 py-2 bg-white text-stone-900 ${c.clase || ''}">`;
+ control = `<input id="${c.id}" name="${c.name}" type="${c.tipo}" ${minAttr} ${stepAttr} ${req} value="${escaparHtml(c.valor)}" class="w-full rounded-xl px-3 py-2 input-tema ${c.clase || ''}">`;
  }
  return `
  <div>
@@ -155,12 +155,12 @@ function renderizarEditor() {
  <div class="pt-2">
  <label class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-75" for="edit-disponibles">Disponibles</label>
  <input id="edit-disponibles" name="disponibles" type="number" min="0" step="1" required value="${escaparHtml(productoActual.disponibles)}"
- class="w-full sm:w-48 rounded-xl px-3 py-2 bg-white text-stone-900 font-bold">
+ class="w-full sm:w-48 rounded-xl px-3 py-2 input-tema font-bold">
  </div>
  `;
 
  contenedor.innerHTML = `
- <div class="tarjeta rounded-2xl overflow-hidden shadow-xl p-6 sm:p-8 md:p-10 flex flex-col md:flex-row items-start gap-8 md:gap-12">
+ <div class="estanteria text-[var(--texto)] rounded-2xl overflow-hidden shadow-xl p-6 sm:p-8 md:p-10 flex flex-col md:flex-row items-start gap-8 md:gap-12">
  <div class="w-full md:w-1/2 flex flex-col items-center gap-4">
  <div class="w-full flex justify-center">
  <img id="imagen-principal" src="${escaparHtml(fotoPrincipal)}" alt="${escaparHtml(productoActual.nombre)}"

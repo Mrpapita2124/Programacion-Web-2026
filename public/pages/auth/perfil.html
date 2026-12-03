@@ -1,13 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 
 <head>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script type="module" src="../../js/componentes/cafeHeader.js?v=7" defer></script>
-  <script type="module" src="../../js/componentes/cafeFooter.js" defer></script>
+  <script type="module" src="../../js/componentes/cafeHeader.js?v=13" defer></script>
+  <script type="module" src="../../js/componentes/cafeFooter.js?v=5" defer></script>
   <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
-  <script type="module" src="../../js/componentes/cafeMenuLateral.js?v=5" defer></script>
-  <script type="module" src="../../js/auth/perfil.js?v=5" defer></script>
+  <script type="module" src="../../js/componentes/cafeMenuLateral.js?v=8" defer></script>
+  <script type="module" src="../../js/auth/perfil.js?v=7" defer></script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/variables.css">
-  <link rel="stylesheet" href="../../css/menu.css">
+  <link rel="stylesheet" href="../../css/menu.css?v=2">
   <link rel="stylesheet" href="../../css/formulario.css">
   <link rel="stylesheet" href="../../css/producto.css">
   <title>Mi Perfil - 40-20 Café</title>
@@ -26,10 +26,10 @@
   <cafe-header></cafe-header>
   <cafe-menu-lateral></cafe-menu-lateral>
 
-  <div class="max-w-7xl w-full mx-auto flex-1 flex flex-col md:flex-row gap-6 p-4 sm:p-6 lg:p-8">
+  <div class="max-w-7xl xl:max-w-[92%] w-full mx-auto flex-1 flex flex-col md:flex-row gap-6 p-4 sm:p-6 lg:p-8">
 
     <button type="button" id="btn-abrir-filtros"
-      class="tarjeta md:hidden self-end px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition hover:scale-105">
+      class="estanteria-seccion text-[var(--texto)] md:hidden self-end px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition hover:scale-105">
       Opciones
     </button>
 
@@ -65,7 +65,7 @@
 
     <main id="main" class="flex-1 min-w-0 flex flex-col gap-6">
 
-      <section id="sec-editar" class="tarjeta rounded-2xl p-6 sm:p-8 shadow-xl w-full">
+      <section id="sec-editar" class="estanteria-seccion text-[var(--texto)] rounded-2xl p-6 sm:p-8 shadow-xl w-full">
         <h2 class="text-xl sm:text-2xl font-bold mb-6">Editar perfil</h2>
         <form id="form-perfil" class="formulario flex flex-col gap-5 w-full" novalidate>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -144,14 +144,14 @@
         </form>
       </section>
 
-      <section id="sec-historial" class="hidden tarjeta rounded-2xl p-6 sm:p-8 shadow-xl w-full">
+      <section id="sec-historial" class="hidden estanteria-seccion text-[var(--texto)] rounded-2xl p-6 sm:p-8 shadow-xl w-full">
         <h2 class="text-xl sm:text-2xl font-bold mb-6">Historial de pedidos</h2>
         <div id="historial-pedidos" class="flex flex-col gap-4 w-full">
           <p class="text-sm opacity-75">Cargando historial...</p>
         </div>
       </section>
 
-      <section id="sec-eliminar" class="hidden tarjeta rounded-2xl p-6 sm:p-8 shadow-xl w-full flex flex-col gap-4">
+      <section id="sec-eliminar" class="hidden estanteria-seccion text-[var(--texto)] rounded-2xl p-6 sm:p-8 shadow-xl w-full flex flex-col gap-4">
         <h2 class="text-xl sm:text-2xl font-bold text-red-500">Eliminar cuenta</h2>
         <p class="text-sm sm:text-base opacity-85">
           Esta acción eliminará tu perfil y tu carrito de forma permanente. Tus pedidos anteriores conservarán el registro sin vincularlos a tu cuenta.

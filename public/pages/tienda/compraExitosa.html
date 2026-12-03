@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module" src="../../js/componentes/cafeHeader.js?v=13" defer></script>
+  <script type="module" src="../../js/componentes/cafeFooter.js?v=5" defer></script>
+  <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
+  <script type="module" src="../../js/componentes/cafeMenuLateral.js?v=8" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/styles.css">
+
+  <title>Compra Exitosa | 40-20 Café</title>
+</head>
+
+<body class="w-full min-h-screen m-0 flex flex-col justify-between font-['Inconsolata',monospace] antialiased">
+  <cafe-header base="../.."></cafe-header>
+  <cafe-menu-lateral base="../.."></cafe-menu-lateral>
+
+  <main class="flex-1 flex items-center justify-center w-full max-w-2xl mx-auto px-4 sm:px-8 py-12">
+    <section class="estanteria text-[var(--texto)] w-full rounded-2xl p-8 sm:p-12 shadow-xl text-center flex flex-col items-center gap-6">
+      <div class="w-16 h-16 rounded-full bg-[var(--btn_primario_fondo)] text-[var(--btn_primario_texto)] flex items-center justify-center shadow-md">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold">Compra exitosa</h1>
+      <a href="productos.html"
+        class="btn-ver-mas px-6 py-3 rounded-xl font-bold text-base shadow-md transition hover:scale-105">
+        Volver a productos
+      </a>
+    </section>
+  </main>
+
+  <cafe-footer></cafe-footer>
+  <cafe-tema></cafe-tema>
+</body>
+
+</html>

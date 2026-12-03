@@ -13,22 +13,22 @@ if ($metodo === 'GET') {
 
         if ($email !== '') {
             $stmt = $pdo->prepare(
-                "SELECT id, nombre, apellidos, email,
+                "SELECT id_usuario AS id, nombre, apellidos, email,
                         CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
-                        estado, rol, activo, creado_en
+                        estado, rol, activo, fecha_creacion AS creado_en
                  FROM usuarios
                  WHERE LOWER(email) LIKE LOWER(:email)
-                 ORDER BY id"
+                 ORDER BY id_usuario"
             );
             $stmt->execute(['email' => "%{$email}%"]);
             $usuarios = $stmt->fetchAll();
         } else {
             $usuarios = $pdo->query(
-                "SELECT id, nombre, apellidos, email,
+                "SELECT id_usuario AS id, nombre, apellidos, email,
                         CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
-                        estado, rol, activo, creado_en
+                        estado, rol, activo, fecha_creacion AS creado_en
                  FROM usuarios
-                 ORDER BY id"
+                 ORDER BY id_usuario"
             )->fetchAll();
         }
 
@@ -62,7 +62,7 @@ if ($metodo === 'PUT') {
 
         try {
             $pdo = conectar('admin');
-            $stmt = $pdo->prepare('SELECT id, rol FROM usuarios WHERE id = :id');
+            $stmt = $pdo->prepare('SELECT id_usuario AS id, rol FROM usuarios WHERE id_usuario = :id');
             $stmt->execute(['id' => $id]);
             $actual = $stmt->fetch();
 
@@ -74,7 +74,7 @@ if ($metodo === 'PUT') {
                 responder(['error' => 'No se puede modificar el rol de un administrador'], 422);
             }
 
-            $upd = $pdo->prepare('UPDATE usuarios SET rol = :rol WHERE id = :id');
+            $upd = $pdo->prepare('UPDATE usuarios SET rol = :rol WHERE id_usuario = :id');
             $upd->execute(['rol' => $nuevoRol, 'id' => $id]);
 
             responder(['id' => $id, 'rol' => $nuevoRol]);
@@ -112,10 +112,10 @@ if ($metodo === 'PUT') {
         $pdo->exec("SET SESSION block_encryption_mode = 'aes-256-ecb'");
 
         $upd = $pdo->prepare(
-            'UPDATE usuarios
+            "UPDATE usuarios
              SET nombre = :nombre, apellidos = :apellidos, estado = :estado,
-                 telefono = :telefono, acepta_notificaciones = :notificaciones
-             WHERE id = :id'
+                 telefono = AES_ENCRYPT(:telefono, 'cafeteria4020'), acepta_notificaciones = :notificaciones
+             WHERE id_usuario = :id"
         );
         $upd->execute([
             'nombre' => $nombre,
@@ -127,11 +127,11 @@ if ($metodo === 'PUT') {
         ]);
 
         $stmt = $pdo->prepare(
-            "SELECT id, nombre, apellidos, email,
+            "SELECT id_usuario AS id, nombre, apellidos, email,
                     CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
-                    estado, rol, acepta_notificaciones, creado_en
+                    estado, rol, acepta_notificaciones, fecha_creacion AS creado_en
              FROM usuarios
-             WHERE id = :id"
+             WHERE id_usuario = :id"
         );
         $stmt->execute(['id' => $id]);
         $usuario = $stmt->fetch();
@@ -163,15 +163,60 @@ if ($metodo === 'DELETE') {
 
     try {
         $pdo = conectar('cliente');
-        $existe = $pdo->prepare('SELECT id FROM usuarios WHERE id = :id');
+        $existe = $pdo->prepare('SELECT id_usuario FROM usuarios WHERE id_usuario = :id');
         $existe->execute(['id' => $id]);
         if (!$existe->fetch()) {
             responder(['error' => 'Usuario no encontrado'], 404);
         }
 
-        $stmt = $pdo->prepare('CALL eliminar_usuario(:id)');
-        $stmt->execute(['id' => $id]);
-        $stmt->closeCursor();
+        $pdo->beginTransaction();
+        try {
+            $stmtDevolver = $pdo->prepare(
+                "UPDATE productos p
+                 INNER JOIN (
+                   SELECT producto_id, SUM(cant) AS total_devolver
+                   FROM (
+                     SELECT pi.id_producto AS producto_id, pi.cantidad AS cant
+                     FROM pedido_items pi
+                     INNER JOIN pedidos ped ON ped.id_pedido = pi.id_pedido
+                     WHERE ped.id_usuario = :uid1 AND ped.estado IN ('pendiente', 'preparando', 'listo')
+                     UNION ALL
+                     SELECT ppi.id_producto AS producto_id, (pp.cantidad * ppi.cantidad_por_combo) AS cant
+                     FROM pedido_promociones pp
+                     INNER JOIN pedido_promocion_items ppi ON ppi.id_pedido_promocion = pp.id_pedido_promocion
+                     INNER JOIN pedidos ped ON ped.id_pedido = pp.id_pedido
+                     WHERE ped.id_usuario = :uid2 AND ped.estado IN ('pendiente', 'preparando', 'listo')
+                   ) dev_union
+                   GROUP BY producto_id
+                 ) dev ON dev.producto_id = p.id_producto
+                 SET p.disponibles = p.disponibles + dev.total_devolver"
+            );
+            $stmtDevolver->execute(['uid1' => $id, 'uid2' => $id]);
+
+            $pdo->exec(
+                "UPDATE promociones pr
+                 SET pr.disponibles = COALESCE((
+                   SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
+                   FROM promocion_productos pp
+                   INNER JOIN productos p ON p.id_producto = pp.id_producto
+                   WHERE pp.id_promocion = pr.id_promocion
+                 ), 0)"
+            );
+
+            $pdo->prepare(
+                "UPDATE pedidos
+                 SET estado = 'cancelado'
+                 WHERE id_usuario = :id AND estado IN ('pendiente', 'preparando', 'listo')"
+            )->execute(['id' => $id]);
+
+            $pdo->prepare('UPDATE pedidos SET id_usuario = NULL WHERE id_usuario = :id')->execute(['id' => $id]);
+            $pdo->prepare('DELETE FROM usuarios WHERE id_usuario = :id')->execute(['id' => $id]);
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
 
         if ($sesion['id'] === $id) {
             destruirSesionPhp();
@@ -226,7 +271,7 @@ if (!$aceptaTerminos) {
 try {
     $pdo = conectar();
 
-    $existe = $pdo->prepare('SELECT id FROM usuarios WHERE email = :email LIMIT 1');
+    $existe = $pdo->prepare('SELECT id_usuario FROM usuarios WHERE email = :email LIMIT 1');
     $existe->execute(['email' => $email]);
     if ($existe->fetch()) {
         responder(['error' => 'Este correo electrónico ya está registrado'], 409);
@@ -235,8 +280,8 @@ try {
     $pdo->exec("SET SESSION block_encryption_mode = 'aes-256-ecb'");
 
     $stmt = $pdo->prepare(
-        'INSERT INTO usuarios (nombre, apellidos, email, password, estado, telefono, rol, acepta_terminos, acepta_notificaciones)
-         VALUES (:nombre, :apellidos, :email, :password, :estado, :telefono, :rol, 1, :notificaciones)'
+        "INSERT INTO usuarios (nombre, apellidos, email, password, estado, telefono, rol, acepta_terminos, acepta_notificaciones)
+         VALUES (:nombre, :apellidos, :email, SHA2(:password, 256), :estado, AES_ENCRYPT(:telefono, 'cafeteria4020'), :rol, 1, :notificaciones)"
     );
     $stmt->execute([
         'nombre' => $nombre,

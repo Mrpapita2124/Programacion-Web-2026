@@ -1,7 +1,20 @@
-﻿export function mostrarError(campo, mensaje) {
+export function mostrarError(campo, mensaje) {
  const spanError = document.querySelector('.error-campo[data-error-para="' + campo + '"]');
+ const control = document.querySelector(`[name="${campo}"]`);
+ const tieneError = Boolean(mensaje && mensaje.trim() !== '');
+
  if (spanError) {
- spanError.textContent = mensaje;
+ spanError.setAttribute('role', 'alert');
+ spanError.textContent = tieneError && !mensaje.startsWith('⚠') ? `⚠ ${mensaje}` : mensaje;
+ }
+
+ if (control) {
+ control.classList.toggle('input-error', tieneError);
+ if (tieneError) {
+ control.setAttribute('aria-invalid', 'true');
+ } else {
+ control.removeAttribute('aria-invalid');
+ }
  }
 }
 
@@ -122,7 +135,7 @@ export function validarContraseña(contraseña, campo = 'password') {
 }
 
 export function validarEstado(estado, campo = 'estado') {
- if (!estado || estado === 'Default') {
+ if (!estado || estado === 'Default' || estado === 'Default text') {
  mostrarError(campo, 'Debes seleccionar un estado de la lista.');
  return false;
  }

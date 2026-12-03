@@ -1,0 +1,81 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module" src="../../js/componentes/cafeHeader.js?v=13" defer></script>
+  <script type="module" src="../../js/componentes/cafeFooter.js?v=5" defer></script>
+  <script type="module" src="../../js/componentes/cafeTemaBoton.js" defer></script>
+  <script type="module" src="../../js/componentes/cafeMenuLateral.js?v=8" defer></script>
+  <script type="module" src="../../js/tienda/promociones.js?v=5" defer></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/producto.css">
+
+  <title>Promociones y Combos - 40-20 Café</title>
+</head>
+
+<body class="w-full min-h-screen m-0 flex flex-col justify-between antialiased">
+
+  <cafe-header></cafe-header>
+
+  <cafe-menu-lateral></cafe-menu-lateral>
+
+  <main class="flex-1 w-full">
+
+    <section class="hero-tienda relative w-full overflow-hidden shadow-lg">
+      <div class="max-w-7xl xl:max-w-[92%] mx-auto px-6 sm:px-10 py-10 sm:py-14 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="max-w-2xl text-center md:text-left">
+          <span class="hero-titulo inline-block text-xl sm:text-2xl font-extrabold uppercase tracking-wider mb-2">
+            Combos Especiales
+          </span>
+          <h1 class="text-3xl sm:text-5xl font-extrabold mb-3 leading-tight">
+            Promociones estilo combo para disfrutar más
+          </h1>
+          <p class="text-base sm:text-lg opacity-90">
+            Agrega combos completos directo a tu carrito y ahorra en tus bebidas y postres favoritos de 40-20 Café.
+          </p>
+        </div>
+        <img src="../../assets/img/recursos/frappe.png" alt="Combos 40-20 Café"
+          class="h-36 sm:h-48 w-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.5)]">
+      </div>
+    </section>
+
+    <div class="max-w-7xl xl:max-w-[92%] mx-auto px-4 sm:px-8 py-8 sm:py-12 flex flex-col gap-12">
+
+      <section aria-labelledby="titulo-vigentes">
+        <div class="mb-6">
+          <h2 id="titulo-vigentes" class="text-2xl sm:text-3xl font-extrabold">Combos disponibles hoy</h2>
+          <p class="text-sm sm:text-base opacity-75">Selecciona tu combo y agrégalo como paquete completo a tu orden.</p>
+        </div>
+        <div id="contenedor-promociones" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <p class="col-span-full text-center py-10 opacity-75">Cargando promociones...</p>
+        </div>
+      </section>
+
+      <section id="seccion-proximas" class="hidden" aria-labelledby="titulo-proximas">
+        <div class="mb-6">
+          <h2 id="titulo-proximas" class="text-2xl sm:text-3xl font-extrabold">Próximas promociones</h2>
+          <p class="text-sm sm:text-base opacity-75">Combos programados que estarán activos muy pronto.</p>
+        </div>
+        <div id="contenedor-proximas" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <cafe-footer></cafe-footer>
+
+  <cafe-tema></cafe-tema>
+
+</body>
+
+</html>

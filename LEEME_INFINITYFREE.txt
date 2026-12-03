@@ -1,0 +1,33 @@
+﻿PASOS PARA SUBIR A INFINITYFREE CON FILEZILLA
+=============================================
+
+1. Crear base de datos en InfinityFree:
+   - Entra a tu panel de InfinityFree -> Control Panel -> MySQL Databases.
+   - Crea una base de datos (ej. "cafeteria").
+   - Anota los 4 datos que te muestra el panel:
+     * MySQL Host Name (ej. sql123.infinityfree.com)
+     * MySQL DB Name (ej. if0_12345678_cafeteria)
+     * MySQL User Name (ej. if0_12345678)
+     * MySQL Password (la contraseña de tu cuenta)
+
+2. Importar las tablas y datos:
+   - En InfinityFree abre phpMyAdmin de esa base de datos.
+   - Ve a la pestaña "Importar" y sube el archivo:
+     cafeteria_40_20_infinityfree.sql
+
+3. Editar las credenciales de conexión:
+   - Abre el archivo: api/core/config.php
+   - Reemplaza $ifHost, $ifDb, $ifUser y $ifPass con tus 4 datos del paso 1 y guarda.
+
+4. Subir por FileZilla:
+   - Conéctate por FTP en FileZilla con el host/usuario/contraseña FTP de tu cuenta.
+   - Entra en la carpeta remota: /htdocs/
+   - Sube dentro de /htdocs/ las carpetas y archivos:
+     * api/
+     * public/
+     * index.php
+   (No hace falta subir cafeteria_40_20_infinityfree.sql ni este LEEME).
+
+5. Listo:
+   - Abre tu dominio de InfinityFree en el navegador y te redirigirá automáticamente a la tienda.
+   - Cuenta Admin inicial: admin@cafeteria4020.com / Admin1234

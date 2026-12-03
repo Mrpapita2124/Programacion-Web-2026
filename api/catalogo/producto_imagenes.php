@@ -14,13 +14,13 @@ try {
             responder(['error' => 'Falta el id del producto'], 400);
         }
 
-        $existe = $pdo->prepare('SELECT id FROM productos WHERE id = :id');
+        $existe = $pdo->prepare('SELECT id_producto FROM productos WHERE id_producto = :id');
         $existe->execute(['id' => $productoId]);
         if (!$existe->fetch()) {
             responder(['error' => 'Producto no encontrado'], 404);
         }
 
-        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM producto_imagenes WHERE producto_id = :id');
+        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM producto_imagenes WHERE id_producto = :id');
         $countStmt->execute(['id' => $productoId]);
         $actuales = (int) $countStmt->fetchColumn();
 
@@ -51,11 +51,11 @@ try {
             responder(['error' => 'No se pudo guardar la imagen en el servidor'], 500);
         }
 
-        $maxOrdenStmt = $pdo->prepare('SELECT COALESCE(MAX(orden), 0) FROM producto_imagenes WHERE producto_id = :id');
+        $maxOrdenStmt = $pdo->prepare('SELECT COALESCE(MAX(orden), 0) FROM producto_imagenes WHERE id_producto = :id');
         $maxOrdenStmt->execute(['id' => $productoId]);
         $nuevoOrden = (int) $maxOrdenStmt->fetchColumn() + 1;
 
-        $ins = $pdo->prepare('INSERT INTO producto_imagenes (producto_id, url, orden) VALUES (:pid, :url, :orden)');
+        $ins = $pdo->prepare('INSERT INTO producto_imagenes (id_producto, url, orden) VALUES (:pid, :url, :orden)');
         $ins->execute(['pid' => $productoId, 'url' => $nombreArchivo, 'orden' => $nuevoOrden]);
         $nuevoId = (int) $pdo->lastInsertId();
 
@@ -72,14 +72,14 @@ try {
             responder(['error' => 'Falta el id de la imagen'], 400);
         }
 
-        $stmt = $pdo->prepare('SELECT id, url FROM producto_imagenes WHERE id = :id');
+        $stmt = $pdo->prepare('SELECT id_producto_imagen AS id, url FROM producto_imagenes WHERE id_producto_imagen = :id');
         $stmt->execute(['id' => $imagenId]);
         $img = $stmt->fetch();
         if (!$img) {
             responder(['error' => 'Imagen no encontrada'], 404);
         }
 
-        $del = $pdo->prepare('DELETE FROM producto_imagenes WHERE id = :id');
+        $del = $pdo->prepare('DELETE FROM producto_imagenes WHERE id_producto_imagen = :id');
         $del->execute(['id' => $imagenId]);
 
         $archivo = $img['url'];

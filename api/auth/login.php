@@ -16,20 +16,33 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
 
 try {
     $pdo = conectar();
-    $stmt = $pdo->prepare('CALL iniciar_sesion(:email, :password)');
-    $stmt->execute([
-        'email' => $email,
-        'password' => $password,
-    ]);
-    $fila = $stmt->fetch();
-    $stmt->closeCursor();
+    $pdo->exec("SET SESSION block_encryption_mode = 'aes-256-ecb'");
 
-    if (!$fila || $fila['resultado'] !== 'OK') {
-        $mensaje = $fila['resultado'] ?? 'Credenciales inválidas';
-        responder(['error' => $mensaje], 401);
+    $stmt = $pdo->prepare(
+        "SELECT id_usuario AS id, nombre, apellidos, email, password,
+                CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
+                estado, rol, acepta_notificaciones, activo
+         FROM usuarios
+         WHERE email = :email
+         LIMIT 1"
+    );
+    $stmt->execute(['email' => $email]);
+    $fila = $stmt->fetch();
+
+    if (!$fila) {
+        responder(['error' => 'No existe una cuenta con ese correo electrónico'], 401);
     }
 
-    unset($fila['resultado']);
+    if (!$fila['activo']) {
+        responder(['error' => 'Esta cuenta está desactivada'], 401);
+    }
+
+    $hashIngresado = hash('sha256', $password);
+    if (!hash_equals((string) $fila['password'], $hashIngresado)) {
+        responder(['error' => 'Contraseña incorrecta'], 401);
+    }
+
+    unset($fila['password'], $fila['activo']);
     $fila['id'] = (int) $fila['id'];
     $fila['acepta_notificaciones'] = (bool) $fila['acepta_notificaciones'];
 
