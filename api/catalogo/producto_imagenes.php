@@ -51,7 +51,7 @@ try {
             responder(['error' => 'No se pudo guardar la imagen en el servidor'], 500);
         }
 
-        $maxOrdenStmt = $pdo->prepare('SELECT COALESCE(MAX(orden), 0) FROM producto_imagenes WHERE id_producto = :id');
+        $maxOrdenStmt = $pdo->prepare('SELECT IFNULL(MAX(orden), 0) FROM producto_imagenes WHERE id_producto = :id');
         $maxOrdenStmt->execute(['id' => $productoId]);
         $nuevoOrden = (int) $maxOrdenStmt->fetchColumn() + 1;
 
@@ -72,7 +72,7 @@ try {
             responder(['error' => 'Falta el id de la imagen'], 400);
         }
 
-        $stmt = $pdo->prepare('SELECT id_producto_imagen AS id, url FROM producto_imagenes WHERE id_producto_imagen = :id');
+        $stmt = $pdo->prepare('SELECT id_producto_imagen, url FROM producto_imagenes WHERE id_producto_imagen = :id');
         $stmt->execute(['id' => $imagenId]);
         $img = $stmt->fetch();
         if (!$img) {

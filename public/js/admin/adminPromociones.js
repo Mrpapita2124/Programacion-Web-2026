@@ -135,21 +135,24 @@ function renderizarProductosSeleccionados() {
     const nombre = prod ? prod.nombre : item.nombre || `Producto #${item.id}`;
     const precio = prod ? Number(prod.precio) : Number(item.precio || 0);
     const img = prod ? prod.imagen : (item.imagen || '');
+    const accionesItem = promoEditando
+      ? ''
+      : `<div class="flex items-center gap-2">
+          <button type="button" data-combo-accion="menos" aria-label="Reducir cantidad" class="w-8 h-8 rounded-lg font-bold hover:opacity-75 cursor-pointer">-</button>
+          <span class="font-extrabold text-sm min-w-[22px] text-center">${escaparHtml(item.cantidad)}</span>
+          <button type="button" data-combo-accion="mas" aria-label="Aumentar cantidad" class="w-8 h-8 rounded-lg font-bold hover:opacity-75 cursor-pointer">+</button>
+          <button type="button" data-combo-accion="quitar" class="px-2.5 py-1 rounded-lg text-xs font-bold text-red-500 hover:opacity-75 cursor-pointer">Quitar</button>
+        </div>`;
     return `
       <li class="tarjeta rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3" data-combo-prod-id="${escaparHtml(item.id)}">
         <div class="flex items-center gap-2.5 min-w-0">
           ${img ? `<img src="${escaparHtml(img)}" alt="${escaparHtml(nombre)}" class="w-9 h-9 rounded-lg object-cover shrink-0">` : ''}
           <div class="min-w-0">
-            <div class="font-bold text-sm truncate">${escaparHtml(nombre)}</div>
+            <div class="font-bold text-sm truncate">${escaparHtml(item.cantidad)}× ${escaparHtml(nombre)}</div>
             <div class="text-xs opacity-75">$${precio.toFixed(2)} c/u · Subtotal: $${(precio * item.cantidad).toFixed(2)}</div>
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" data-combo-accion="menos" aria-label="Reducir cantidad" class="w-8 h-8 rounded-lg font-bold hover:opacity-75 cursor-pointer">-</button>
-          <span class="font-extrabold text-sm min-w-[22px] text-center">${escaparHtml(item.cantidad)}</span>
-          <button type="button" data-combo-accion="mas" aria-label="Aumentar cantidad" class="w-8 h-8 rounded-lg font-bold hover:opacity-75 cursor-pointer">+</button>
-          <button type="button" data-combo-accion="quitar" class="px-2.5 py-1 rounded-lg text-xs font-bold text-red-500 hover:opacity-75 cursor-pointer">Quitar</button>
-        </div>
+        ${accionesItem}
       </li>
     `;
   }).join('');
@@ -163,8 +166,17 @@ function limpiarErroresFormulario() {
   });
 }
 
+function actualizarBloqueoEdicion(bloqueado) {
+  formPromo.precio.disabled = bloqueado;
+  if (selectProducto) selectProducto.disabled = bloqueado;
+  if (inputCantidadProd) inputCantidadProd.disabled = bloqueado;
+  if (btnAgregarProd) btnAgregarProd.disabled = bloqueado;
+  document.querySelector('#nota-edicion-promo')?.classList.toggle('hidden', !bloqueado);
+}
+
 function resetearModoCreacion() {
   promoEditando = null;
+  actualizarBloqueoEdicion(false);
   formPromo.reset();
   productosSeleccionados = [];
   limpiarErroresFormulario();
@@ -178,6 +190,7 @@ function resetearModoCreacion() {
 
 function cargarPromoEnFormulario(promo) {
   promoEditando = promo;
+  actualizarBloqueoEdicion(true);
   limpiarErroresFormulario();
   limpiarSeleccionFoto();
   formPromo.nombre.value = promo.nombre || '';
@@ -204,14 +217,18 @@ function cargarPromoEnFormulario(promo) {
   });
 }
 
-function badgeEstadoVigencia(estado) {
-  if (estado === 'vigente') {
-    return '<span class="estado-entregado text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full">✓ Vigente</span>';
+function badgeEstadoVigencia(promo) {
+  const estado = promo.estado || promo.estado_vigencia;
+  if (estado === 'disponible' || estado === 'vigente') {
+    return '<span class="estado-entregado text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full">✓ Disponible</span>';
   }
-  if (estado === 'proxima') {
-    return '<span class="estado-preparando text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full">⏳ Próxima</span>';
+  if (estado === 'pendiente' || estado === 'proxima') {
+    return '<span class="estado-preparando text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full">⏳ Pendiente</span>';
   }
-  return '<span class="estado-cancelado text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full">Expirada</span>';
+  if (estado === 'terminada' || estado === 'expirada') {
+    return '<span class="estado-cancelado text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full">Terminada</span>';
+  }
+  return '<span class="estado-cancelado text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full">Cancelada</span>';
 }
 
 function renderizarPromocionesAdmin() {
@@ -231,7 +248,7 @@ function renderizarPromocionesAdmin() {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
               <h3 class="text-lg sm:text-xl font-extrabold">${escaparHtml(promo.nombre)}</h3>
-              ${badgeEstadoVigencia(promo.estado_vigencia)}
+              ${badgeEstadoVigencia(promo)}
             </div>
             <span class="precio-badge text-sm font-extrabold px-3 py-1 rounded-full">$${Number(promo.precio).toFixed(2)}</span>
           </div>
@@ -256,14 +273,16 @@ function renderizarPromocionesAdmin() {
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
-          <button type="button" data-editar-promo="${escaparHtml(promo.id)}"
-            class="btn-ver-mas min-h-[38px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
-            Editar
-          </button>
-          <button type="button" data-eliminar-promo="${escaparHtml(promo.id)}"
-            class="min-h-[38px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-red-600 text-white hover:bg-red-700 transition cursor-pointer">
-            Eliminar
-          </button>
+          ${promo.estado === 'cancelada'
+            ? '<span class="text-xs font-bold opacity-65">Promoción cancelada (solo historial)</span>'
+            : `<button type="button" data-editar-promo="${escaparHtml(promo.id)}"
+                class="btn-ver-mas min-h-[38px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer">
+                Editar
+              </button>
+              <button type="button" data-eliminar-promo="${escaparHtml(promo.id)}"
+                class="min-h-[38px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-red-600 text-white hover:bg-red-700 transition cursor-pointer">
+                Cancelar promoción
+              </button>`}
         </div>
       </article>
     `;
@@ -431,15 +450,23 @@ formPromo.addEventListener('submit', async (e) => {
 
   if (!valido) return;
 
-  const payload = {
-    nombre,
-    precio,
-    fecha_inicio: fechaInicioRaw,
-    fecha_fin: fechaFinRaw,
-    descripcion,
-    descripcion_larga: descripcionLarga,
-    productos: productosSeleccionados.map((p) => ({ id: p.id, cantidad: p.cantidad }))
-  };
+  const payload = promoEditando
+    ? {
+        nombre,
+        fecha_inicio: fechaInicioRaw,
+        fecha_fin: fechaFinRaw,
+        descripcion,
+        descripcion_larga: descripcionLarga
+      }
+    : {
+        nombre,
+        precio,
+        fecha_inicio: fechaInicioRaw,
+        fecha_fin: fechaFinRaw,
+        descripcion,
+        descripcion_larga: descripcionLarga,
+        productos: productosSeleccionados.map((p) => ({ id: p.id, cantidad: p.cantidad }))
+      };
 
   const textoOriginal = btnGuardar.textContent;
   btnGuardar.disabled = true;
@@ -465,9 +492,7 @@ formPromo.addEventListener('submit', async (e) => {
     mostrarMensaje(error.message || 'No se pudo guardar la promoción.', true);
   } finally {
     btnGuardar.disabled = false;
-    if (promoEditando) {
-      btnGuardar.textContent = textoOriginal;
-    }
+    btnGuardar.textContent = textoOriginal;
   }
 });
 
@@ -484,17 +509,17 @@ listaPromocionesEl.addEventListener('click', async (e) => {
   if (btnEliminar) {
     const id = Number(btnEliminar.dataset.eliminarPromo);
     const promo = promociones.find((p) => p.id === id);
-    if (!confirm(`¿Seguro que deseas eliminar la promoción "${promo?.nombre || id}"?`)) return;
+    if (!confirm(`¿Seguro que deseas cancelar la promoción "${promo?.nombre || id}"? Se quitará de los carritos y no podrá reactivarse.`)) return;
     btnEliminar.disabled = true;
     try {
       await eliminarPromocion(id);
       if (promoEditando && promoEditando.id === id) {
         resetearModoCreacion();
       }
-      mostrarMensaje('Promoción eliminada correctamente.');
+      mostrarMensaje('Promoción cancelada correctamente.');
       await cargarDatos();
     } catch (error) {
-      mostrarMensaje(error.message || 'No se pudo eliminar la promoción.', true);
+      mostrarMensaje(error.message || 'No se pudo cancelar la promoción.', true);
       btnEliminar.disabled = false;
     }
   }

@@ -30,7 +30,12 @@ try {
     }
 
     unset($fila['resultado']);
-    $fila['id'] = (int) $fila['id'];
+    $fila['id'] = (int) $fila['id_usuario'];
+    unset($fila['id_usuario']);
+    if (array_key_exists('fecha_creacion', $fila)) {
+        $fila['creado_en'] = $fila['fecha_creacion'];
+        unset($fila['fecha_creacion']);
+    }
     $fila['acepta_notificaciones'] = (bool) $fila['acepta_notificaciones'];
 
     guardarSesionPhp($fila['id'], (string) $fila['rol']);

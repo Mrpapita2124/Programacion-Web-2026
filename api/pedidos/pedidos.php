@@ -5,52 +5,64 @@ require_once dirname(__DIR__) . '/core/db.php';
 function cargarLineasPedido(PDO $pdo, int $pedidoId): array
 {
     $stmtItems = $pdo->prepare(
-        "SELECT pi.id_producto AS id, COALESCE(p.nombre, 'Producto desconocido') AS nombre,
-                pi.precio_unitario AS precio, pi.cantidad,
-                (pi.precio_unitario * pi.cantidad) AS subtotal
+        'SELECT pi.id_producto, p.nombre, pi.precio_unitario, pi.cantidad
          FROM pedido_items pi
          LEFT JOIN productos p ON p.id_producto = pi.id_producto
-         WHERE pi.id_pedido = :pedido_id"
+         WHERE pi.id_pedido = :pedido_id'
     );
     $stmtItems->execute(['pedido_id' => $pedidoId]);
-    $items = $stmtItems->fetchAll();
+    $items = array_map(fn($it) => [
+        'id' => $it['id_producto'] !== null ? (int) $it['id_producto'] : null,
+        'nombre' => $it['nombre'] ?? 'Producto desconocido',
+        'precio' => (float) $it['precio_unitario'],
+        'cantidad' => (int) $it['cantidad'],
+        'subtotal' => (float) $it['precio_unitario'] * (int) $it['cantidad'],
+    ], $stmtItems->fetchAll());
 
     $stmtPromos = $pdo->prepare(
-        'SELECT pp.id_pedido_promocion AS pedido_promocion_id, pp.id_promocion AS id, pp.nombre_promocion AS nombre,
-                pp.precio_unitario AS precio, pp.cantidad,
-                (pp.precio_unitario * pp.cantidad) AS subtotal
+        'SELECT pp.id_pedido_promocion, pp.id_promocion, pr.nombre AS nombre_promocion,
+                pr.precio AS precio_unitario, pp.cantidad
          FROM pedido_promociones pp
+         INNER JOIN promociones pr ON pr.id_promocion = pp.id_promocion
          WHERE pp.id_pedido = :pedido_id'
     );
     $stmtPromos->execute(['pedido_id' => $pedidoId]);
-    $promos = $stmtPromos->fetchAll();
+    $promos = [];
+    foreach ($stmtPromos->fetchAll() as $p) {
+        $cantCombos = (int) $p['cantidad'];
+        $precio = (float) $p['precio_unitario'];
+        $promos[] = [
+            'pedido_promocion_id' => (int) $p['id_pedido_promocion'],
+            'id' => (int) $p['id_promocion'],
+            'nombre' => $p['nombre_promocion'],
+            'precio' => $precio,
+            'cantidad' => $cantCombos,
+            'subtotal' => $precio * $cantCombos,
+        ];
+    }
 
     if (count($promos) > 0) {
         $stmtDetalle = $pdo->prepare(
-            "SELECT ppi.id_producto AS id, COALESCE(pr.nombre, 'Producto desconocido') AS nombre, ppi.cantidad_por_combo
-             FROM pedido_promocion_items ppi
-             LEFT JOIN productos pr ON pr.id_producto = ppi.id_producto
-             WHERE ppi.id_pedido_promocion = :pp_id
-             ORDER BY nombre ASC"
+            'SELECT ppr.id_producto, pr.nombre, ppr.cantidad AS cantidad_por_combo
+             FROM promocion_productos ppr
+             LEFT JOIN productos pr ON pr.id_producto = ppr.id_producto
+             WHERE ppr.id_promocion = :promocion_id
+             ORDER BY pr.nombre ASC'
         );
 
         foreach ($promos as &$promo) {
-            $ppId = (int) $promo['pedido_promocion_id'];
-            $cantCombos = (int) $promo['cantidad'];
-            $stmtDetalle->execute(['pp_id' => $ppId]);
-            $prods = $stmtDetalle->fetchAll();
-            foreach ($prods as &$pr) {
-                $pr['id'] = (int) $pr['id'];
-                $pr['cantidad_por_combo'] = (int) $pr['cantidad_por_combo'];
-                $pr['cantidad_total'] = $pr['cantidad_por_combo'] * $cantCombos;
+            $cantCombos = $promo['cantidad'];
+            $stmtDetalle->execute(['promocion_id' => $promo['id']]);
+            $prods = [];
+            foreach ($stmtDetalle->fetchAll() as $pr) {
+                $cantPorCombo = (int) $pr['cantidad_por_combo'];
+                $prods[] = [
+                    'id' => $pr['id_producto'] !== null ? (int) $pr['id_producto'] : null,
+                    'nombre' => $pr['nombre'] ?? 'Producto desconocido',
+                    'cantidad_por_combo' => $cantPorCombo,
+                    'cantidad_total' => $cantPorCombo * $cantCombos,
+                ];
             }
-            unset($pr);
-
-            $promo['pedido_promocion_id'] = $ppId;
-            $promo['id'] = $promo['id'] !== null ? (int) $promo['id'] : null;
-            $promo['cantidad'] = $cantCombos;
-            $promo['precio'] = (float) $promo['precio'];
-            $promo['subtotal'] = (float) $promo['subtotal'];
             $promo['productos'] = $prods;
         }
         unset($promo);
@@ -69,7 +81,7 @@ if ($metodo === 'GET') {
         $pdo = conectar();
 
         if (isset($_GET['id'])) {
-            $stmt = $pdo->prepare('SELECT id_pedido AS id, nombre, notas, total, fecha_realizacion AS creado_en FROM pedidos WHERE id_pedido = :id');
+            $stmt = $pdo->prepare('SELECT id_pedido, nombre, notas, total, fecha_realizacion FROM pedidos WHERE id_pedido = :id');
             $stmt->execute(['id' => (int) $_GET['id']]);
             $pedido = $stmt->fetch();
 
@@ -77,7 +89,10 @@ if ($metodo === 'GET') {
                 responder(['error' => 'Pedido no encontrado'], 404);
             }
 
-            $pedido['id'] = (int) $pedido['id'];
+            $pedido['id'] = (int) $pedido['id_pedido'];
+            unset($pedido['id_pedido']);
+            $pedido['creado_en'] = $pedido['fecha_realizacion'];
+            unset($pedido['fecha_realizacion']);
             $pedido['total'] = (float) $pedido['total'];
             $detalle = cargarLineasPedido($pdo, $pedido['id']);
             $pedido['items'] = $detalle['items'];
@@ -93,7 +108,7 @@ if ($metodo === 'GET') {
                 responder(['error' => 'No tienes permisos para consultar estos pedidos'], 403);
             }
             $stmt = $pdo->prepare(
-                'SELECT id_pedido AS id, nombre, notas, total, estado, fecha_realizacion AS creado_en
+                'SELECT id_pedido, nombre, notas, total, estado, fecha_realizacion
                  FROM pedidos
                  WHERE id_usuario = :usuario_id
                  ORDER BY id_pedido DESC'
@@ -102,7 +117,10 @@ if ($metodo === 'GET') {
             $pedidos = $stmt->fetchAll();
 
             foreach ($pedidos as &$p) {
-                $p['id'] = (int) $p['id'];
+                $p['id'] = (int) $p['id_pedido'];
+                unset($p['id_pedido']);
+                $p['creado_en'] = $p['fecha_realizacion'];
+                unset($p['fecha_realizacion']);
                 $p['total'] = (float) $p['total'];
                 $detalle = cargarLineasPedido($pdo, $p['id']);
                 $p['items'] = $detalle['items'];
@@ -113,26 +131,37 @@ if ($metodo === 'GET') {
             responder($pedidos);
         }
 
-        requerirRol(['admin', 'empleado']);
-        $pdoAdmin = conectar('admin');
-        $pedidos = $pdoAdmin->query(
-            "SELECT p.id_pedido AS id, p.id_usuario AS usuario_id, p.nombre, p.notas, p.total, p.estado, p.fecha_realizacion AS creado_en,
-                    u.email AS usuario_email, u.nombre AS usuario_nombre, u.apellidos AS usuario_apellidos
+        $sesion = requerirRol(['admin', 'empleado']);
+        $pdoAdmin = conectar($sesion['rol']);
+        $filas = $pdoAdmin->query(
+            'SELECT p.id_pedido, p.id_usuario, p.nombre, p.notas, p.total, p.estado, p.fecha_realizacion,
+                    u.email, u.nombre, u.apellidos
              FROM pedidos p
              LEFT JOIN usuarios u ON u.id_usuario = p.id_usuario
-             ORDER BY p.id_pedido DESC"
-        )->fetchAll();
+             ORDER BY p.id_pedido DESC'
+        )->fetchAll(PDO::FETCH_NUM);
 
-        foreach ($pedidos as &$p) {
-            $p['id'] = (int) $p['id'];
-            $p['usuario_id'] = $p['usuario_id'] !== null ? (int) $p['usuario_id'] : null;
-            $p['usuario_eliminado'] = $p['usuario_id'] === null;
-            $p['total'] = (float) $p['total'];
-            $detalle = cargarLineasPedido($pdoAdmin, $p['id']);
-            $p['items'] = $detalle['items'];
-            $p['promociones'] = $detalle['promociones'];
+        $pedidos = [];
+        foreach ($filas as $f) {
+            $idPed = (int) $f[0];
+            $uid = $f[1] !== null ? (int) $f[1] : null;
+            $detalle = cargarLineasPedido($pdoAdmin, $idPed);
+            $pedidos[] = [
+                'id' => $idPed,
+                'usuario_id' => $uid,
+                'usuario_eliminado' => $uid === null,
+                'nombre' => $f[2],
+                'notas' => $f[3],
+                'total' => (float) $f[4],
+                'estado' => $f[5],
+                'creado_en' => $f[6],
+                'usuario_email' => $f[7],
+                'usuario_nombre' => $f[8],
+                'usuario_apellidos' => $f[9],
+                'items' => $detalle['items'],
+                'promociones' => $detalle['promociones'],
+            ];
         }
-        unset($p);
 
         responder($pedidos);
     } catch (PDOException $e) {
@@ -142,7 +171,7 @@ if ($metodo === 'GET') {
 }
 
 if ($metodo === 'PUT') {
-    requerirRol(['admin', 'empleado']);
+    $sesion = requerirRol(['admin', 'empleado']);
     $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
     if ($id <= 0) {
         responder(['error' => 'ID de pedido inválido'], 422);
@@ -157,7 +186,7 @@ if ($metodo === 'PUT') {
     }
 
     try {
-        $pdoAdmin = conectar('admin');
+        $pdoAdmin = conectar($sesion['rol']);
 
         if ($nuevoEstado === 'cancelado') {
             $stmtCancel = $pdoAdmin->prepare('CALL cancelar_pedido(:id)');
@@ -166,7 +195,7 @@ if ($metodo === 'PUT') {
             responder(['id' => $id, 'estado' => 'cancelado']);
         }
 
-        $stmt = $pdoAdmin->prepare('SELECT id_pedido AS id, estado FROM pedidos WHERE id_pedido = :id');
+        $stmt = $pdoAdmin->prepare('SELECT id_pedido, estado FROM pedidos WHERE id_pedido = :id');
         $stmt->execute(['id' => $id]);
         $actual = $stmt->fetch();
 
@@ -221,27 +250,63 @@ if (!is_array($items) || count($items) === 0) {
 try {
     $pdo = conectar();
 
-    $itemsLimpios = array_map(function ($item) {
+    $productosAgrupados = [];
+    $promosAgrupadas = [];
+    foreach ($items as $item) {
         $tipo = ($item['tipo'] ?? 'producto') === 'promocion' ? 'promocion' : 'producto';
-        return [
-            'tipo' => $tipo,
-            'id' => (int) ($item['id'] ?? 0),
-            'cantidad' => (int) ($item['cantidad'] ?? 0),
-        ];
-    }, $items);
+        $itemId = (int) ($item['id'] ?? 0);
+        $cantidad = (int) ($item['cantidad'] ?? 0);
+        if ($itemId <= 0 || $cantidad <= 0) {
+            responder(['error' => 'Uno o más productos, promociones o cantidades son inválidos'], 422);
+        }
+        if ($tipo === 'promocion') {
+            $promosAgrupadas[$itemId] = ($promosAgrupadas[$itemId] ?? 0) + $cantidad;
+        } else {
+            $productosAgrupados[$itemId] = ($productosAgrupados[$itemId] ?? 0) + $cantidad;
+        }
+    }
 
-    $stmt = $pdo->prepare('CALL realizar_pedido(:uid, :nombre, :notas, :items)');
+    $carritoId = null;
+    if ($usuarioId !== null) {
+        $stmtCarrito = $pdo->prepare('SELECT id_carrito FROM carritos WHERE id_usuario = :uid LIMIT 1');
+        $stmtCarrito->execute(['uid' => $usuarioId]);
+        $existente = $stmtCarrito->fetchColumn();
+        if ($existente !== false) {
+            $carritoId = (int) $existente;
+        } else {
+            $pdo->prepare('INSERT INTO carritos (id_usuario) VALUES (:uid)')->execute(['uid' => $usuarioId]);
+            $carritoId = (int) $pdo->lastInsertId();
+        }
+    } else {
+        $pdo->exec('INSERT INTO carritos (id_usuario) VALUES (NULL)');
+        $carritoId = (int) $pdo->lastInsertId();
+    }
+
+    $pdo->prepare('DELETE FROM carrito_items WHERE id_carrito = :cid')->execute(['cid' => $carritoId]);
+    $pdo->prepare('DELETE FROM carrito_promociones WHERE id_carrito = :cid')->execute(['cid' => $carritoId]);
+
+    $stmtInsProd = $pdo->prepare('INSERT INTO carrito_items (id_carrito, id_producto, cantidad) VALUES (:cid, :pid, :cant)');
+    foreach ($productosAgrupados as $prodId => $cant) {
+        $stmtInsProd->execute(['cid' => $carritoId, 'pid' => $prodId, 'cant' => $cant]);
+    }
+
+    $stmtInsPromo = $pdo->prepare('INSERT INTO carrito_promociones (id_carrito, id_promocion, cantidad) VALUES (:cid, :prid, :cant)');
+    foreach ($promosAgrupadas as $promoId => $cant) {
+        $stmtInsPromo->execute(['cid' => $carritoId, 'prid' => $promoId, 'cant' => $cant]);
+    }
+
+    $stmt = $pdo->prepare('CALL realizar_pedido(:cid, :uid, :nombre, :notas)');
     $stmt->execute([
+        'cid' => $carritoId,
         'uid' => $usuarioId,
         'nombre' => $nombre,
         'notas' => $notas,
-        'items' => json_encode($itemsLimpios, JSON_UNESCAPED_UNICODE),
     ]);
     $res = $stmt->fetch();
     $stmt->closeCursor();
 
-    $pedidoId = (int) $res['id'];
-    $total = (float) $res['total'];
+    $pedidoId = (int) $res['nuevo_pedido_id'];
+    $total = (float) $res['total_calculado'];
     $detalle = cargarLineasPedido($pdo, $pedidoId);
 
     responder([
@@ -254,6 +319,15 @@ try {
         'creado' => date('c'),
     ], 201);
 } catch (PDOException $e) {
+    if ($usuarioId === null && isset($carritoId) && $carritoId > 0) {
+        try {
+            $pdo->prepare('DELETE FROM carritos WHERE id_carrito = :cid')->execute(['cid' => $carritoId]);
+        } catch (Throwable) {
+        }
+    }
+    if ($e->getCode() === '23000') {
+        responder(['error' => 'Uno o más productos, promociones o cantidades son inválidos'], 422);
+    }
     if ($e->getCode() === '45000') {
         $msg = $e->errorInfo[2] ?? 'No se pudo procesar el pedido';
         responder(['error' => $msg], 422);

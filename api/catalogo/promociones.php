@@ -24,11 +24,8 @@ function enriquecerPromociones(PDO $pdo, array $filas): array
     }
 
     $stmtProd = $pdo->prepare(
-        'SELECT pp.id_producto AS id, pp.cantidad, p.nombre, p.precio, p.unidad_medida, p.disponibles,
-                COALESCE(
-                  (SELECT pi.url FROM producto_imagenes pi WHERE pi.id_producto = p.id_producto ORDER BY pi.orden ASC, pi.id_producto_imagen ASC LIMIT 1),
-                  p.imagen
-                ) AS imagen
+        'SELECT pp.id_producto, pp.cantidad, p.nombre, p.precio, p.unidad_medida, p.disponibles,
+                (SELECT pi.url FROM producto_imagenes pi WHERE pi.id_producto = p.id_producto ORDER BY pi.orden ASC, pi.id_producto_imagen ASC LIMIT 1)
          FROM promocion_productos pp
          INNER JOIN productos p ON p.id_producto = pp.id_producto
          WHERE pp.id_promocion = :promo_id
@@ -39,37 +36,38 @@ function enriquecerPromociones(PDO $pdo, array $filas): array
     $resultado = [];
 
     foreach ($filas as $f) {
-        $promoId = (int) $f['id'];
+        $promoId = (int) $f['id_promocion'];
         $stmtProd->execute(['promo_id' => $promoId]);
-        $prodsRaw = $stmtProd->fetchAll();
+        $prodsRaw = $stmtProd->fetchAll(PDO::FETCH_NUM);
 
         $productos = [];
         $precioIndividual = 0.0;
         $minCombos = null;
 
         foreach ($prodsRaw as $pr) {
-            $cant = (int) $pr['cantidad'];
-            $dispProd = (int) $pr['disponibles'];
-            $precioProd = (float) $pr['precio'];
+            $cant = (int) $pr[1];
+            $dispProd = (int) $pr[5];
+            $precioProd = (float) $pr[3];
             $precioIndividual += $precioProd * $cant;
 
             $productos[] = [
-                'id' => (int) $pr['id'],
-                'nombre' => $pr['nombre'],
+                'id' => (int) $pr[0],
+                'nombre' => $pr[2],
                 'precio' => $precioProd,
-                'unidad_medida' => $pr['unidad_medida'],
+                'unidad_medida' => $pr[4],
                 'disponibles' => $dispProd,
                 'cantidad' => $cant,
-                'imagen' => urlImagenProducto($pr['imagen']),
+                'imagen' => urlImagenProducto($pr[6] ?? ''),
             ];
         }
 
-        $tsInicio = strtotime($f['fecha_inicio']);
-        $tsFin = strtotime($f['fecha_fin']);
-        if ($ahora < $tsInicio) {
-            $estadoVigencia = 'proxima';
-        } elseif ($ahora > $tsFin) {
+        $estado = $f['estado'] ?? 'disponible';
+        if ($estado === 'cancelada') {
+            $estadoVigencia = 'cancelada';
+        } elseif ($estado === 'terminada') {
             $estadoVigencia = 'expirada';
+        } elseif ($estado === 'pendiente') {
+            $estadoVigencia = 'proxima';
         } else {
             $estadoVigencia = 'vigente';
         }
@@ -85,6 +83,7 @@ function enriquecerPromociones(PDO $pdo, array $filas): array
             'ahorro' => round(max(0, $precioIndividual - $precioCombo), 2),
             'fecha_inicio' => $f['fecha_inicio'],
             'fecha_fin' => $f['fecha_fin'],
+            'estado' => $estado,
             'estado_vigencia' => $estadoVigencia,
             'imagen' => urlImagenPromocion($f['imagen'] ?? 'placeholder.png'),
             'disponibles' => (int) ($f['disponibles'] ?? 0),
@@ -155,7 +154,7 @@ function validarPromocion(PDO $pdo, array $entrada, ?string $fechaInicioExistent
 
     $ids = array_keys($mapaProductos);
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM productos WHERE activo = TRUE AND id_producto IN ({$placeholders})");
+    $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM productos WHERE estado = 'activo' AND id_producto IN ({$placeholders})");
     $stmtCheck->execute($ids);
     if ((int) $stmtCheck->fetchColumn() !== count($ids)) {
         responder(['error' => 'Uno o más productos seleccionados no existen'], 422);
@@ -170,6 +169,13 @@ function validarPromocion(PDO $pdo, array $entrada, ?string $fechaInicioExistent
         'fecha_fin' => $fechaFinSql,
         'productos' => $mapaProductos,
     ];
+}
+
+function sincronizarEstadosPromociones(PDO $pdo): void
+{
+    $pdo->exec("UPDATE promociones SET estado = 'terminada' WHERE estado <> 'cancelada' AND fecha_fin < NOW()");
+    $pdo->exec("UPDATE promociones SET estado = 'pendiente' WHERE estado <> 'cancelada' AND fecha_inicio > NOW()");
+    $pdo->exec("UPDATE promociones SET estado = 'disponible' WHERE estado <> 'cancelada' AND NOW() BETWEEN fecha_inicio AND fecha_fin");
 }
 
 function eliminarArchivoPromocionSiAplica(?string $archivo): void
@@ -191,14 +197,18 @@ try {
     if ($metodo === 'GET') {
         $todas = !empty($_GET['todas']);
         if ($todas) {
-            requerirRol(['admin', 'empleado']);
-            $pdo = conectar('admin');
+            $sesion = requerirRol(['admin', 'empleado']);
+            $pdo = conectar($sesion['rol']);
+            sincronizarEstadosPromociones(conectar('admin'));
         } else {
             $pdo = conectar('cliente');
         }
 
         if ($id !== null && $id > 0) {
-            $stmt = $pdo->prepare('SELECT *, id_promocion AS id FROM promociones WHERE id_promocion = :id AND activo = TRUE');
+            $sql = $todas
+                ? 'SELECT * FROM promociones WHERE id_promocion = :id'
+                : "SELECT * FROM promociones WHERE id_promocion = :id AND estado IN ('pendiente', 'disponible')";
+            $stmt = $pdo->prepare($sql);
             $stmt->execute(['id' => $id]);
             $fila = $stmt->fetch();
             if (!$fila) {
@@ -209,9 +219,9 @@ try {
         }
 
         if ($todas) {
-            $filas = $pdo->query('SELECT *, id_promocion AS id FROM promociones WHERE activo = TRUE ORDER BY id_promocion DESC')->fetchAll();
+            $filas = $pdo->query('SELECT * FROM promociones ORDER BY id_promocion DESC')->fetchAll();
         } else {
-            $filas = $pdo->query('SELECT *, id_promocion AS id FROM promociones WHERE activo = TRUE AND fecha_fin >= NOW() ORDER BY fecha_inicio ASC, id_promocion DESC')->fetchAll();
+            $filas = $pdo->query("SELECT * FROM promociones WHERE estado IN ('pendiente', 'disponible') AND fecha_fin >= NOW() ORDER BY fecha_inicio ASC, id_promocion DESC")->fetchAll();
         }
 
         responder(enriquecerPromociones($pdo, $filas));
@@ -226,7 +236,7 @@ try {
             responder(['error' => 'Falta el id de la promoción'], 400);
         }
 
-        $stmt = $pdo->prepare('SELECT id_promocion AS id, imagen FROM promociones WHERE id_promocion = :id AND activo = TRUE');
+        $stmt = $pdo->prepare("SELECT id_promocion, imagen FROM promociones WHERE id_promocion = :id AND estado <> 'cancelada'");
         $stmt->execute(['id' => $promoId]);
         $actual = $stmt->fetch();
         if (!$actual) {
@@ -273,9 +283,10 @@ try {
 
             $pdo->beginTransaction();
             try {
+                $estadoInicial = strtotime($datos['fecha_inicio']) > time() ? 'pendiente' : 'disponible';
                 $ins = $pdo->prepare(
-                    'INSERT INTO promociones (nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, activo)
-                     VALUES (:nombre, :descripcion, :descripcion_larga, :precio, :fecha_inicio, :fecha_fin, TRUE)'
+                    'INSERT INTO promociones (nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, estado)
+                     VALUES (:nombre, :descripcion, :descripcion_larga, :precio, :fecha_inicio, :fecha_fin, :estado)'
                 );
                 $ins->execute([
                     'nombre' => $datos['nombre'],
@@ -284,6 +295,7 @@ try {
                     'precio' => $datos['precio'],
                     'fecha_inicio' => $datos['fecha_inicio'],
                     'fecha_fin' => $datos['fecha_fin'],
+                    'estado' => $estadoInicial,
                 ]);
                 $nuevoId = (int) $pdo->lastInsertId();
 
@@ -298,7 +310,7 @@ try {
                 throw $e;
             }
 
-            $stmt = $pdo->prepare('SELECT *, id_promocion AS id FROM promociones WHERE id_promocion = :id');
+            $stmt = $pdo->prepare('SELECT * FROM promociones WHERE id_promocion = :id');
             $stmt->execute(['id' => $nuevoId]);
             $creada = enriquecerPromociones($pdo, [$stmt->fetch()])[0];
             responder($creada, 201);
@@ -309,46 +321,97 @@ try {
                 responder(['error' => 'Falta el id de la promoción'], 400);
             }
 
-            $stmtActual = $pdo->prepare('SELECT *, id_promocion AS id FROM promociones WHERE id_promocion = :id AND activo = TRUE');
+            $stmtActual = $pdo->prepare('SELECT * FROM promociones WHERE id_promocion = :id');
             $stmtActual->execute(['id' => $id]);
             $actual = $stmtActual->fetch();
             if (!$actual) {
                 responder(['error' => 'Promoción no encontrada'], 404);
             }
-
-            $datos = validarPromocion($pdo, leerJson(), $actual['fecha_inicio']);
-
-            $pdo->beginTransaction();
-            try {
-                $upd = $pdo->prepare(
-                    'UPDATE promociones
-                     SET nombre = :nombre, descripcion = :descripcion, descripcion_larga = :descripcion_larga,
-                         precio = :precio, fecha_inicio = :fecha_inicio, fecha_fin = :fecha_fin
-                     WHERE id_promocion = :id'
-                );
-                $upd->execute([
-                    'nombre' => $datos['nombre'],
-                    'descripcion' => $datos['descripcion'],
-                    'descripcion_larga' => $datos['descripcion_larga'],
-                    'precio' => $datos['precio'],
-                    'fecha_inicio' => $datos['fecha_inicio'],
-                    'fecha_fin' => $datos['fecha_fin'],
-                    'id' => $id,
-                ]);
-
-                $pdo->prepare('DELETE FROM promocion_productos WHERE id_promocion = :id')->execute(['id' => $id]);
-                $insProd = $pdo->prepare('INSERT INTO promocion_productos (id_promocion, id_producto, cantidad) VALUES (:promo_id, :prod_id, :cantidad)');
-                foreach ($datos['productos'] as $pid => $cant) {
-                    $insProd->execute(['promo_id' => $id, 'prod_id' => $pid, 'cantidad' => $cant]);
-                }
-
-                $pdo->commit();
-            } catch (Throwable $e) {
-                $pdo->rollBack();
-                throw $e;
+            if (($actual['estado'] ?? '') === 'cancelada') {
+                responder(['error' => 'No se puede editar una promoción cancelada'], 422);
             }
 
-            $stmt = $pdo->prepare('SELECT *, id_promocion AS id FROM promociones WHERE id_promocion = :id');
+            $entrada = leerJson();
+            $nombre = trim($entrada['nombre'] ?? '');
+            $descripcion = trim($entrada['descripcion'] ?? '');
+            $descripcionLarga = trim($entrada['descripcion_larga'] ?? '');
+            $fechaInicioRaw = trim($entrada['fecha_inicio'] ?? '');
+            $fechaFinRaw = trim($entrada['fecha_fin'] ?? '');
+
+            if (mb_strlen($nombre, 'UTF-8') < 3 || mb_strlen($nombre, 'UTF-8') > 100) {
+                responder(['error' => 'El nombre de la promoción debe tener entre 3 y 100 caracteres'], 422);
+            }
+            if (mb_strlen($descripcion, 'UTF-8') < 3 || mb_strlen($descripcion, 'UTF-8') > 255) {
+                responder(['error' => 'La descripción corta debe tener entre 3 y 255 caracteres'], 422);
+            }
+            if (mb_strlen($descripcionLarga, 'UTF-8') < 5) {
+                responder(['error' => 'La descripción larga debe tener al menos 5 caracteres'], 422);
+            }
+
+            if (isset($entrada['precio']) && abs((float) $entrada['precio'] - (float) $actual['precio']) > 0.009) {
+                responder(['error' => 'No se puede modificar el precio de una promoción; cancélala y crea una nueva'], 422);
+            }
+
+            if (isset($entrada['productos']) && is_array($entrada['productos'])) {
+                $stmtProdsActual = $pdo->prepare('SELECT id_producto, cantidad FROM promocion_productos WHERE id_promocion = :id');
+                $stmtProdsActual->execute(['id' => $id]);
+                $actualesMap = [];
+                foreach ($stmtProdsActual->fetchAll() as $row) {
+                    $actualesMap[(int) $row['id_producto']] = (int) $row['cantidad'];
+                }
+                $entrantesMap = [];
+                foreach ($entrada['productos'] as $item) {
+                    $pid = (int) ($item['id'] ?? $item['producto_id'] ?? 0);
+                    $cant = (int) ($item['cantidad'] ?? 0);
+                    if ($pid > 0 && $cant > 0) {
+                        $entrantesMap[$pid] = ($entrantesMap[$pid] ?? 0) + $cant;
+                    }
+                }
+                ksort($actualesMap);
+                ksort($entrantesMap);
+                if ($actualesMap !== $entrantesMap) {
+                    responder(['error' => 'No se pueden modificar los productos ni sus cantidades; cancela la promoción y crea una nueva'], 422);
+                }
+            }
+
+            $tsInicio = normalizarFechaHora($fechaInicioRaw);
+            $tsFin = normalizarFechaHora($fechaFinRaw);
+            if ($tsInicio === null || $tsFin === null) {
+                responder(['error' => 'Ingresa fechas de inicio y fin válidas'], 422);
+            }
+            if (strtotime($actual['fecha_inicio']) !== $tsInicio && $tsInicio < (int) floor(time() / 60) * 60) {
+                responder(['error' => 'La fecha de inicio no puede ser anterior a la fecha y hora actual'], 422);
+            }
+            if ($tsFin <= $tsInicio) {
+                responder(['error' => 'La fecha final debe ser posterior a la fecha de inicio'], 422);
+            }
+
+            $ahoraTs = time();
+            if ($tsFin < $ahoraTs) {
+                $nuevoEstado = 'terminada';
+            } elseif ($tsInicio > $ahoraTs) {
+                $nuevoEstado = 'pendiente';
+            } else {
+                $nuevoEstado = 'disponible';
+            }
+
+            $upd = $pdo->prepare(
+                'UPDATE promociones
+                 SET nombre = :nombre, descripcion = :descripcion, descripcion_larga = :descripcion_larga,
+                     fecha_inicio = :fecha_inicio, fecha_fin = :fecha_fin, estado = :estado
+                 WHERE id_promocion = :id'
+            );
+            $upd->execute([
+                'nombre' => $nombre,
+                'descripcion' => $descripcion,
+                'descripcion_larga' => $descripcionLarga,
+                'fecha_inicio' => date('Y-m-d H:i:s', $tsInicio),
+                'fecha_fin' => date('Y-m-d H:i:s', $tsFin),
+                'estado' => $nuevoEstado,
+                'id' => $id,
+            ]);
+
+            $stmt = $pdo->prepare('SELECT * FROM promociones WHERE id_promocion = :id');
             $stmt->execute(['id' => $id]);
             $actualizada = enriquecerPromociones($pdo, [$stmt->fetch()])[0];
             responder($actualizada);
@@ -359,20 +422,18 @@ try {
                 responder(['error' => 'Falta el id de la promoción'], 400);
             }
 
-            $stmtImg = $pdo->prepare('SELECT imagen FROM promociones WHERE id_promocion = :id');
-            $stmtImg->execute(['id' => $id]);
-            $actual = $stmtImg->fetch();
+            $stmtActual = $pdo->prepare('SELECT id_promocion, estado FROM promociones WHERE id_promocion = :id');
+            $stmtActual->execute(['id' => $id]);
+            $actual = $stmtActual->fetch();
             if (!$actual) {
                 responder(['error' => 'Promoción no encontrada'], 404);
             }
 
-            $del = $pdo->prepare('DELETE FROM promociones WHERE id_promocion = :id');
-            $del->execute(['id' => $id]);
+            if ($actual['estado'] !== 'cancelada') {
+                $pdo->prepare("UPDATE promociones SET estado = 'cancelada' WHERE id_promocion = :id")->execute(['id' => $id]);
+            }
 
-            eliminarArchivoPromocionSiAplica($actual['imagen'] ?? '');
-
-            http_response_code(204);
-            exit;
+            responder(['id' => $id, 'estado' => 'cancelada']);
 
         default:
             responder(['error' => 'Método no permitido'], 405);

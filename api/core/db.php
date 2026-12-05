@@ -17,5 +17,9 @@ function conectar(string $rol = 'cliente'): PDO
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
 
+    $conexiones[$rol]->exec("SET SESSION block_encryption_mode = 'aes-256-ecb'");
+    $stmtClave = $conexiones[$rol]->prepare('SET @aes_key = :clave');
+    $stmtClave->execute(['clave' => (string) ($config['aes_key'] ?? '')]);
+
     return $conexiones[$rol];
 }

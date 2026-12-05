@@ -126,11 +126,15 @@ function urlImagenPromocion(?string $imagen): string
 
 function formatearProducto(array $p): array
 {
-    $p['id'] = (int) $p['id'];
+    $p['id'] = (int) ($p['id'] ?? $p['id_producto'] ?? 0);
+    unset($p['id_producto']);
+    if (array_key_exists('categoria', $p)) {
+        $p['categoria'] = $p['categoria'] ?? '';
+    }
     $p['precio'] = (float) $p['precio'];
     $p['disponibles'] = (int) $p['disponibles'];
     if (array_key_exists('imagen', $p)) {
-        $p['imagen'] = urlImagenProducto($p['imagen']);
+        $p['imagen'] = urlImagenProducto($p['imagen'] ?? '');
     }
     return $p;
 }

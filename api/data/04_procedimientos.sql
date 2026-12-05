@@ -4,11 +4,11 @@ USE cafeteria_40_20;
 DELIMITER $$
 CREATE PROCEDURE obtenerSeccionesActivas()
 BEGIN
-  SELECT c.id_categoria AS id, c.nombre, c.descripcion, c.icono
+  SELECT c.id_categoria, c.nombre, c.descripcion, c.icono
   FROM categorias c
   INNER JOIN producto_categoria pc ON pc.id_categoria = c.id_categoria
   INNER JOIN productos p ON p.id_producto = pc.id_producto
-  WHERE c.activo = TRUE AND p.activo = TRUE
+  WHERE c.activo = TRUE AND p.estado = 'activo'
   GROUP BY c.id_categoria, c.nombre, c.descripcion, c.icono
   ORDER BY c.id_categoria;
 END $$
@@ -39,17 +39,17 @@ CREATE PROCEDURE ver_usuarios_descifrados()
 BEGIN
   SET SESSION block_encryption_mode = 'aes-256-ecb';
   SELECT
-    id,
+    id_usuario,
     nombre,
     apellidos,
     email,
-    CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
+    CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
     estado,
     rol,
     acepta_terminos,
     acepta_notificaciones,
     activo,
-    fecha_creacion AS creado_en
+    fecha_creacion
   FROM usuarios;
 END $$
 DELIMITER ;
@@ -61,17 +61,17 @@ CREATE PROCEDURE ver_usuario_descifrado(
 BEGIN
   SET SESSION block_encryption_mode = 'aes-256-ecb';
   SELECT
-    id,
+    id_usuario,
     nombre,
     apellidos,
     email,
-    CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
+    CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
     estado,
     rol,
     acepta_terminos,
     acepta_notificaciones,
     activo,
-    fecha_creacion AS creado_en
+    fecha_creacion
   FROM usuarios
   WHERE email = email_dado;
 END $$
@@ -99,15 +99,15 @@ BEGIN
     SET SESSION block_encryption_mode = 'aes-256-ecb';
     SELECT
       'OK' AS resultado,
-      id_usuario AS id,
+      id_usuario,
       nombre,
       apellidos,
       email,
-      CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
+      CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
       estado,
       rol,
       acepta_notificaciones,
-      fecha_creacion AS creado_en
+      fecha_creacion
     FROM usuarios
     WHERE id_usuario = usuario_id;
   END IF;
@@ -136,9 +136,9 @@ BEGIN
       INNER JOIN pedidos ped ON ped.id_pedido = pi.id_pedido
       WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
       UNION ALL
-      SELECT ppi.id_producto AS producto_id, (pp.cantidad * ppi.cantidad_por_combo) AS cant
+      SELECT ppr.id_producto AS producto_id, (pp.cantidad * ppr.cantidad) AS cant
       FROM pedido_promociones pp
-      INNER JOIN pedido_promocion_items ppi ON ppi.id_pedido_promocion = pp.id_pedido_promocion
+      INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
       INNER JOIN pedidos ped ON ped.id_pedido = pp.id_pedido
       WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
     ) dev_union
@@ -160,10 +160,10 @@ DELIMITER ;
 -- Transacción para realizar un pedido (productos individuales y combos), descontar stock y registrar ítems
 DELIMITER $$
 CREATE PROCEDURE realizar_pedido(
+  IN cid int,
   IN uid int,
   IN nombre_pedido varchar(100),
-  IN notas_pedido text,
-  IN items_json json
+  IN notas_pedido text
 )
 BEGIN
   DECLARE nuevo_pedido_id int;
@@ -184,42 +184,31 @@ BEGIN
 
   START TRANSACTION;
 
-  SET items_solicitados = JSON_LENGTH(items_json);
-  IF items_solicitados IS NULL OR items_solicitados = 0 THEN
+  SET items_solicitados = (SELECT COUNT(*) FROM carrito_items WHERE id_carrito = cid)
+                        + (SELECT COUNT(*) FROM carrito_promociones WHERE id_carrito = cid);
+  IF items_solicitados = 0 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El carrito no puede estar vacío';
   END IF;
 
   SELECT COUNT(*) INTO prods_validos
-  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-    tipo varchar(20) PATH '$.tipo',
-    ref_id int PATH '$.id',
-    cantidad int PATH '$.cantidad'
-  )) jt
-  INNER JOIN productos p ON p.id_producto = jt.ref_id AND p.activo = TRUE
-  WHERE COALESCE(jt.tipo, 'producto') = 'producto' AND jt.cantidad > 0;
+  FROM carrito_items ci
+  INNER JOIN productos p ON p.id_producto = ci.id_producto AND p.estado = 'activo'
+  WHERE ci.id_carrito = cid AND ci.cantidad > 0;
 
   SELECT COUNT(*) INTO promos_validas
-  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-    tipo varchar(20) PATH '$.tipo',
-    ref_id int PATH '$.id',
-    cantidad int PATH '$.cantidad'
-  )) jt
-  INNER JOIN promociones pr ON pr.id_promocion = jt.ref_id
-    AND pr.activo = TRUE
+  FROM carrito_promociones cp
+  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
+    AND pr.estado IN ('pendiente', 'disponible')
     AND NOW() BETWEEN pr.fecha_inicio AND pr.fecha_fin
-  WHERE jt.tipo = 'promocion'
-    AND jt.cantidad > 0
+  WHERE cp.id_carrito = cid
+    AND cp.cantidad > 0
     AND EXISTS (SELECT 1 FROM promocion_productos pp WHERE pp.id_promocion = pr.id_promocion);
 
   IF (prods_validos + promos_validas) <> items_solicitados THEN
     SELECT COUNT(*) INTO promos_fuera_fecha
-    FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-      tipo varchar(20) PATH '$.tipo',
-      ref_id int PATH '$.id',
-      cantidad int PATH '$.cantidad'
-    )) jt
-    INNER JOIN promociones pr ON pr.id_promocion = jt.ref_id AND pr.activo = TRUE
-    WHERE jt.tipo = 'promocion' AND NOW() NOT BETWEEN pr.fecha_inicio AND pr.fecha_fin;
+    FROM carrito_promociones cp
+    INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion AND pr.estado <> 'cancelada'
+    WHERE cp.id_carrito = cid AND NOW() NOT BETWEEN pr.fecha_inicio AND pr.fecha_fin;
 
     IF promos_fuera_fecha > 0 THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Una o más promociones del carrito no están vigentes actualmente';
@@ -232,49 +221,33 @@ BEGIN
   FROM (
     SELECT producto_id, SUM(cant) AS total_pedida
     FROM (
-      SELECT jt.ref_id AS producto_id, jt.cantidad AS cant
-      FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-        tipo varchar(20) PATH '$.tipo',
-        ref_id int PATH '$.id',
-        cantidad int PATH '$.cantidad'
-      )) jt
-      WHERE COALESCE(jt.tipo, 'producto') = 'producto'
+      SELECT ci.id_producto AS producto_id, ci.cantidad AS cant
+      FROM carrito_items ci
+      WHERE ci.id_carrito = cid
       UNION ALL
-      SELECT pp.id_producto AS producto_id, (jt.cantidad * pp.cantidad) AS cant
-      FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-        tipo varchar(20) PATH '$.tipo',
-        ref_id int PATH '$.id',
-        cantidad int PATH '$.cantidad'
-      )) jt
-      INNER JOIN promocion_productos pp ON pp.id_promocion = jt.ref_id
-      WHERE jt.tipo = 'promocion'
+      SELECT pp.id_producto AS producto_id, (cp.cantidad * pp.cantidad) AS cant
+      FROM carrito_promociones cp
+      INNER JOIN promocion_productos pp ON pp.id_promocion = cp.id_promocion
+      WHERE cp.id_carrito = cid
     ) demanda
     GROUP BY producto_id
   ) req
   INNER JOIN productos p ON p.id_producto = req.producto_id
-  WHERE p.disponibles < req.total_pedida OR p.activo = FALSE;
+  WHERE p.disponibles < req.total_pedida OR p.estado <> 'activo';
 
   IF sin_stock > 0 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No hay suficientes existencias para cubrir los productos o combos del pedido';
   END IF;
 
-  SELECT COALESCE(SUM(p.precio * jt.cantidad), 0.00) INTO total_productos
-  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-    tipo varchar(20) PATH '$.tipo',
-    ref_id int PATH '$.id',
-    cantidad int PATH '$.cantidad'
-  )) jt
-  INNER JOIN productos p ON p.id_producto = jt.ref_id
-  WHERE COALESCE(jt.tipo, 'producto') = 'producto';
+  SELECT IFNULL(SUM(p.precio * ci.cantidad), 0.00) INTO total_productos
+  FROM carrito_items ci
+  INNER JOIN productos p ON p.id_producto = ci.id_producto
+  WHERE ci.id_carrito = cid;
 
-  SELECT COALESCE(SUM(pr.precio * jt.cantidad), 0.00) INTO total_promos
-  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-    tipo varchar(20) PATH '$.tipo',
-    ref_id int PATH '$.id',
-    cantidad int PATH '$.cantidad'
-  )) jt
-  INNER JOIN promociones pr ON pr.id_promocion = jt.ref_id
-  WHERE jt.tipo = 'promocion';
+  SELECT IFNULL(SUM(pr.precio * cp.cantidad), 0.00) INTO total_promos
+  FROM carrito_promociones cp
+  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
+  WHERE cp.id_carrito = cid;
 
   SET total_calculado = total_productos + total_promos;
 
@@ -283,66 +256,36 @@ BEGIN
   SET nuevo_pedido_id = LAST_INSERT_ID();
 
   INSERT INTO pedido_items (id_pedido, id_producto, cantidad, precio_unitario)
-  SELECT nuevo_pedido_id, p.id_producto, grp.total_cant, p.precio
-  FROM (
-    SELECT jt.ref_id AS producto_id, SUM(jt.cantidad) AS total_cant
-    FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-      tipo varchar(20) PATH '$.tipo',
-      ref_id int PATH '$.id',
-      cantidad int PATH '$.cantidad'
-    )) jt
-    WHERE COALESCE(jt.tipo, 'producto') = 'producto'
-    GROUP BY jt.ref_id
-  ) grp
-  INNER JOIN productos p ON p.id_producto = grp.producto_id;
+  SELECT nuevo_pedido_id, p.id_producto, ci.cantidad, p.precio
+  FROM carrito_items ci
+  INNER JOIN productos p ON p.id_producto = ci.id_producto
+  WHERE ci.id_carrito = cid;
 
-  INSERT INTO pedido_promociones (id_pedido, id_promocion, nombre_promocion, cantidad, precio_unitario)
-  SELECT nuevo_pedido_id, pr.id_promocion, pr.nombre, grp.total_combos, pr.precio
-  FROM (
-    SELECT jt.ref_id AS promocion_id, SUM(jt.cantidad) AS total_combos
-    FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-      tipo varchar(20) PATH '$.tipo',
-      ref_id int PATH '$.id',
-      cantidad int PATH '$.cantidad'
-    )) jt
-    WHERE jt.tipo = 'promocion'
-    GROUP BY jt.ref_id
-  ) grp
-  INNER JOIN promociones pr ON pr.id_promocion = grp.promocion_id;
-
-  INSERT INTO pedido_promocion_items (id_pedido_promocion, id_producto, cantidad_por_combo)
-  SELECT ped_pr.id_pedido_promocion, pp.id_producto, pp.cantidad
-  FROM pedido_promociones ped_pr
-  INNER JOIN promocion_productos pp ON pp.id_promocion = ped_pr.id_promocion
-  WHERE ped_pr.id_pedido = nuevo_pedido_id;
+  INSERT INTO pedido_promociones (id_pedido, id_promocion, cantidad)
+  SELECT nuevo_pedido_id, pr.id_promocion, cp.cantidad
+  FROM carrito_promociones cp
+  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
+  WHERE cp.id_carrito = cid;
 
   UPDATE productos p
   INNER JOIN (
     SELECT producto_id, SUM(cant) AS total_pedida
     FROM (
-      SELECT jt.ref_id AS producto_id, jt.cantidad AS cant
-      FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-        tipo varchar(20) PATH '$.tipo',
-        ref_id int PATH '$.id',
-        cantidad int PATH '$.cantidad'
-      )) jt
-      WHERE COALESCE(jt.tipo, 'producto') = 'producto'
+      SELECT ci.id_producto AS producto_id, ci.cantidad AS cant
+      FROM carrito_items ci
+      WHERE ci.id_carrito = cid
       UNION ALL
-      SELECT pp.id_producto AS producto_id, (jt.cantidad * pp.cantidad) AS cant
-      FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-        tipo varchar(20) PATH '$.tipo',
-        ref_id int PATH '$.id',
-        cantidad int PATH '$.cantidad'
-      )) jt
-      INNER JOIN promocion_productos pp ON pp.id_promocion = jt.ref_id
-      WHERE jt.tipo = 'promocion'
+      SELECT pp.id_producto AS producto_id, (cp.cantidad * pp.cantidad) AS cant
+      FROM carrito_promociones cp
+      INNER JOIN promocion_productos pp ON pp.id_promocion = cp.id_promocion
+      WHERE cp.id_carrito = cid
     ) demanda
     GROUP BY producto_id
   ) req ON req.producto_id = p.id_producto
   SET p.disponibles = p.disponibles - req.total_pedida;
 
   UPDATE promociones pr
-  SET pr.disponibles = COALESCE((
+  SET pr.disponibles = IFNULL((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
     INNER JOIN productos p ON p.id_producto = pp.id_producto
@@ -353,27 +296,27 @@ BEGIN
     FROM promocion_productos pp2
     WHERE pp2.id_producto IN (
       SELECT producto_id FROM (
-        SELECT jt.ref_id AS producto_id
-        FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-          tipo varchar(20) PATH '$.tipo',
-          ref_id int PATH '$.id'
-        )) jt
-        WHERE COALESCE(jt.tipo, 'producto') = 'producto'
+        SELECT ci.id_producto AS producto_id
+        FROM carrito_items ci
+        WHERE ci.id_carrito = cid
         UNION
         SELECT pp3.id_producto AS producto_id
-        FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-          tipo varchar(20) PATH '$.tipo',
-          ref_id int PATH '$.id'
-        )) jt
-        INNER JOIN promocion_productos pp3 ON pp3.id_promocion = jt.ref_id
-        WHERE jt.tipo = 'promocion'
+        FROM carrito_promociones cp
+        INNER JOIN promocion_productos pp3 ON pp3.id_promocion = cp.id_promocion
+        WHERE cp.id_carrito = cid
       ) prod_afectados
     )
   );
 
+  DELETE FROM carrito_items WHERE id_carrito = cid;
+  DELETE FROM carrito_promociones WHERE id_carrito = cid;
+  IF uid IS NULL THEN
+    DELETE FROM carritos WHERE id_carrito = cid;
+  END IF;
+
   COMMIT;
 
-  SELECT nuevo_pedido_id AS id, total_calculado AS total;
+  SELECT nuevo_pedido_id, total_calculado;
 END $$
 
 DROP PROCEDURE IF EXISTS cancelar_pedido $$
@@ -410,9 +353,9 @@ BEGIN
       FROM pedido_items pi
       WHERE pi.id_pedido = pid
       UNION ALL
-      SELECT ppi.id_producto AS producto_id, (pp.cantidad * ppi.cantidad_por_combo) AS cant
+      SELECT ppr.id_producto AS producto_id, (pp.cantidad * ppr.cantidad) AS cant
       FROM pedido_promociones pp
-      INNER JOIN pedido_promocion_items ppi ON ppi.id_pedido_promocion = pp.id_pedido_promocion
+      INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
       WHERE pp.id_pedido = pid
     ) dev_union
     GROUP BY producto_id
@@ -420,7 +363,7 @@ BEGIN
   SET p.disponibles = p.disponibles + dev.total_devolver;
 
   UPDATE promociones pr
-  SET pr.disponibles = COALESCE((
+  SET pr.disponibles = IFNULL((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
     INNER JOIN productos p ON p.id_producto = pp.id_producto

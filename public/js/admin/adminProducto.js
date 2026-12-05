@@ -195,7 +195,7 @@ function renderizarEditor() {
  ${esAdmin ? `
  <button type="button" id="btn-eliminar-producto"
  class="px-4 py-3 rounded-xl font-bold text-sm text-red-500 hover:opacity-75 transition cursor-pointer">
- Eliminar producto
+ Dar de baja producto
  </button>
  ` : ''}
  </div>
@@ -242,12 +242,12 @@ function renderizarEditor() {
  });
 
  document.querySelector('#btn-eliminar-producto')?.addEventListener('click', async () => {
- if (!confirm(`¿Seguro que deseas eliminar "${productoActual.nombre}"?`)) return;
+ if (!confirm(`¿Seguro que deseas dar de baja "${productoActual.nombre}"? Si pertenece a alguna promoción, dicha promoción se marcará como cancelada.`)) return;
  try {
  await eliminarProducto(productoActual.id);
  window.location.href = 'admin.html';
  } catch (error) {
- mostrarEstado(error.message || 'No se pudo eliminar el producto.', true);
+ mostrarEstado(error.message || 'No se pudo dar de baja el producto.', true);
  }
  });
 

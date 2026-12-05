@@ -13,9 +13,9 @@ if ($metodo === 'GET') {
 
         if ($email !== '') {
             $stmt = $pdo->prepare(
-                "SELECT id_usuario AS id, nombre, apellidos, email,
-                        CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
-                        estado, rol, activo, fecha_creacion AS creado_en
+                "SELECT id_usuario, nombre, apellidos, email,
+                        CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
+                        estado, rol, activo, fecha_creacion
                  FROM usuarios
                  WHERE LOWER(email) LIKE LOWER(:email)
                  ORDER BY id_usuario"
@@ -24,16 +24,19 @@ if ($metodo === 'GET') {
             $usuarios = $stmt->fetchAll();
         } else {
             $usuarios = $pdo->query(
-                "SELECT id_usuario AS id, nombre, apellidos, email,
-                        CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
-                        estado, rol, activo, fecha_creacion AS creado_en
+                "SELECT id_usuario, nombre, apellidos, email,
+                        CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
+                        estado, rol, activo, fecha_creacion
                  FROM usuarios
                  ORDER BY id_usuario"
             )->fetchAll();
         }
 
         foreach ($usuarios as &$u) {
-            $u['id'] = (int) $u['id'];
+            $u['id'] = (int) $u['id_usuario'];
+            unset($u['id_usuario']);
+            $u['creado_en'] = $u['fecha_creacion'];
+            unset($u['fecha_creacion']);
             $u['activo'] = (bool) $u['activo'];
         }
         unset($u);
@@ -62,7 +65,7 @@ if ($metodo === 'PUT') {
 
         try {
             $pdo = conectar('admin');
-            $stmt = $pdo->prepare('SELECT id_usuario AS id, rol FROM usuarios WHERE id_usuario = :id');
+            $stmt = $pdo->prepare('SELECT id_usuario, rol FROM usuarios WHERE id_usuario = :id');
             $stmt->execute(['id' => $id]);
             $actual = $stmt->fetch();
 
@@ -127,9 +130,9 @@ if ($metodo === 'PUT') {
         ]);
 
         $stmt = $pdo->prepare(
-            "SELECT id_usuario AS id, nombre, apellidos, email,
-                    CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
-                    estado, rol, acepta_notificaciones, fecha_creacion AS creado_en
+            "SELECT id_usuario, nombre, apellidos, email,
+                    CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
+                    estado, rol, acepta_notificaciones, fecha_creacion
              FROM usuarios
              WHERE id_usuario = :id"
         );
@@ -140,7 +143,10 @@ if ($metodo === 'PUT') {
             responder(['error' => 'Usuario no encontrado'], 404);
         }
 
-        $usuario['id'] = (int) $usuario['id'];
+        $usuario['id'] = (int) $usuario['id_usuario'];
+        unset($usuario['id_usuario']);
+        $usuario['creado_en'] = $usuario['fecha_creacion'];
+        unset($usuario['fecha_creacion']);
         $usuario['acepta_notificaciones'] = (bool) $usuario['acepta_notificaciones'];
 
         responder($usuario);

@@ -28,7 +28,7 @@
       <div>
         <h1 class="text-2xl sm:text-4xl font-extrabold">Gestión de Promociones y Combos</h1>
         <p class="text-sm sm:text-base opacity-75">
-          Crea, modifica o elimina combos especiales con productos del menú, vigencia programada y precio promocional.
+          Crea, modifica o cancela combos especiales con productos del menú, vigencia programada y precio promocional.
         </p>
       </div>
       <button type="button" id="btn-toggle-promocion"
@@ -45,6 +45,9 @@
       </div>
 
       <form id="form-promocion" class="flex flex-col gap-5" novalidate>
+        <p id="nota-edicion-promo" class="hidden text-xs font-semibold opacity-85 bg-black/15 rounded-xl px-3.5 py-2.5">
+          En modo edición no puedes modificar el precio ni los productos o cantidades del combo. Si necesitas cambiarlos, cancela esta promoción y crea una nueva.
+        </p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="md:col-span-2">
             <label for="promo-nombre" class="block text-xs font-bold uppercase tracking-wider mb-1 opacity-80">Nombre de la promoción</label>

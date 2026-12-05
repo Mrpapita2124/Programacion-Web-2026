@@ -38,8 +38,7 @@ CREATE TABLE productos (
   disponibles int NOT NULL DEFAULT 0,
   descripcion varchar(255) DEFAULT '',
   descripcion_larga text,
-  imagen varchar(150) DEFAULT NULL,
-  activo BOOLEAN DEFAULT TRUE,
+  estado enum('activo','baja') NOT NULL DEFAULT 'activo',
   fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -66,7 +65,7 @@ CREATE TABLE producto_imagenes (
 -- Estructura de tabla carritos
 CREATE TABLE carritos (
   id_carrito int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_usuario int NOT NULL UNIQUE,
+  id_usuario int DEFAULT NULL UNIQUE,
   fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   fecha_actualizacion timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE CASCADE
@@ -118,8 +117,20 @@ CREATE TABLE promociones (
   fecha_fin datetime NOT NULL,
   imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
   disponibles int NOT NULL DEFAULT 0,
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  estado enum('pendiente','disponible','terminada','cancelada') NOT NULL DEFAULT 'disponible',
   fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Estructura de tabla carrito_promociones
+CREATE TABLE carrito_promociones (
+  id_carrito_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_carrito int NOT NULL,
+  id_promocion int NOT NULL,
+  cantidad int NOT NULL DEFAULT 1,
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_carrito_promocion (id_carrito, id_promocion),
+  FOREIGN KEY (id_carrito) REFERENCES carritos (id_carrito) ON DELETE CASCADE,
+  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE CASCADE
 );
 
 -- Relación N:M entre promociones y productos (con cantidad por combo)
@@ -136,22 +147,10 @@ CREATE TABLE promocion_productos (
 CREATE TABLE pedido_promociones (
   id_pedido_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   id_pedido int NOT NULL,
-  id_promocion int DEFAULT NULL,
-  nombre_promocion varchar(100) NOT NULL,
+  id_promocion int NOT NULL,
   cantidad int NOT NULL DEFAULT 1,
-  precio_unitario decimal(10,2) NOT NULL,
   FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE SET NULL
-);
-
--- Desglose instantáneo de productos por cada promoción de un pedido
-CREATE TABLE pedido_promocion_items (
-  id_pedido_promocion_item int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_pedido_promocion int NOT NULL,
-  id_producto int DEFAULT NULL,
-  cantidad_por_combo int NOT NULL DEFAULT 1,
-  FOREIGN KEY (id_pedido_promocion) REFERENCES pedido_promociones (id_pedido_promocion) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE SET NULL
+  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion)
 );
 
 -- Estructura de tabla ubicaciones (sucursales del café)

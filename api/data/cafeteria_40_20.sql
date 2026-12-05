@@ -38,8 +38,7 @@ CREATE TABLE productos (
   disponibles int NOT NULL DEFAULT 0,
   descripcion varchar(255) DEFAULT '',
   descripcion_larga text,
-  imagen varchar(150) DEFAULT NULL,
-  activo BOOLEAN DEFAULT TRUE,
+  estado enum('activo','baja') NOT NULL DEFAULT 'activo',
   fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -66,7 +65,7 @@ CREATE TABLE producto_imagenes (
 -- Estructura de tabla carritos
 CREATE TABLE carritos (
   id_carrito int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_usuario int NOT NULL UNIQUE,
+  id_usuario int DEFAULT NULL UNIQUE,
   fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   fecha_actualizacion timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE CASCADE
@@ -118,8 +117,20 @@ CREATE TABLE promociones (
   fecha_fin datetime NOT NULL,
   imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
   disponibles int NOT NULL DEFAULT 0,
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  estado enum('pendiente','disponible','terminada','cancelada') NOT NULL DEFAULT 'disponible',
   fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Estructura de tabla carrito_promociones
+CREATE TABLE carrito_promociones (
+  id_carrito_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_carrito int NOT NULL,
+  id_promocion int NOT NULL,
+  cantidad int NOT NULL DEFAULT 1,
+  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_carrito_promocion (id_carrito, id_promocion),
+  FOREIGN KEY (id_carrito) REFERENCES carritos (id_carrito) ON DELETE CASCADE,
+  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE CASCADE
 );
 
 -- Relación N:M entre promociones y productos (con cantidad por combo)
@@ -136,22 +147,10 @@ CREATE TABLE promocion_productos (
 CREATE TABLE pedido_promociones (
   id_pedido_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   id_pedido int NOT NULL,
-  id_promocion int DEFAULT NULL,
-  nombre_promocion varchar(100) NOT NULL,
+  id_promocion int NOT NULL,
   cantidad int NOT NULL DEFAULT 1,
-  precio_unitario decimal(10,2) NOT NULL,
   FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE SET NULL
-);
-
--- Desglose instantáneo de productos por cada promoción de un pedido
-CREATE TABLE pedido_promocion_items (
-  id_pedido_promocion_item int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_pedido_promocion int NOT NULL,
-  id_producto int DEFAULT NULL,
-  cantidad_por_combo int NOT NULL DEFAULT 1,
-  FOREIGN KEY (id_pedido_promocion) REFERENCES pedido_promociones (id_pedido_promocion) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE SET NULL
+  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion)
 );
 
 -- Estructura de tabla ubicaciones (sucursales del café)
@@ -169,6 +168,7 @@ CREATE TABLE ubicaciones (
 
 
 -- Usuario administrador inicial (admin@cafeteria4020.com / Admin1234)
+SET @aes_key = 'cafeteria4020';
 INSERT INTO usuarios (nombre, apellidos, email, password, estado, telefono, rol, acepta_terminos, acepta_notificaciones) VALUES
   ('Admin', '40-20 Café', 'admin@cafeteria4020.com', 'Admin1234', 'Baja California Sur', '6120000000', 'admin', TRUE, FALSE);
 
@@ -181,39 +181,39 @@ INSERT INTO categorias (id_categoria, nombre, descripcion, icono, activo) VALUES
   (5, 'snacks', 'Opciones saladas para acompañar tu bebida', 'sandwich', TRUE);
 
 -- Datos iniciales de productos
-INSERT INTO productos (id_producto, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, imagen, activo) VALUES
-  (1, 'Coldbrew', 50.00, 'c/u', 18, 'concentrado fuerte de café en frio', 'Extracción lenta en frío durante más de 16 horas con granos seleccionados de tueste medio. Ofrece un perfil suave, baja acidez y notas intensas a cacao y caramelo, servido sobre hielo.', 'coldbrew.png', TRUE),
-  (2, 'Frapucchino', 80.00, 'c/u', 14, 'capucchino frio con mucho hielo', 'Bebida helada batida al momento con espresso recién extraído, leche cremosa y hielo triturado. Coronada con crema batida ligera y un toque de jarabe de chocolate.', 'frapucchino.png', TRUE),
-  (3, 'Limonada', 35.00, 'c/u', 25, 'puede ser mineral o natural', 'Refrescante combinación de jugo de limón recién exprimido con el equilibrio justo de dulzor. Disponible con agua natural purificada o agua mineral burbujeante sobre abundante hielo.', 'limonada.png', TRUE),
-  (4, 'Horchata', 45.00, 'c/u', 20, 'lecha entera o leche deslactosada', 'Tradicional agua fresca de arroz preparada artesanalmente con un toque de canela y vainilla. Puedes pedirla con leche entera o leche deslactosada para una textura aún más cremosa.', 'horchata.png', TRUE),
-  (5, 'Matcha', 45.00, 'c/u', 0, 'puede ser en frio o en caliente', 'Té verde matcha ceremonial batido cuidadosamente para conservar su sabor herbal y antioxidantes naturales. Disfrútalo bien frío con hielo o en su versión caliente.', 'matcha.png', TRUE),
-  (6, 'Capucchino', 70.00, 'c/u', 22, 'café con leche y mucha espuma', 'Clásico italiano preparado con un shot de espresso intenso, leche vaporizada y una generosa capa de microespuma aterciopelada, espolvoreado con cacao o canela.', 'capucchino.png', TRUE),
-  (7, 'Latte', 45.00, 'c/u', 30, 'café con leche texturizada', 'Balance perfecto entre la intensidad de nuestro espresso de la casa y leche suavemente texturizada al vapor, ideal para disfrutar una taza cálida, cremosa y reconfortante.', 'latte.png', TRUE),
-  (8, 'Matcha Latte', 60.00, 'c/u', 15, 'matcha con leche texturizada', 'Matcha japonés de alta calidad integrado con leche vaporizada y una ligera espuma en la superficie. Suave, aromático y con un dulzor equilibrado.', 'matcha_latte.png', TRUE),
-  (9, 'Matcha Natural', 70.00, 'c/u', 12, 'matcha al natural', 'Infusión pura de té verde matcha en agua caliente a la temperatura exacta para resaltar sus notas herbales, umami natural y energía limpia sin aditivos.', 'matcha_natural.png', TRUE),
-  (10, 'Chai', 45.00, 'c/u', 19, 'puede ser en frio o caliente', 'Mezcla aromática de té negro con especias tradicionales como canela, cardamomo, jengibre y clavo, combinada con leche cremosa. Disponible caliente o en las rocas.', 'chai.png', TRUE),
-  (11, 'Dirty Chai', 65.00, 'c/u', 14, 'chai con espresso, puede ser en caliente o frio', 'La fusión ideal para amantes del sabor intenso: nuestro chai especiado combinado con un shot doble de espresso recién molido y leche vaporizada o fría con hielo.', 'dirty_chai.png', TRUE),
-  (12, 'Americano', 35.00, 'c/u', 35, 'café rebajado con agua', 'Doble carga de espresso suavizada con agua caliente purificada, manteniendo el aroma profundo y la crema característica del grano recién molido.', 'americano.png', TRUE),
-  (13, 'Flat White', 60.00, 'c/u', 0, 'café con leche sin espumar', 'Bebida de sabor concentrado elaborada con ristretto doble y una fina capa de leche sedosa sin exceso de espuma, resaltando el carácter del café.', 'flat_white.png', TRUE),
-  (14, 'Espresso', 35.00, 'c/u', 40, 'extracto puro de café', 'Extracción concentrada a alta presión con cuerpo denso, crema dorada y notas tostadas persistentes. La esencia pura de nuestro café de especialidad.', 'espresso.png', TRUE),
-  (15, 'Espresso Martini', 70.00, 'c/u', 0, 'espresso con vodka', 'Coctel clásico de la casa agitado con espresso recién hecho, vodka premium y licor de café, servido con una espuma suave y granos tostados decorativos.', 'espresso_martini.png', TRUE),
-  (16, 'Espresso Doble', 55.00, 'c/u', 28, 'extracto puro de café', 'Doble dosis de extracción pura de café de especialidad, pensada para quienes buscan máxima intensidad, aroma envolvente y energía duradera.', 'espresso_doble.png', TRUE),
-  (17, 'Espresso Maquiato', 40.00, 'c/u', 21, 'extracto de café con espuma de leche', 'Shot de espresso intenso manchado delicadamente con una cucharada de espuma de leche vaporizada para suavizar ligeramente su acidez sin perder fuerza.', 'espresso_maquiato.png', TRUE),
-  (18, 'Cupcakes', 35.00, 'c/u', 12, 'deliciosos pastelillos horneados', 'Esponjosos pastelillos horneados diariamente con mantequilla natural y vainilla, decorados con betún artesanal suave. El acompañamiento dulce ideal para tu café.', 'cupcakes.png', TRUE),
-  (19, 'Pastel Frio', 40.00, 'pz', 0, 'rebanada de pastel húmedo y frío', 'Generosa rebanada de bizcocho suave humedecido y refrigerado con relleno cremoso de fruta y cobertura ligera, servida bien fría.', 'pastel_frio.png', TRUE),
-  (20, 'Pay de Queso', 40.00, 'pz', 9, 'cremoso pay con base de galleta', 'Rebanada de cheesecake horneado de textura cremosa sobre una base crujiente de galleta dorada, terminado con un toque fresco de frutos rojos.', 'pay_de_queso.png', TRUE),
-  (21, 'Pan Dulce', 25.00, 'pz', 16, 'pan dulce tradicional recién horneado', 'Selección de panadería tradicional recién salida del horno con corteza dorada y miga suave, perfecto para disfrutar con un americano o latte caliente.', 'pan_dulce.png', TRUE),
-  (22, 'Conchas', 25.00, 'pz', 18, 'concha tradicional de vainilla o chocolate', 'Clásico pan dulce mexicano suave y esponjoso cubierto con costra crujiente de azúcar sabor vainilla o chocolate, horneado cada mañana.', 'conchas.png', TRUE),
-  (23, 'Flan', 20.00, 'pz', 11, 'flan casero tradicional con caramelo', 'Postre casero de textura suave y cremosa elaborado con leche, huevo y vainilla natural, bañado en caramelo líquido dorado.', 'flan.png', TRUE),
-  (24, 'Jarabes', 15.00, 'oz', 50, 'variedad de sabores para endulzar', 'Porción de 1 oz de jarabe saborizado para personalizar tu bebida fría o caliente. Disponible en vainilla, caramelo, avellana y crema irlandesa.', 'jarabes.png', TRUE),
-  (25, 'Agua 600ml', 20.00, '600ml', 24, 'agua mineral o natural embotellada', 'Botella individual de 600 ml bien fría, ideal para hidratarte o acompañar tu espresso. Puedes elegir entre agua natural purificada o mineral.', 'agua_600ml.png', TRUE),
-  (26, 'Agua 1L', 35.00, '1L', 16, 'agua mineral o natural embotellada', 'Presentación familiar o para compartir de 1 litro bien fría, disponible en versión natural purificada o mineral con gas.', 'agua_1l.png', TRUE),
-  (27, 'Refresco', 30.00, '355ml', 22, 'refresco embotellado de sabor o cola', 'Lata de 355 ml servida bien fría para acompañar tus snacks o postres favoritos. Pregunta por los sabores disponibles en barra.', 'refresco.png', TRUE),
-  (28, 'Oz de Espresso', 25.00, 'oz', 45, 'shot adicional de café espresso', 'Carga extra de 1 oz de espresso recién extraído para intensificar el sabor y el nivel de cafeína de cualquier bebida de la carta.', 'oz_de_espresso.png', TRUE),
-  (29, 'Oz de Leche', 15.00, 'oz', 40, 'porción extra de leche a elección', 'Porción adicional de 1 oz de leche fría o vaporizada para ajustar la cremosidad de tu café. Disponible entera, deslactosada o vegetal.', 'oz_de_leche.png', TRUE),
-  (30, 'Oz de Alcohol', 55.00, 'oz', 20, 'porción extra de licor a elección', 'Onza adicional de destilado o licor para darle un toque especial y cálido a tu café o bebida fría preparada en barra.', 'oz_de_alcohol.png', TRUE),
-  (31, 'Cerveza', 45.00, '355ml', 0, 'Tecate, Indio o Modelo bien fría', 'Cerveza nacional en presentación de 355 ml servida bien fría directamente de cava. Elige entre Tecate, Indio o Modelo.', 'cerveza.png', TRUE),
-  (32, 'Bagel', 65.00, 'c/u', 12, 'Pan bagel tostado con queso crema', 'Bagel artesanal recién horneado, ligeramente tostado y servido con queso crema suave.', 'bagel.png', TRUE);
+INSERT INTO productos (id_producto, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, estado) VALUES
+  (1, 'Coldbrew', 50.00, 'c/u', 18, 'concentrado fuerte de café en frio', 'Extracción lenta en frío durante más de 16 horas con granos seleccionados de tueste medio. Ofrece un perfil suave, baja acidez y notas intensas a cacao y caramelo, servido sobre hielo.', 'activo'),
+  (2, 'Frapucchino', 80.00, 'c/u', 14, 'capucchino frio con mucho hielo', 'Bebida helada batida al momento con espresso recién extraído, leche cremosa y hielo triturado. Coronada con crema batida ligera y un toque de jarabe de chocolate.', 'activo'),
+  (3, 'Limonada', 35.00, 'c/u', 25, 'puede ser mineral o natural', 'Refrescante combinación de jugo de limón recién exprimido con el equilibrio justo de dulzor. Disponible con agua natural purificada o agua mineral burbujeante sobre abundante hielo.', 'activo'),
+  (4, 'Horchata', 45.00, 'c/u', 20, 'lecha entera o leche deslactosada', 'Tradicional agua fresca de arroz preparada artesanalmente con un toque de canela y vainilla. Puedes pedirla con leche entera o leche deslactosada para una textura aún más cremosa.', 'activo'),
+  (5, 'Matcha', 45.00, 'c/u', 0, 'puede ser en frio o en caliente', 'Té verde matcha ceremonial batido cuidadosamente para conservar su sabor herbal y antioxidantes naturales. Disfrútalo bien frío con hielo o en su versión caliente.', 'activo'),
+  (6, 'Capucchino', 70.00, 'c/u', 22, 'café con leche y mucha espuma', 'Clásico italiano preparado con un shot de espresso intenso, leche vaporizada y una generosa capa de microespuma aterciopelada, espolvoreado con cacao o canela.', 'activo'),
+  (7, 'Latte', 45.00, 'c/u', 30, 'café con leche texturizada', 'Balance perfecto entre la intensidad de nuestro espresso de la casa y leche suavemente texturizada al vapor, ideal para disfrutar una taza cálida, cremosa y reconfortante.', 'activo'),
+  (8, 'Matcha Latte', 60.00, 'c/u', 15, 'matcha con leche texturizada', 'Matcha japonés de alta calidad integrado con leche vaporizada y una ligera espuma en la superficie. Suave, aromático y con un dulzor equilibrado.', 'activo'),
+  (9, 'Matcha Natural', 70.00, 'c/u', 12, 'matcha al natural', 'Infusión pura de té verde matcha en agua caliente a la temperatura exacta para resaltar sus notas herbales, umami natural y energía limpia sin aditivos.', 'activo'),
+  (10, 'Chai', 45.00, 'c/u', 19, 'puede ser en frio o caliente', 'Mezcla aromática de té negro con especias tradicionales como canela, cardamomo, jengibre y clavo, combinada con leche cremosa. Disponible caliente o en las rocas.', 'activo'),
+  (11, 'Dirty Chai', 65.00, 'c/u', 14, 'chai con espresso, puede ser en caliente o frio', 'La fusión ideal para amantes del sabor intenso: nuestro chai especiado combinado con un shot doble de espresso recién molido y leche vaporizada o fría con hielo.', 'activo'),
+  (12, 'Americano', 35.00, 'c/u', 35, 'café rebajado con agua', 'Doble carga de espresso suavizada con agua caliente purificada, manteniendo el aroma profundo y la crema característica del grano recién molido.', 'activo'),
+  (13, 'Flat White', 60.00, 'c/u', 0, 'café con leche sin espumar', 'Bebida de sabor concentrado elaborada con ristretto doble y una fina capa de leche sedosa sin exceso de espuma, resaltando el carácter del café.', 'activo'),
+  (14, 'Espresso', 35.00, 'c/u', 40, 'extracto puro de café', 'Extracción concentrada a alta presión con cuerpo denso, crema dorada y notas tostadas persistentes. La esencia pura de nuestro café de especialidad.', 'activo'),
+  (15, 'Espresso Martini', 70.00, 'c/u', 0, 'espresso con vodka', 'Coctel clásico de la casa agitado con espresso recién hecho, vodka premium y licor de café, servido con una espuma suave y granos tostados decorativos.', 'activo'),
+  (16, 'Espresso Doble', 55.00, 'c/u', 28, 'extracto puro de café', 'Doble dosis de extracción pura de café de especialidad, pensada para quienes buscan máxima intensidad, aroma envolvente y energía duradera.', 'activo'),
+  (17, 'Espresso Maquiato', 40.00, 'c/u', 21, 'extracto de café con espuma de leche', 'Shot de espresso intenso manchado delicadamente con una cucharada de espuma de leche vaporizada para suavizar ligeramente su acidez sin perder fuerza.', 'activo'),
+  (18, 'Cupcakes', 35.00, 'c/u', 12, 'deliciosos pastelillos horneados', 'Esponjosos pastelillos horneados diariamente con mantequilla natural y vainilla, decorados con betún artesanal suave. El acompañamiento dulce ideal para tu café.', 'activo'),
+  (19, 'Pastel Frio', 40.00, 'pz', 0, 'rebanada de pastel húmedo y frío', 'Generosa rebanada de bizcocho suave humedecido y refrigerado con relleno cremoso de fruta y cobertura ligera, servida bien fría.', 'activo'),
+  (20, 'Pay de Queso', 40.00, 'pz', 9, 'cremoso pay con base de galleta', 'Rebanada de cheesecake horneado de textura cremosa sobre una base crujiente de galleta dorada, terminado con un toque fresco de frutos rojos.', 'activo'),
+  (21, 'Pan Dulce', 25.00, 'pz', 16, 'pan dulce tradicional recién horneado', 'Selección de panadería tradicional recién salida del horno con corteza dorada y miga suave, perfecto para disfrutar con un americano o latte caliente.', 'activo'),
+  (22, 'Conchas', 25.00, 'pz', 18, 'concha tradicional de vainilla o chocolate', 'Clásico pan dulce mexicano suave y esponjoso cubierto con costra crujiente de azúcar sabor vainilla o chocolate, horneado cada mañana.', 'activo'),
+  (23, 'Flan', 20.00, 'pz', 11, 'flan casero tradicional con caramelo', 'Postre casero de textura suave y cremosa elaborado con leche, huevo y vainilla natural, bañado en caramelo líquido dorado.', 'activo'),
+  (24, 'Jarabes', 15.00, 'oz', 50, 'variedad de sabores para endulzar', 'Porción de 1 oz de jarabe saborizado para personalizar tu bebida fría o caliente. Disponible en vainilla, caramelo, avellana y crema irlandesa.', 'activo'),
+  (25, 'Agua 600ml', 20.00, '600ml', 24, 'agua mineral o natural embotellada', 'Botella individual de 600 ml bien fría, ideal para hidratarte o acompañar tu espresso. Puedes elegir entre agua natural purificada o mineral.', 'activo'),
+  (26, 'Agua 1L', 35.00, '1L', 16, 'agua mineral o natural embotellada', 'Presentación familiar o para compartir de 1 litro bien fría, disponible en versión natural purificada o mineral con gas.', 'activo'),
+  (27, 'Refresco', 30.00, '355ml', 22, 'refresco embotellado de sabor o cola', 'Lata de 355 ml servida bien fría para acompañar tus snacks o postres favoritos. Pregunta por los sabores disponibles en barra.', 'activo'),
+  (28, 'Oz de Espresso', 25.00, 'oz', 45, 'shot adicional de café espresso', 'Carga extra de 1 oz de espresso recién extraído para intensificar el sabor y el nivel de cafeína de cualquier bebida de la carta.', 'activo'),
+  (29, 'Oz de Leche', 15.00, 'oz', 40, 'porción extra de leche a elección', 'Porción adicional de 1 oz de leche fría o vaporizada para ajustar la cremosidad de tu café. Disponible entera, deslactosada o vegetal.', 'activo'),
+  (30, 'Oz de Alcohol', 55.00, 'oz', 20, 'porción extra de licor a elección', 'Onza adicional de destilado o licor para darle un toque especial y cálido a tu café o bebida fría preparada en barra.', 'activo'),
+  (31, 'Cerveza', 45.00, '355ml', 0, 'Tecate, Indio o Modelo bien fría', 'Cerveza nacional en presentación de 355 ml servida bien fría directamente de cava. Elige entre Tecate, Indio o Modelo.', 'activo'),
+  (32, 'Bagel', 65.00, 'c/u', 12, 'Pan bagel tostado con queso crema', 'Bagel artesanal recién horneado, ligeramente tostado y servido con queso crema suave.', 'activo');
 
 -- Relación inicial producto_categoria
 INSERT INTO producto_categoria (id_producto, id_categoria) VALUES
@@ -446,10 +446,10 @@ INSERT INTO producto_imagenes (id_producto, url, orden) VALUES
   (32, 'placeholder.png', 6);
 
 -- Datos iniciales de promociones (combos estilo Cinépolis)
-INSERT INTO promociones (id_promocion, nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, activo) VALUES
-  (1, 'Combo Mañanero 40-20', '1 Latte + 1 Bagel recién tostado a precio especial', 'Arranca tu día con nuestro clásico Latte caliente de leche texturizada acompañado de un Bagel artesanal recién tostado con queso crema suave.', 95.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, TRUE),
-  (2, 'Combo Dúo Frío', '2 Frapucchinos + 2 Conchas tradicionales para compartir', 'Ideal para compartir una tarde fresca: incluye dos Frapucchinos batidos al momento con crema batida y dos Conchas recién horneadas de vainilla o chocolate.', 175.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, TRUE),
-  (3, 'Combo Tarde Dulce', '1 Coldbrew + 1 Pay de Queso + 1 Cupcake artesanal', 'La combinación perfecta entre notas intensas de nuestro Coldbrew extraído por 16 horas, una rebanada de Pay de Queso con frutos rojos y un Cupcake de vainilla.', 105.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, TRUE);
+INSERT INTO promociones (id_promocion, nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, estado) VALUES
+  (1, 'Combo Mañanero 40-20', '1 Latte + 1 Bagel recién tostado a precio especial', 'Arranca tu día con nuestro clásico Latte caliente de leche texturizada acompañado de un Bagel artesanal recién tostado con queso crema suave.', 95.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, 'disponible'),
+  (2, 'Combo Dúo Frío', '2 Frapucchinos + 2 Conchas tradicionales para compartir', 'Ideal para compartir una tarde fresca: incluye dos Frapucchinos batidos al momento con crema batida y dos Conchas recién horneadas de vainilla o chocolate.', 175.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, 'disponible'),
+  (3, 'Combo Tarde Dulce', '1 Coldbrew + 1 Pay de Queso + 1 Cupcake artesanal', 'La combinación perfecta entre notas intensas de nuestro Coldbrew extraído por 16 horas, una rebanada de Pay de Queso con frutos rojos y un Cupcake de vainilla.', 105.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, 'disponible');
 
 INSERT INTO promocion_productos (id_promocion, id_producto, cantidad) VALUES
   (1, 7, 1),
@@ -470,11 +470,11 @@ INSERT INTO ubicaciones (id_ubicacion, nombre, direccion, horario, telefono, map
 DELIMITER $$
 CREATE PROCEDURE obtenerSeccionesActivas()
 BEGIN
-  SELECT c.id_categoria AS id, c.nombre, c.descripcion, c.icono
+  SELECT c.id_categoria, c.nombre, c.descripcion, c.icono
   FROM categorias c
   INNER JOIN producto_categoria pc ON pc.id_categoria = c.id_categoria
   INNER JOIN productos p ON p.id_producto = pc.id_producto
-  WHERE c.activo = TRUE AND p.activo = TRUE
+  WHERE c.activo = TRUE AND p.estado = 'activo'
   GROUP BY c.id_categoria, c.nombre, c.descripcion, c.icono
   ORDER BY c.id_categoria;
 END $$
@@ -488,8 +488,11 @@ CREATE TRIGGER proteger_usuario_insert
 BEFORE INSERT ON usuarios
 FOR EACH ROW
 BEGIN
+  IF @aes_key IS NULL OR @aes_key = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Clave de cifrado @aes_key no configurada en la sesión';
+  END IF;
   SET NEW.password = SHA2(NEW.password, 256);
-  SET NEW.telefono = AES_ENCRYPT(NEW.telefono, 'cafeteria4020');
+  SET NEW.telefono = AES_ENCRYPT(NEW.telefono, @aes_key);
 END $$
 DELIMITER ;
 
@@ -502,7 +505,10 @@ BEGIN
     SET NEW.password = SHA2(NEW.password, 256);
   END IF;
   IF NEW.telefono <> OLD.telefono THEN
-    SET NEW.telefono = AES_ENCRYPT(NEW.telefono, 'cafeteria4020');
+    IF @aes_key IS NULL OR @aes_key = '' THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Clave de cifrado @aes_key no configurada en la sesión';
+    END IF;
+    SET NEW.telefono = AES_ENCRYPT(NEW.telefono, @aes_key);
   END IF;
 END $$
 DELIMITER ;
@@ -534,7 +540,7 @@ BEGIN
     nombre,
     apellidos,
     email,
-    CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
+    CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
     estado,
     rol,
     acepta_terminos,
@@ -556,7 +562,7 @@ BEGIN
     nombre,
     apellidos,
     email,
-    CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
+    CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
     estado,
     rol,
     acepta_terminos,
@@ -590,15 +596,15 @@ BEGIN
     SET SESSION block_encryption_mode = 'aes-256-ecb';
     SELECT
       'OK' AS resultado,
-      id_usuario AS id,
+      id_usuario,
       nombre,
       apellidos,
       email,
-      CAST(AES_DECRYPT(telefono, 'cafeteria4020') AS CHAR) AS telefono,
+      CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
       estado,
       rol,
       acepta_notificaciones,
-      fecha_creacion AS creado_en
+      fecha_creacion
     FROM usuarios
     WHERE id_usuario = usuario_id;
   END IF;
@@ -627,9 +633,9 @@ BEGIN
       INNER JOIN pedidos ped ON ped.id_pedido = pi.id_pedido
       WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
       UNION ALL
-      SELECT ppi.id_producto AS producto_id, (pp.cantidad * ppi.cantidad_por_combo) AS cant
+      SELECT ppr.id_producto AS producto_id, (pp.cantidad * ppr.cantidad) AS cant
       FROM pedido_promociones pp
-      INNER JOIN pedido_promocion_items ppi ON ppi.id_pedido_promocion = pp.id_pedido_promocion
+      INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
       INNER JOIN pedidos ped ON ped.id_pedido = pp.id_pedido
       WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
     ) dev_union
@@ -651,10 +657,10 @@ DELIMITER ;
 -- Transacción para realizar un pedido (productos individuales y combos), descontar stock y registrar ítems
 DELIMITER $$
 CREATE PROCEDURE realizar_pedido(
+  IN cid int,
   IN uid int,
   IN nombre_pedido varchar(100),
-  IN notas_pedido text,
-  IN items_json json
+  IN notas_pedido text
 )
 BEGIN
   DECLARE nuevo_pedido_id int;
@@ -675,42 +681,31 @@ BEGIN
 
   START TRANSACTION;
 
-  SET items_solicitados = JSON_LENGTH(items_json);
-  IF items_solicitados IS NULL OR items_solicitados = 0 THEN
+  SET items_solicitados = (SELECT COUNT(*) FROM carrito_items WHERE id_carrito = cid)
+                        + (SELECT COUNT(*) FROM carrito_promociones WHERE id_carrito = cid);
+  IF items_solicitados = 0 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El carrito no puede estar vacío';
   END IF;
 
   SELECT COUNT(*) INTO prods_validos
-  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-    tipo varchar(20) PATH '$.tipo',
-    ref_id int PATH '$.id',
-    cantidad int PATH '$.cantidad'
-  )) jt
-  INNER JOIN productos p ON p.id_producto = jt.ref_id AND p.activo = TRUE
-  WHERE COALESCE(jt.tipo, 'producto') = 'producto' AND jt.cantidad > 0;
+  FROM carrito_items ci
+  INNER JOIN productos p ON p.id_producto = ci.id_producto AND p.estado = 'activo'
+  WHERE ci.id_carrito = cid AND ci.cantidad > 0;
 
   SELECT COUNT(*) INTO promos_validas
-  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-    tipo varchar(20) PATH '$.tipo',
-    ref_id int PATH '$.id',
-    cantidad int PATH '$.cantidad'
-  )) jt
-  INNER JOIN promociones pr ON pr.id_promocion = jt.ref_id
-    AND pr.activo = TRUE
+  FROM carrito_promociones cp
+  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
+    AND pr.estado IN ('pendiente', 'disponible')
     AND NOW() BETWEEN pr.fecha_inicio AND pr.fecha_fin
-  WHERE jt.tipo = 'promocion'
-    AND jt.cantidad > 0
+  WHERE cp.id_carrito = cid
+    AND cp.cantidad > 0
     AND EXISTS (SELECT 1 FROM promocion_productos pp WHERE pp.id_promocion = pr.id_promocion);
 
   IF (prods_validos + promos_validas) <> items_solicitados THEN
     SELECT COUNT(*) INTO promos_fuera_fecha
-    FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-      tipo varchar(20) PATH '$.tipo',
-      ref_id int PATH '$.id',
-      cantidad int PATH '$.cantidad'
-    )) jt
-    INNER JOIN promociones pr ON pr.id_promocion = jt.ref_id AND pr.activo = TRUE
-    WHERE jt.tipo = 'promocion' AND NOW() NOT BETWEEN pr.fecha_inicio AND pr.fecha_fin;
+    FROM carrito_promociones cp
+    INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion AND pr.estado <> 'cancelada'
+    WHERE cp.id_carrito = cid AND NOW() NOT BETWEEN pr.fecha_inicio AND pr.fecha_fin;
 
     IF promos_fuera_fecha > 0 THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Una o más promociones del carrito no están vigentes actualmente';
@@ -723,49 +718,33 @@ BEGIN
   FROM (
     SELECT producto_id, SUM(cant) AS total_pedida
     FROM (
-      SELECT jt.ref_id AS producto_id, jt.cantidad AS cant
-      FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-        tipo varchar(20) PATH '$.tipo',
-        ref_id int PATH '$.id',
-        cantidad int PATH '$.cantidad'
-      )) jt
-      WHERE COALESCE(jt.tipo, 'producto') = 'producto'
+      SELECT ci.id_producto AS producto_id, ci.cantidad AS cant
+      FROM carrito_items ci
+      WHERE ci.id_carrito = cid
       UNION ALL
-      SELECT pp.id_producto AS producto_id, (jt.cantidad * pp.cantidad) AS cant
-      FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-        tipo varchar(20) PATH '$.tipo',
-        ref_id int PATH '$.id',
-        cantidad int PATH '$.cantidad'
-      )) jt
-      INNER JOIN promocion_productos pp ON pp.id_promocion = jt.ref_id
-      WHERE jt.tipo = 'promocion'
+      SELECT pp.id_producto AS producto_id, (cp.cantidad * pp.cantidad) AS cant
+      FROM carrito_promociones cp
+      INNER JOIN promocion_productos pp ON pp.id_promocion = cp.id_promocion
+      WHERE cp.id_carrito = cid
     ) demanda
     GROUP BY producto_id
   ) req
   INNER JOIN productos p ON p.id_producto = req.producto_id
-  WHERE p.disponibles < req.total_pedida OR p.activo = FALSE;
+  WHERE p.disponibles < req.total_pedida OR p.estado <> 'activo';
 
   IF sin_stock > 0 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No hay suficientes existencias para cubrir los productos o combos del pedido';
   END IF;
 
-  SELECT COALESCE(SUM(p.precio * jt.cantidad), 0.00) INTO total_productos
-  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-    tipo varchar(20) PATH '$.tipo',
-    ref_id int PATH '$.id',
-    cantidad int PATH '$.cantidad'
-  )) jt
-  INNER JOIN productos p ON p.id_producto = jt.ref_id
-  WHERE COALESCE(jt.tipo, 'producto') = 'producto';
+  SELECT IFNULL(SUM(p.precio * ci.cantidad), 0.00) INTO total_productos
+  FROM carrito_items ci
+  INNER JOIN productos p ON p.id_producto = ci.id_producto
+  WHERE ci.id_carrito = cid;
 
-  SELECT COALESCE(SUM(pr.precio * jt.cantidad), 0.00) INTO total_promos
-  FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-    tipo varchar(20) PATH '$.tipo',
-    ref_id int PATH '$.id',
-    cantidad int PATH '$.cantidad'
-  )) jt
-  INNER JOIN promociones pr ON pr.id_promocion = jt.ref_id
-  WHERE jt.tipo = 'promocion';
+  SELECT IFNULL(SUM(pr.precio * cp.cantidad), 0.00) INTO total_promos
+  FROM carrito_promociones cp
+  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
+  WHERE cp.id_carrito = cid;
 
   SET total_calculado = total_productos + total_promos;
 
@@ -774,66 +753,36 @@ BEGIN
   SET nuevo_pedido_id = LAST_INSERT_ID();
 
   INSERT INTO pedido_items (id_pedido, id_producto, cantidad, precio_unitario)
-  SELECT nuevo_pedido_id, p.id_producto, grp.total_cant, p.precio
-  FROM (
-    SELECT jt.ref_id AS producto_id, SUM(jt.cantidad) AS total_cant
-    FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-      tipo varchar(20) PATH '$.tipo',
-      ref_id int PATH '$.id',
-      cantidad int PATH '$.cantidad'
-    )) jt
-    WHERE COALESCE(jt.tipo, 'producto') = 'producto'
-    GROUP BY jt.ref_id
-  ) grp
-  INNER JOIN productos p ON p.id_producto = grp.producto_id;
+  SELECT nuevo_pedido_id, p.id_producto, ci.cantidad, p.precio
+  FROM carrito_items ci
+  INNER JOIN productos p ON p.id_producto = ci.id_producto
+  WHERE ci.id_carrito = cid;
 
-  INSERT INTO pedido_promociones (id_pedido, id_promocion, nombre_promocion, cantidad, precio_unitario)
-  SELECT nuevo_pedido_id, pr.id_promocion, pr.nombre, grp.total_combos, pr.precio
-  FROM (
-    SELECT jt.ref_id AS promocion_id, SUM(jt.cantidad) AS total_combos
-    FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-      tipo varchar(20) PATH '$.tipo',
-      ref_id int PATH '$.id',
-      cantidad int PATH '$.cantidad'
-    )) jt
-    WHERE jt.tipo = 'promocion'
-    GROUP BY jt.ref_id
-  ) grp
-  INNER JOIN promociones pr ON pr.id_promocion = grp.promocion_id;
-
-  INSERT INTO pedido_promocion_items (id_pedido_promocion, id_producto, cantidad_por_combo)
-  SELECT ped_pr.id_pedido_promocion, pp.id_producto, pp.cantidad
-  FROM pedido_promociones ped_pr
-  INNER JOIN promocion_productos pp ON pp.id_promocion = ped_pr.id_promocion
-  WHERE ped_pr.id_pedido = nuevo_pedido_id;
+  INSERT INTO pedido_promociones (id_pedido, id_promocion, cantidad)
+  SELECT nuevo_pedido_id, pr.id_promocion, cp.cantidad
+  FROM carrito_promociones cp
+  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
+  WHERE cp.id_carrito = cid;
 
   UPDATE productos p
   INNER JOIN (
     SELECT producto_id, SUM(cant) AS total_pedida
     FROM (
-      SELECT jt.ref_id AS producto_id, jt.cantidad AS cant
-      FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-        tipo varchar(20) PATH '$.tipo',
-        ref_id int PATH '$.id',
-        cantidad int PATH '$.cantidad'
-      )) jt
-      WHERE COALESCE(jt.tipo, 'producto') = 'producto'
+      SELECT ci.id_producto AS producto_id, ci.cantidad AS cant
+      FROM carrito_items ci
+      WHERE ci.id_carrito = cid
       UNION ALL
-      SELECT pp.id_producto AS producto_id, (jt.cantidad * pp.cantidad) AS cant
-      FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-        tipo varchar(20) PATH '$.tipo',
-        ref_id int PATH '$.id',
-        cantidad int PATH '$.cantidad'
-      )) jt
-      INNER JOIN promocion_productos pp ON pp.id_promocion = jt.ref_id
-      WHERE jt.tipo = 'promocion'
+      SELECT pp.id_producto AS producto_id, (cp.cantidad * pp.cantidad) AS cant
+      FROM carrito_promociones cp
+      INNER JOIN promocion_productos pp ON pp.id_promocion = cp.id_promocion
+      WHERE cp.id_carrito = cid
     ) demanda
     GROUP BY producto_id
   ) req ON req.producto_id = p.id_producto
   SET p.disponibles = p.disponibles - req.total_pedida;
 
   UPDATE promociones pr
-  SET pr.disponibles = COALESCE((
+  SET pr.disponibles = IFNULL((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
     INNER JOIN productos p ON p.id_producto = pp.id_producto
@@ -844,27 +793,27 @@ BEGIN
     FROM promocion_productos pp2
     WHERE pp2.id_producto IN (
       SELECT producto_id FROM (
-        SELECT jt.ref_id AS producto_id
-        FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-          tipo varchar(20) PATH '$.tipo',
-          ref_id int PATH '$.id'
-        )) jt
-        WHERE COALESCE(jt.tipo, 'producto') = 'producto'
+        SELECT ci.id_producto AS producto_id
+        FROM carrito_items ci
+        WHERE ci.id_carrito = cid
         UNION
         SELECT pp3.id_producto AS producto_id
-        FROM JSON_TABLE(items_json, '$[*]' COLUMNS (
-          tipo varchar(20) PATH '$.tipo',
-          ref_id int PATH '$.id'
-        )) jt
-        INNER JOIN promocion_productos pp3 ON pp3.id_promocion = jt.ref_id
-        WHERE jt.tipo = 'promocion'
+        FROM carrito_promociones cp
+        INNER JOIN promocion_productos pp3 ON pp3.id_promocion = cp.id_promocion
+        WHERE cp.id_carrito = cid
       ) prod_afectados
     )
   );
 
+  DELETE FROM carrito_items WHERE id_carrito = cid;
+  DELETE FROM carrito_promociones WHERE id_carrito = cid;
+  IF uid IS NULL THEN
+    DELETE FROM carritos WHERE id_carrito = cid;
+  END IF;
+
   COMMIT;
 
-  SELECT nuevo_pedido_id AS id, total_calculado AS total;
+  SELECT nuevo_pedido_id, total_calculado;
 END $$
 
 DROP PROCEDURE IF EXISTS cancelar_pedido $$
@@ -901,9 +850,9 @@ BEGIN
       FROM pedido_items pi
       WHERE pi.id_pedido = pid
       UNION ALL
-      SELECT ppi.id_producto AS producto_id, (pp.cantidad * ppi.cantidad_por_combo) AS cant
+      SELECT ppr.id_producto AS producto_id, (pp.cantidad * ppr.cantidad) AS cant
       FROM pedido_promociones pp
-      INNER JOIN pedido_promocion_items ppi ON ppi.id_pedido_promocion = pp.id_pedido_promocion
+      INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
       WHERE pp.id_pedido = pid
     ) dev_union
     GROUP BY producto_id
@@ -911,7 +860,7 @@ BEGIN
   SET p.disponibles = p.disponibles + dev.total_devolver;
 
   UPDATE promociones pr
-  SET pr.disponibles = COALESCE((
+  SET pr.disponibles = IFNULL((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
     INNER JOIN productos p ON p.id_producto = pp.id_producto
@@ -939,7 +888,7 @@ AFTER INSERT ON promocion_productos
 FOR EACH ROW
 BEGIN
   UPDATE promociones pr
-  SET pr.disponibles = COALESCE((
+  SET pr.disponibles = IFNULL((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
     INNER JOIN productos p ON p.id_producto = pp.id_producto
@@ -954,7 +903,7 @@ AFTER UPDATE ON promocion_productos
 FOR EACH ROW
 BEGIN
   UPDATE promociones pr
-  SET pr.disponibles = COALESCE((
+  SET pr.disponibles = IFNULL((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
     INNER JOIN productos p ON p.id_producto = pp.id_producto
@@ -969,7 +918,7 @@ AFTER DELETE ON promocion_productos
 FOR EACH ROW
 BEGIN
   UPDATE promociones pr
-  SET pr.disponibles = COALESCE((
+  SET pr.disponibles = IFNULL((
     SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
     FROM promocion_productos pp
     INNER JOIN productos p ON p.id_producto = pp.id_producto
@@ -985,7 +934,7 @@ FOR EACH ROW
 BEGIN
   IF NEW.disponibles <> OLD.disponibles THEN
     UPDATE promociones pr
-    SET pr.disponibles = COALESCE((
+    SET pr.disponibles = IFNULL((
       SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
       FROM promocion_productos pp
       INNER JOIN productos p ON p.id_producto = pp.id_producto
@@ -994,6 +943,29 @@ BEGIN
     WHERE pr.id_promocion IN (
       SELECT id_promocion FROM promocion_productos WHERE id_producto = NEW.id_producto
     );
+  END IF;
+
+  IF NEW.estado = 'baja' AND OLD.estado <> 'baja' THEN
+    DELETE FROM carrito_items
+    WHERE id_producto = NEW.id_producto;
+
+    UPDATE promociones
+    SET estado = 'cancelada'
+    WHERE estado <> 'cancelada'
+      AND id_promocion IN (
+        SELECT id_promocion FROM promocion_productos WHERE id_producto = NEW.id_producto
+      );
+  END IF;
+END $$
+
+DROP TRIGGER IF EXISTS trg_promociones_after_update_estado $$
+CREATE TRIGGER trg_promociones_after_update_estado
+AFTER UPDATE ON promociones
+FOR EACH ROW
+BEGIN
+  IF NEW.estado = 'cancelada' AND OLD.estado <> 'cancelada' THEN
+    DELETE FROM carrito_promociones
+    WHERE id_promocion = NEW.id_promocion;
   END IF;
 END $$
 
@@ -1005,14 +977,16 @@ BEGIN
   DELETE FROM carrito_items
   WHERE id_producto = OLD.id_producto;
 
-  DELETE FROM promociones
-  WHERE id_promocion IN (
-    SELECT id_promocion FROM (
-      SELECT id_promocion
-      FROM promocion_productos
-      WHERE id_producto = OLD.id_producto
-    ) tmp_promos
-  );
+  UPDATE promociones
+  SET estado = 'cancelada'
+  WHERE estado <> 'cancelada'
+    AND id_promocion IN (
+      SELECT id_promocion FROM (
+        SELECT id_promocion
+        FROM promocion_productos
+        WHERE id_producto = OLD.id_producto
+      ) tmp_promos
+    );
 END $$
 
 DROP TRIGGER IF EXISTS trg_categorias_before_delete $$
@@ -1020,8 +994,10 @@ CREATE TRIGGER trg_categorias_before_delete
 BEFORE DELETE ON categorias
 FOR EACH ROW
 BEGIN
-  DELETE FROM productos
-  WHERE id_producto IN (
+  UPDATE productos
+  SET estado = 'baja'
+  WHERE estado <> 'baja'
+    AND id_producto IN (
     SELECT id_producto FROM (
       SELECT id_producto
       FROM producto_categoria
@@ -1032,24 +1008,31 @@ END $$
 DELIMITER ;
 
 -- Vista de catálogo para el rol cliente
-CREATE OR REPLACE VIEW vista_catalogo_cliente AS
+CREATE OR REPLACE VIEW vista_catalogo_cliente (
+  id_producto,
+  nombre,
+  categoria,
+  precio,
+  unidad_medida,
+  disponibles,
+  descripcion,
+  descripcion_larga,
+  imagen
+) AS
 SELECT
-  p.id_producto AS id,
+  p.id_producto,
   p.nombre,
-  COALESCE(MIN(c.nombre), '') AS categoria,
+  MIN(c.nombre),
   p.precio,
   p.unidad_medida,
   p.disponibles,
   p.descripcion,
   p.descripcion_larga,
-  COALESCE(
-    (SELECT pi.url FROM producto_imagenes pi WHERE pi.id_producto = p.id_producto ORDER BY pi.orden ASC, pi.id_producto_imagen ASC LIMIT 1),
-    p.imagen
-  ) AS imagen
+  (SELECT pi.url FROM producto_imagenes pi WHERE pi.id_producto = p.id_producto ORDER BY pi.orden ASC, pi.id_producto_imagen ASC LIMIT 1)
 FROM productos p
 LEFT JOIN producto_categoria pc ON pc.id_producto = p.id_producto
 LEFT JOIN categorias c ON c.id_categoria = pc.id_categoria AND c.activo = TRUE
-WHERE p.activo = TRUE
+WHERE p.estado = 'activo'
 GROUP BY p.id_producto;
 
 -- Usuario de base de datos con permisos mínimos para clientes
@@ -1063,16 +1046,37 @@ GRANT SELECT, UPDATE (disponibles) ON cafeteria_40_20.productos TO 'cafeteria_cl
 GRANT SELECT, INSERT, UPDATE (nombre, apellidos, estado, telefono, acepta_notificaciones), DELETE ON cafeteria_40_20.usuarios TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carritos TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carrito_items TO 'cafeteria_cliente'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carrito_promociones TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, INSERT ON cafeteria_40_20.pedidos TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, INSERT ON cafeteria_40_20.pedido_items TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT ON cafeteria_40_20.promociones TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT ON cafeteria_40_20.promocion_productos TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT, INSERT ON cafeteria_40_20.pedido_promociones TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, INSERT ON cafeteria_40_20.pedido_promocion_items TO 'cafeteria_cliente'@'localhost';
 GRANT SELECT ON cafeteria_40_20.ubicaciones TO 'cafeteria_cliente'@'localhost';
 GRANT EXECUTE ON PROCEDURE cafeteria_40_20.obtenerSeccionesActivas TO 'cafeteria_cliente'@'localhost';
 GRANT EXECUTE ON PROCEDURE cafeteria_40_20.iniciar_sesion TO 'cafeteria_cliente'@'localhost';
 GRANT EXECUTE ON PROCEDURE cafeteria_40_20.eliminar_usuario TO 'cafeteria_cliente'@'localhost';
 GRANT EXECUTE ON PROCEDURE cafeteria_40_20.realizar_pedido TO 'cafeteria_cliente'@'localhost';
-GRANT EXECUTE ON PROCEDURE cafeteria_40_20.cancelar_pedido TO 'cafeteria_cliente'@'localhost';
+
+-- Usuario de base de datos para empleados (solo consulta de catálogo/pedidos, ajuste de stock y cambio de estado/cancelación de pedidos)
+DROP USER IF EXISTS 'cafeteria_empleado'@'localhost';
+CREATE USER 'cafeteria_empleado'@'localhost' IDENTIFIED BY 'empleado4020';
+GRANT SELECT ON cafeteria_40_20.vista_catalogo_cliente TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT ON cafeteria_40_20.categorias TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT ON cafeteria_40_20.producto_categoria TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT ON cafeteria_40_20.producto_imagenes TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT, UPDATE (disponibles) ON cafeteria_40_20.productos TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT ON cafeteria_40_20.promociones TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT ON cafeteria_40_20.promocion_productos TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT (id_usuario, email, nombre, apellidos) ON cafeteria_40_20.usuarios TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT, UPDATE (estado) ON cafeteria_40_20.pedidos TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT ON cafeteria_40_20.pedido_items TO 'cafeteria_empleado'@'localhost';
+GRANT SELECT ON cafeteria_40_20.pedido_promociones TO 'cafeteria_empleado'@'localhost';
+GRANT EXECUTE ON PROCEDURE cafeteria_40_20.cancelar_pedido TO 'cafeteria_empleado'@'localhost';
+
+-- Usuario de base de datos para panel administrativo (sin permisos DDL ni administrativos)
+DROP USER IF EXISTS 'cafeteria_staff'@'localhost';
+CREATE USER 'cafeteria_staff'@'localhost' IDENTIFIED BY 'staff4020';
+GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.* TO 'cafeteria_staff'@'localhost';
+GRANT EXECUTE ON cafeteria_40_20.* TO 'cafeteria_staff'@'localhost';
 FLUSH PRIVILEGES;

@@ -135,11 +135,28 @@ async function cargarProducto() {
     renderizarRecomendaciones(productoActual);
   } catch (error) {
     console.error(error);
-    contenedorProducto.innerHTML = `
-      <p class="text-center text-red-500 w-full py-12">
-        No se pudo cargar la información del producto. Intenta nuevamente.
-      </p>
-    `;
+    const noDisponible = (error?.message || '').toLowerCase().includes('no encontrado');
+    contenedorProducto.innerHTML = noDisponible
+      ? `
+        <div class="estanteria text-[var(--texto)] rounded-2xl p-8 text-center flex flex-col items-center gap-4 shadow-xl">
+          <h1 class="text-2xl sm:text-3xl font-extrabold">Producto no disponible</h1>
+          <p class="text-sm sm:text-base opacity-80">Este producto fue dado de baja o ya no está disponible en el menú.</p>
+          <a href="productos.html" class="btn-ver-mas px-5 py-2.5 rounded-xl font-bold text-sm">Explorar menú</a>
+        </div>
+      `
+      : `
+        <p class="text-center text-red-500 w-full py-12">
+          No se pudo cargar la información del producto. Intenta nuevamente.
+        </p>
+      `;
+
+    if (noDisponible && menuCafeteria.length > 0 && contenedorRecomendaciones) {
+      const subtitulo = document.querySelector('#subtitulo-recomendaciones');
+      if (subtitulo) {
+        subtitulo.textContent = 'Algunas opciones disponibles en el menú';
+      }
+      contenedorRecomendaciones.innerHTML = menuCafeteria.slice(0, 5).map(crearTarjetaHtml).join('');
+    }
   }
 }
 

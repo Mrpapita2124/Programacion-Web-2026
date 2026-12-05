@@ -17,10 +17,10 @@ $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
 try {
     if ($metodo === 'GET') {
         if (!empty($_GET['todas'])) {
-            requerirRol(['admin', 'empleado']);
-            $pdo = conectar('admin');
+            $sesion = requerirRol(['admin', 'empleado']);
+            $pdo = conectar($sesion['rol']);
             $secciones = $pdo->query(
-                'SELECT c.id_categoria AS id, c.nombre, c.descripcion, c.icono, COUNT(pc.id_producto) AS total_productos
+                'SELECT c.id_categoria, c.nombre, c.descripcion, c.icono, COUNT(pc.id_producto) AS total_productos
                  FROM categorias c
                  LEFT JOIN producto_categoria pc ON pc.id_categoria = c.id_categoria
                  WHERE c.activo = TRUE
@@ -29,7 +29,8 @@ try {
             )->fetchAll();
 
             foreach ($secciones as &$s) {
-                $s['id'] = (int) $s['id'];
+                $s['id'] = (int) $s['id_categoria'];
+                unset($s['id_categoria']);
                 $s['icono'] = normalizarIconoCategoria($s['icono'] ?? 'coffee');
                 $s['total_productos'] = (int) $s['total_productos'];
             }
@@ -43,7 +44,8 @@ try {
         $stmt->closeCursor();
 
         foreach ($secciones as &$s) {
-            $s['id'] = (int) $s['id'];
+            $s['id'] = (int) ($s['id_categoria'] ?? $s['id']);
+            unset($s['id_categoria']);
             $s['icono'] = normalizarIconoCategoria($s['icono'] ?? 'coffee');
         }
         unset($s);
