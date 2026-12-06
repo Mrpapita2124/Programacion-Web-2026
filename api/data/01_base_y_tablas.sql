@@ -1,9 +1,7 @@
--- Base de datos: cafeteria_40_20
 drop database if exists cafeteria_40_20;
 create database cafeteria_40_20;
 use cafeteria_40_20;
 
--- Estructura de tabla usuarios
 create table usuarios (
   id_usuario int not null auto_increment primary key,
   nombre varchar(100) not null,
@@ -11,7 +9,7 @@ create table usuarios (
   email varchar(150) not null unique,
   password char(64) not null,
   estado varchar(80) not null,
-  telefono varbinary(255) not null,
+  telefono varbinary(255) not null unique,
   rol enum('cliente','empleado','admin') not null default 'cliente',
   acepta_terminos boolean not null default true,
   acepta_notificaciones boolean not null default false,
@@ -19,7 +17,6 @@ create table usuarios (
   fecha_creacion timestamp null default current_timestamp
 );
 
--- Estructura de tabla categorias
 create table categorias (
   id_categoria int not null auto_increment primary key,
   nombre varchar(50) not null unique,
@@ -29,7 +26,6 @@ create table categorias (
   fecha_creacion timestamp null default current_timestamp
 );
 
--- Estructura de tabla productos
 create table productos (
   id_producto int not null auto_increment primary key,
   nombre varchar(100) not null,
@@ -42,7 +38,6 @@ create table productos (
   fecha_creacion timestamp null default current_timestamp
 );
 
--- Estructura de tabla producto_categoria (relación N:M entre productos y categorias)
 create table producto_categoria (
   id_producto int not null,
   id_categoria int not null,
@@ -51,8 +46,6 @@ create table producto_categoria (
   foreign key (id_categoria) references categorias (id_categoria) on delete cascade
 );
 
-
--- Estructura de tabla producto_imagenes
 create table producto_imagenes (
   id_producto_imagen int not null auto_increment primary key,
   id_producto int not null,
@@ -62,7 +55,6 @@ create table producto_imagenes (
   foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
--- Estructura de tabla carritos
 create table carritos (
   id_carrito int not null auto_increment primary key,
   id_usuario int default null unique,
@@ -71,7 +63,6 @@ create table carritos (
   foreign key (id_usuario) references usuarios (id_usuario) on delete cascade
 );
 
--- Estructura de tabla carrito_items
 create table carrito_items (
   id_carrito_item int not null auto_increment primary key,
   id_carrito int not null,
@@ -83,7 +74,6 @@ create table carrito_items (
   foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
--- Estructura de tabla pedidos
 create table pedidos (
   id_pedido int not null auto_increment primary key,
   id_usuario int default null,
@@ -95,7 +85,6 @@ create table pedidos (
   foreign key (id_usuario) references usuarios (id_usuario) on delete set null
 );
 
--- Estructura de tabla pedido_items
 create table pedido_items (
   id_pedido_item int not null auto_increment primary key,
   id_pedido int not null,
@@ -106,7 +95,6 @@ create table pedido_items (
   foreign key (id_producto) references productos (id_producto) on delete set null
 );
 
--- Estructura de tabla promociones (combos)
 create table promociones (
   id_promocion int not null auto_increment primary key,
   nombre varchar(100) not null,
@@ -121,7 +109,6 @@ create table promociones (
   fecha_creacion timestamp null default current_timestamp
 );
 
--- Estructura de tabla carrito_promociones
 create table carrito_promociones (
   id_carrito_promocion int not null auto_increment primary key,
   id_carrito int not null,
@@ -133,7 +120,6 @@ create table carrito_promociones (
   foreign key (id_promocion) references promociones (id_promocion) on delete cascade
 );
 
--- Relación N:M entre promociones y productos (con cantidad por combo)
 create table promocion_productos (
   id_promocion int not null,
   id_producto int not null,
@@ -143,7 +129,6 @@ create table promocion_productos (
   foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
--- Promociones incluidas dentro de un pedido
 create table pedido_promociones (
   id_pedido_promocion int not null auto_increment primary key,
   id_pedido int not null,
@@ -153,7 +138,6 @@ create table pedido_promociones (
   foreign key (id_promocion) references promociones (id_promocion) on delete set null
 );
 
--- Estructura de tabla ubicaciones (sucursales del café)
 create table ubicaciones (
   id_ubicacion int not null auto_increment primary key,
   nombre varchar(100) not null,
@@ -165,4 +149,3 @@ create table ubicaciones (
   activo boolean not null default true,
   fecha_creacion timestamp null default current_timestamp
 );
-

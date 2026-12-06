@@ -1,6 +1,5 @@
 use cafeteria_40_20;
 
--- Protocolo de seguridad: hash de contrase�a (SHA-256) y cifrado de tel�fono (AES-256)
 set session block_encryption_mode = 'aes-256-ecb';
 
 delimiter $$
@@ -33,18 +32,17 @@ begin
 end $$
 delimiter ;
 
--- Triggers para recalcular disponibilidad de promociones
 delimiter $$
-drop trigger if exists trg_promociones_before_insert $$
-create trigger trg_promociones_before_insert
+drop trigger if exists inicializar_stock_promocion $$
+create trigger inicializar_stock_promocion
 before insert on promociones
 for each row
 begin
   set new.disponibles = 0;
 end $$
 
-drop trigger if exists trg_promocion_productos_after_insert $$
-create trigger trg_promocion_productos_after_insert
+drop trigger if exists recalcular_combo_al_agregar_producto $$
+create trigger recalcular_combo_al_agregar_producto
 after insert on promocion_productos
 for each row
 begin
@@ -58,8 +56,8 @@ begin
   where pr.id_promocion = new.id_promocion;
 end $$
 
-drop trigger if exists trg_promocion_productos_after_update $$
-create trigger trg_promocion_productos_after_update
+drop trigger if exists recalcular_combo_al_editar_producto $$
+create trigger recalcular_combo_al_editar_producto
 after update on promocion_productos
 for each row
 begin
@@ -73,8 +71,8 @@ begin
   where pr.id_promocion = new.id_promocion;
 end $$
 
-drop trigger if exists trg_promocion_productos_after_delete $$
-create trigger trg_promocion_productos_after_delete
+drop trigger if exists recalcular_combo_al_quitar_producto $$
+create trigger recalcular_combo_al_quitar_producto
 after delete on promocion_productos
 for each row
 begin
@@ -88,8 +86,8 @@ begin
   where pr.id_promocion = old.id_promocion;
 end $$
 
-drop trigger if exists trg_productos_after_update_disponibles $$
-create trigger trg_productos_after_update_disponibles
+drop trigger if exists actualizar_estado_y_stock_al_editar_producto $$
+create trigger actualizar_estado_y_stock_al_editar_producto
 after update on productos
 for each row
 begin
@@ -119,8 +117,8 @@ begin
   end if;
 end $$
 
-drop trigger if exists trg_promociones_after_update_estado $$
-create trigger trg_promociones_after_update_estado
+drop trigger if exists limpiar_carrito_al_cancelar_promocion $$
+create trigger limpiar_carrito_al_cancelar_promocion
 after update on promociones
 for each row
 begin
@@ -130,8 +128,24 @@ begin
   end if;
 end $$
 
-drop trigger if exists trg_productos_before_delete $$
-create trigger trg_productos_before_delete
+drop trigger if exists validar_fechas_al_editar_promocion $$
+create trigger validar_fechas_al_editar_promocion
+before update on promociones
+for each row
+begin
+  if new.fecha_fin <= new.fecha_inicio then
+    signal sqlstate '45000' set message_text = 'La fecha final debe ser posterior a la fecha de inicio';
+  end if;
+
+  if old.estado <> 'disponible'
+    and new.fecha_inicio <> old.fecha_inicio
+    and new.fecha_inicio < date_format(now(), '%Y-%m-%d %H:%i:00') then
+    signal sqlstate '45000' set message_text = 'La fecha de inicio no puede ser anterior a la fecha y hora actual';
+  end if;
+end $$
+
+drop trigger if exists cancelar_dependencias_al_eliminar_producto $$
+create trigger cancelar_dependencias_al_eliminar_producto
 before delete on productos
 for each row
 begin
@@ -165,8 +179,8 @@ begin
     );
 end $$
 
-drop trigger if exists trg_promociones_before_delete $$
-create trigger trg_promociones_before_delete
+drop trigger if exists cancelar_dependencias_al_eliminar_promocion $$
+create trigger cancelar_dependencias_al_eliminar_promocion
 before delete on promociones
 for each row
 begin
@@ -181,8 +195,8 @@ begin
     );
 end $$
 
-drop trigger if exists trg_categorias_before_delete $$
-create trigger trg_categorias_before_delete
+drop trigger if exists dar_de_baja_productos_al_eliminar_categoria $$
+create trigger dar_de_baja_productos_al_eliminar_categoria
 before delete on categorias
 for each row
 begin

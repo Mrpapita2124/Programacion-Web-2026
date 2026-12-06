@@ -1,9 +1,7 @@
--- Base de datos: cafeteria_40_20
 drop database if exists cafeteria_40_20;
 create database cafeteria_40_20;
 use cafeteria_40_20;
 
--- Estructura de tabla usuarios
 create table usuarios (
   id_usuario int not null auto_increment primary key,
   nombre varchar(100) not null,
@@ -11,7 +9,7 @@ create table usuarios (
   email varchar(150) not null unique,
   password char(64) not null,
   estado varchar(80) not null,
-  telefono varbinary(255) not null,
+  telefono varbinary(255) not null unique,
   rol enum('cliente','empleado','admin') not null default 'cliente',
   acepta_terminos boolean not null default true,
   acepta_notificaciones boolean not null default false,
@@ -19,7 +17,6 @@ create table usuarios (
   fecha_creacion timestamp null default current_timestamp
 );
 
--- Estructura de tabla categorias
 create table categorias (
   id_categoria int not null auto_increment primary key,
   nombre varchar(50) not null unique,
@@ -29,7 +26,6 @@ create table categorias (
   fecha_creacion timestamp null default current_timestamp
 );
 
--- Estructura de tabla productos
 create table productos (
   id_producto int not null auto_increment primary key,
   nombre varchar(100) not null,
@@ -42,7 +38,6 @@ create table productos (
   fecha_creacion timestamp null default current_timestamp
 );
 
--- Estructura de tabla producto_categoria (relación N:M entre productos y categorias)
 create table producto_categoria (
   id_producto int not null,
   id_categoria int not null,
@@ -51,8 +46,6 @@ create table producto_categoria (
   foreign key (id_categoria) references categorias (id_categoria) on delete cascade
 );
 
-
--- Estructura de tabla producto_imagenes
 create table producto_imagenes (
   id_producto_imagen int not null auto_increment primary key,
   id_producto int not null,
@@ -62,7 +55,6 @@ create table producto_imagenes (
   foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
--- Estructura de tabla carritos
 create table carritos (
   id_carrito int not null auto_increment primary key,
   id_usuario int default null unique,
@@ -71,7 +63,6 @@ create table carritos (
   foreign key (id_usuario) references usuarios (id_usuario) on delete cascade
 );
 
--- Estructura de tabla carrito_items
 create table carrito_items (
   id_carrito_item int not null auto_increment primary key,
   id_carrito int not null,
@@ -83,7 +74,6 @@ create table carrito_items (
   foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
--- Estructura de tabla pedidos
 create table pedidos (
   id_pedido int not null auto_increment primary key,
   id_usuario int default null,
@@ -95,7 +85,6 @@ create table pedidos (
   foreign key (id_usuario) references usuarios (id_usuario) on delete set null
 );
 
--- Estructura de tabla pedido_items
 create table pedido_items (
   id_pedido_item int not null auto_increment primary key,
   id_pedido int not null,
@@ -106,7 +95,6 @@ create table pedido_items (
   foreign key (id_producto) references productos (id_producto) on delete set null
 );
 
--- Estructura de tabla promociones (combos)
 create table promociones (
   id_promocion int not null auto_increment primary key,
   nombre varchar(100) not null,
@@ -121,7 +109,6 @@ create table promociones (
   fecha_creacion timestamp null default current_timestamp
 );
 
--- Estructura de tabla carrito_promociones
 create table carrito_promociones (
   id_carrito_promocion int not null auto_increment primary key,
   id_carrito int not null,
@@ -133,7 +120,6 @@ create table carrito_promociones (
   foreign key (id_promocion) references promociones (id_promocion) on delete cascade
 );
 
--- Relación N:M entre promociones y productos (con cantidad por combo)
 create table promocion_productos (
   id_promocion int not null,
   id_producto int not null,
@@ -143,7 +129,6 @@ create table promocion_productos (
   foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
--- Promociones incluidas dentro de un pedido
 create table pedido_promociones (
   id_pedido_promocion int not null auto_increment primary key,
   id_pedido int not null,
@@ -153,7 +138,6 @@ create table pedido_promociones (
   foreign key (id_promocion) references promociones (id_promocion) on delete set null
 );
 
--- Estructura de tabla ubicaciones (sucursales del café)
 create table ubicaciones (
   id_ubicacion int not null auto_increment primary key,
   nombre varchar(100) not null,
@@ -166,13 +150,10 @@ create table ubicaciones (
   fecha_creacion timestamp null default current_timestamp
 );
 
-
--- Usuario administrador inicial (admin@cafeteria4020.com / Admin1234)
 set @aes_key = 'cafeteria4020';
 insert into usuarios (nombre, apellidos, email, password, estado, telefono, rol, acepta_terminos, acepta_notificaciones) values
   ('Admin', '40-20 Café', 'admin@cafeteria4020.com', 'Admin1234', 'Baja California Sur', '6120000000', 'admin', true, false);
 
--- Datos iniciales de categorias
 insert into categorias (id_categoria, nombre, descripcion, icono, activo) values
   (1, 'bebidas frías', 'Opciones refrescantes y frappés', 'snowflake', true),
   (2, 'calientes', 'Café recién hecho para cada momento', 'coffee', true),
@@ -180,7 +161,6 @@ insert into categorias (id_categoria, nombre, descripcion, icono, activo) values
   (4, 'extras', 'Personaliza tu pedido a tu gusto', 'cup-soda', true),
   (5, 'snacks', 'Opciones saladas para acompañar tu bebida', 'sandwich', true);
 
--- Datos iniciales de productos
 insert into productos (id_producto, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, estado) values
   (1, 'Coldbrew', 50.00, 'c/u', 18, 'concentrado fuerte de café en frio', 'Extracción lenta en frío durante más de 16 horas con granos seleccionados de tueste medio. Ofrece un perfil suave, baja acidez y notas intensas a cacao y caramelo, servido sobre hielo.', 'activo'),
   (2, 'Frapucchino', 80.00, 'c/u', 14, 'capucchino frio con mucho hielo', 'Bebida helada batida al momento con espresso recién extraído, leche cremosa y hielo triturado. Coronada con crema batida ligera y un toque de jarabe de chocolate.', 'activo'),
@@ -215,7 +195,6 @@ insert into productos (id_producto, nombre, precio, unidad_medida, disponibles, 
   (31, 'Cerveza', 45.00, '355ml', 0, 'Tecate, Indio o Modelo bien fría', 'Cerveza nacional en presentación de 355 ml servida bien fría directamente de cava. Elige entre Tecate, Indio o Modelo.', 'activo'),
   (32, 'Bagel', 65.00, 'c/u', 12, 'Pan bagel tostado con queso crema', 'Bagel artesanal recién horneado, ligeramente tostado y servido con queso crema suave.', 'activo');
 
--- Relación inicial producto_categoria
 insert into producto_categoria (id_producto, id_categoria) values
   (1, 1),
   (2, 1),
@@ -250,7 +229,6 @@ insert into producto_categoria (id_producto, id_categoria) values
   (31, 4),
   (32, 5);
 
--- Imágenes iniciales de producto_imagenes
 insert into producto_imagenes (id_producto, url, orden) values
   (1, 'coldbrew.png', 1),
   (1, 'coldbrew_2.png', 2),
@@ -445,7 +423,6 @@ insert into producto_imagenes (id_producto, url, orden) values
   (32, 'placeholder.png', 5),
   (32, 'placeholder.png', 6);
 
--- Datos iniciales de promociones (combos estilo Cinépolis)
 insert into promociones (id_promocion, nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, estado) values
   (1, 'Combo Mañanero 40-20', '1 Latte + 1 Bagel recién tostado a precio especial', 'Arranca tu día con nuestro clásico Latte caliente de leche texturizada acompañado de un Bagel artesanal recién tostado con queso crema suave.', 95.00, now() - interval 1 day, now() + interval 90 day, 'disponible'),
   (2, 'Combo Dúo Frío', '2 Frapucchinos + 2 Conchas tradicionales para compartir', 'Ideal para compartir una tarde fresca: incluye dos Frapucchinos batidos al momento con crema batida y dos Conchas recién horneadas de vainilla o chocolate.', 175.00, now() - interval 1 day, now() + interval 90 day, 'disponible'),
@@ -460,16 +437,16 @@ insert into promocion_productos (id_promocion, id_producto, cantidad) values
   (3, 20, 1),
   (3, 18, 1);
 
--- Datos iniciales de ubicaciones
 insert into ubicaciones (id_ubicacion, nombre, direccion, horario, telefono, mapa_url, imagen, activo) values
   (1, 'Sucursal Malecón', 'Paseo Álvaro Obregón #420, Zona Centro, La Paz, B.C.S.', 'Lunes a Domingo: 7:00 AM - 10:00 PM', '6121310955', 'https://www.google.com/maps/search/?api=1&query=Malecon+La+Paz+Baja+California+Sur', 'placeholder.png', true),
   (2, 'Sucursal Centro Histórico', 'Calle Francisco I. Madero #115, Centro, La Paz, B.C.S.', 'Lunes a Sábado: 7:30 AM - 9:30 PM', '6121204020', 'https://www.google.com/maps/search/?api=1&query=Centro+Historico+La+Paz+Baja+California+Sur', 'placeholder.png', true),
   (3, 'Sucursal Universidad', 'Blvd. Forjadores de Sudcalifornia #3010, Mezquitito, La Paz, B.C.S.', 'Lunes a Viernes: 6:30 AM - 9:00 PM · Sáb: 8:00 AM - 4:00 PM', '6121454020', 'https://www.google.com/maps/search/?api=1&query=UABCS+La+Paz+Baja+California+Sur', 'placeholder.png', true);
 
--- Procedimiento para obtener solo secciones activas que tienen productos asociados
+-- Devuelve las categorías activas que tienen al menos un producto activo
 delimiter $$
 create procedure obtenerSeccionesActivas()
 begin
+  -- Agrupa por categoría para evitar duplicados si tiene varios productos
   select c.id_categoria, c.nombre, c.descripcion, c.icono
   from categorias c
   inner join producto_categoria pc on pc.id_categoria = c.id_categoria
@@ -480,7 +457,6 @@ begin
 end $$
 delimiter ;
 
--- Protocolo de seguridad: hash de contrase�a (SHA-256) y cifrado de tel�fono (AES-256)
 set session block_encryption_mode = 'aes-256-ecb';
 
 delimiter $$
@@ -513,6 +489,7 @@ begin
 end $$
 delimiter ;
 
+-- Verifica si una contraseña coincide con el hash SHA-256 guardado
 delimiter $$
 create procedure verificar_contrasena(
   in email_dado varchar(150),
@@ -520,7 +497,9 @@ create procedure verificar_contrasena(
 )
 begin
   declare contrasena_usuario char(64);
+  -- Obtiene el hash de la contraseña registrada para ese correo
   set contrasena_usuario = (select password from usuarios where email = email_dado);
+  -- Compara existencia del usuario y coincidencia del hash SHA-256
   if contrasena_usuario is null then
     select 'El usuario no existe' as resultado;
   elseif contrasena_usuario = sha2(contrasena_verificar, 256) then
@@ -531,10 +510,12 @@ begin
 end $$
 delimiter ;
 
+-- Lista todos los usuarios con el campo teléfono descifrado mediante @aes_key
 delimiter $$
 create procedure ver_usuarios_descifrados()
 begin
   set session block_encryption_mode = 'aes-256-ecb';
+  -- Consulta los usuarios descifrando el teléfono almacenado con AES
   select
     id,
     nombre,
@@ -551,12 +532,14 @@ begin
 end $$
 delimiter ;
 
+-- Consulta un usuario específico por correo con su teléfono descifrado
 delimiter $$
 create procedure ver_usuario_descifrado(
   in email_dado varchar(150)
 )
 begin
   set session block_encryption_mode = 'aes-256-ecb';
+  -- Filtra por correo y descifra el teléfono
   select
     id,
     nombre,
@@ -573,6 +556,7 @@ begin
   where email = email_dado;
 end $$
 delimiter ;
+-- Valida credenciales de inicio de sesión y devuelve los datos del usuario descifrados
 delimiter $$
 create procedure iniciar_sesion(
   in email_dado varchar(150),
@@ -582,12 +566,14 @@ begin
   declare usuario_id int default null;
   declare contrasena_guardada char(64) default null;
 
+  -- Busca el usuario activo por correo y guarda su hash
   select id_usuario, password
   into usuario_id, contrasena_guardada
   from usuarios
   where email = email_dado and activo = true
   limit 1;
 
+  -- Verifica existencia, contraseña y retorna los datos si es válida
   if usuario_id is null then
     select 'El usuario no existe' as resultado;
   elseif contrasena_guardada <> sha2(contrasena_verificar, 256) then
@@ -611,11 +597,11 @@ begin
 end $$
 delimiter ;
 
-
--- Transacción para eliminar usuario, devolver stock de pedidos pendientes y cancelarlos
+-- Elimina un usuario devolviendo primero el stock de sus pedidos pendientes
 delimiter $$
 create procedure eliminar_usuario(in uid int)
 begin
+  -- Revierte toda la operación si ocurre cualquier error SQL
   declare exit handler for sqlexception
   begin
     rollback;
@@ -624,6 +610,7 @@ begin
 
   start transaction;
 
+  -- Regresa a productos.disponibles las unidades de pedidos pendientes (productos sueltos + combos)
   update productos p
   inner join (
     select producto_id, sum(cant) as total_devolver
@@ -643,18 +630,19 @@ begin
   ) dev on dev.producto_id = p.id_producto
   set p.disponibles = p.disponibles + dev.total_devolver;
 
+  -- Marca como cancelados los pedidos pendientes del usuario
   update pedidos
   set estado = 'cancelado'
   where id_usuario = uid and estado = 'pendiente';
 
+  -- Elimina finalmente la cuenta del usuario
   delete from usuarios where id_usuario = uid;
 
   commit;
 end $$
 delimiter ;
 
-
--- Transacción para realizar un pedido (productos individuales y combos), descontar stock y registrar ítems
+-- Procesa un pedido desde el carrito, descuenta stock, recalcula combos y limpia el carrito
 delimiter $$
 create procedure realizar_pedido(
   in cid int,
@@ -673,6 +661,7 @@ begin
   declare promos_fuera_fecha int default 0;
   declare sin_stock int default 0;
 
+  -- Revierte el pedido completo si falla alguna validación o escritura
   declare exit handler for sqlexception
   begin
     rollback;
@@ -681,12 +670,14 @@ begin
 
   start transaction;
 
+  -- Verifica que el carrito tenga al menos un producto o promoción
   set items_solicitados = (select count(*) from carrito_items where id_carrito = cid)
                         + (select count(*) from carrito_promociones where id_carrito = cid);
   if items_solicitados = 0 then
     signal sqlstate '45000' set message_text = 'El carrito no puede estar vacío';
   end if;
 
+  -- Cuenta cuántos productos y promociones del carrito están activos y vigentes
   select count(*) into prods_validos
   from carrito_items ci
   inner join productos p on p.id_producto = ci.id_producto and p.estado = 'activo'
@@ -701,6 +692,7 @@ begin
     and cp.cantidad > 0
     and exists (select 1 from promocion_productos pp where pp.id_promocion = pr.id_promocion);
 
+  -- Si algún ítem no es válido, distingue si fue por vigencia expirada o por dato inválido
   if (prods_validos + promos_validas) <> items_solicitados then
     select count(*) into promos_fuera_fecha
     from carrito_promociones cp
@@ -714,6 +706,7 @@ begin
     signal sqlstate '45000' set message_text = 'Uno o más productos, promociones o cantidades son inválidos';
   end if;
 
+  -- Comprueba que exista stock suficiente sumando demanda directa y demanda por combos
   select count(*) into sin_stock
   from (
     select producto_id, sum(cant) as total_pedida
@@ -736,6 +729,7 @@ begin
     signal sqlstate '45000' set message_text = 'No hay suficientes existencias para cubrir los productos o combos del pedido';
   end if;
 
+  -- Calcula el total del pedido con precios vigentes de productos y promociones
   select ifnull(sum(p.precio * ci.cantidad), 0.00) into total_productos
   from carrito_items ci
   inner join productos p on p.id_producto = ci.id_producto
@@ -748,6 +742,7 @@ begin
 
   set total_calculado = total_productos + total_promos;
 
+  -- Inserta la cabecera del pedido y sus líneas de detalle (productos y combos)
   insert into pedidos (id_usuario, nombre, notas, total, estado)
   values (uid, nombre_pedido, notas_pedido, total_calculado, 'pendiente');
   set nuevo_pedido_id = last_insert_id();
@@ -764,6 +759,7 @@ begin
   inner join promociones pr on pr.id_promocion = cp.id_promocion
   where cp.id_carrito = cid;
 
+  -- Descuenta del inventario las unidades vendidas (sueltas + incluidas en combos)
   update productos p
   inner join (
     select producto_id, sum(cant) as total_pedida
@@ -781,6 +777,7 @@ begin
   ) req on req.producto_id = p.id_producto
   set p.disponibles = p.disponibles - req.total_pedida;
 
+  -- Recalcula la disponibilidad de las promociones afectadas por el cambio de stock
   update promociones pr
   set pr.disponibles = ifnull((
     select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
@@ -805,6 +802,7 @@ begin
     )
   );
 
+  -- Vacía el carrito (y elimina el carrito temporal si el pedido fue de invitado)
   delete from carrito_items where id_carrito = cid;
   delete from carrito_promociones where id_carrito = cid;
   if uid is null then
@@ -813,14 +811,19 @@ begin
 
   commit;
 
+  -- Devuelve el ID del pedido generado y el total calculado
   select nuevo_pedido_id, total_calculado;
 end $$
+delimiter ;
 
+-- Cancela un pedido activo, devuelve su stock al inventario y recalcula disponibilidad de combos
+delimiter $$
 drop procedure if exists cancelar_pedido $$
 create procedure cancelar_pedido(in pid int)
 begin
   declare estado_actual varchar(20) default null;
 
+  -- Revierte la cancelación si ocurre algún error SQL
   declare exit handler for sqlexception
   begin
     rollback;
@@ -829,6 +832,7 @@ begin
 
   start transaction;
 
+  -- Bloquea el pedido y verifica que exista y no esté finalizado
   select estado into estado_actual
   from pedidos
   where id_pedido = pid
@@ -842,6 +846,7 @@ begin
     signal sqlstate '45000' set message_text = 'Este pedido ya finalizó y no puede cancelarse';
   end if;
 
+  -- Devuelve a productos.disponibles las unidades de ítems sueltos y combos del pedido
   update productos p
   inner join (
     select producto_id, sum(cant) as total_devolver
@@ -859,6 +864,7 @@ begin
   ) dev on dev.producto_id = p.id_producto
   set p.disponibles = p.disponibles + dev.total_devolver;
 
+  -- Recalcula cuántos combos hay disponibles tras restaurar el inventario
   update promociones pr
   set pr.disponibles = ifnull((
     select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
@@ -867,6 +873,7 @@ begin
     where pp.id_promocion = pr.id_promocion
   ), 0);
 
+  -- Cambia el estado del pedido a cancelado
   update pedidos
   set estado = 'cancelado'
   where id_pedido = pid;
@@ -874,16 +881,16 @@ begin
   commit;
 end $$
 
-drop trigger if exists trg_promociones_before_insert $$
-create trigger trg_promociones_before_insert
+drop trigger if exists inicializar_stock_promocion $$
+create trigger inicializar_stock_promocion
 before insert on promociones
 for each row
 begin
   set new.disponibles = 0;
 end $$
 
-drop trigger if exists trg_promocion_productos_after_insert $$
-create trigger trg_promocion_productos_after_insert
+drop trigger if exists recalcular_combo_al_agregar_producto $$
+create trigger recalcular_combo_al_agregar_producto
 after insert on promocion_productos
 for each row
 begin
@@ -897,8 +904,8 @@ begin
   where pr.id_promocion = new.id_promocion;
 end $$
 
-drop trigger if exists trg_promocion_productos_after_update $$
-create trigger trg_promocion_productos_after_update
+drop trigger if exists recalcular_combo_al_editar_producto $$
+create trigger recalcular_combo_al_editar_producto
 after update on promocion_productos
 for each row
 begin
@@ -912,8 +919,8 @@ begin
   where pr.id_promocion = new.id_promocion;
 end $$
 
-drop trigger if exists trg_promocion_productos_after_delete $$
-create trigger trg_promocion_productos_after_delete
+drop trigger if exists recalcular_combo_al_quitar_producto $$
+create trigger recalcular_combo_al_quitar_producto
 after delete on promocion_productos
 for each row
 begin
@@ -927,8 +934,8 @@ begin
   where pr.id_promocion = old.id_promocion;
 end $$
 
-drop trigger if exists trg_productos_after_update_disponibles $$
-create trigger trg_productos_after_update_disponibles
+drop trigger if exists actualizar_estado_y_stock_al_editar_producto $$
+create trigger actualizar_estado_y_stock_al_editar_producto
 after update on productos
 for each row
 begin
@@ -958,8 +965,8 @@ begin
   end if;
 end $$
 
-drop trigger if exists trg_promociones_after_update_estado $$
-create trigger trg_promociones_after_update_estado
+drop trigger if exists limpiar_carrito_al_cancelar_promocion $$
+create trigger limpiar_carrito_al_cancelar_promocion
 after update on promociones
 for each row
 begin
@@ -969,8 +976,24 @@ begin
   end if;
 end $$
 
-drop trigger if exists trg_productos_before_delete $$
-create trigger trg_productos_before_delete
+drop trigger if exists validar_fechas_al_editar_promocion $$
+create trigger validar_fechas_al_editar_promocion
+before update on promociones
+for each row
+begin
+  if new.fecha_fin <= new.fecha_inicio then
+    signal sqlstate '45000' set message_text = 'La fecha final debe ser posterior a la fecha de inicio';
+  end if;
+
+  if old.estado <> 'disponible'
+    and new.fecha_inicio <> old.fecha_inicio
+    and new.fecha_inicio < date_format(now(), '%Y-%m-%d %H:%i:00') then
+    signal sqlstate '45000' set message_text = 'La fecha de inicio no puede ser anterior a la fecha y hora actual';
+  end if;
+end $$
+
+drop trigger if exists cancelar_dependencias_al_eliminar_producto $$
+create trigger cancelar_dependencias_al_eliminar_producto
 before delete on productos
 for each row
 begin
@@ -1004,8 +1027,8 @@ begin
     );
 end $$
 
-drop trigger if exists trg_promociones_before_delete $$
-create trigger trg_promociones_before_delete
+drop trigger if exists cancelar_dependencias_al_eliminar_promocion $$
+create trigger cancelar_dependencias_al_eliminar_promocion
 before delete on promociones
 for each row
 begin
@@ -1020,8 +1043,8 @@ begin
     );
 end $$
 
-drop trigger if exists trg_categorias_before_delete $$
-create trigger trg_categorias_before_delete
+drop trigger if exists dar_de_baja_productos_al_eliminar_categoria $$
+create trigger dar_de_baja_productos_al_eliminar_categoria
 before delete on categorias
 for each row
 begin
@@ -1038,7 +1061,6 @@ begin
 end $$
 delimiter ;
 
--- Vista de catálogo para el rol cliente
 create or replace view vista_catalogo_cliente (
   id_producto,
   nombre,
@@ -1066,46 +1088,154 @@ left join categorias c on c.id_categoria = pc.id_categoria and c.activo = true
 where p.estado = 'activo'
 group by p.id_producto;
 
--- Usuario de base de datos con permisos mínimos para clientes
+create or replace view vista_promociones_cliente (
+  id_promocion,
+  nombre,
+  descripcion,
+  descripcion_larga,
+  precio,
+  fecha_inicio,
+  fecha_fin,
+  imagen,
+  disponibles,
+  estado
+) as
+select
+  id_promocion,
+  nombre,
+  descripcion,
+  descripcion_larga,
+  precio,
+  fecha_inicio,
+  fecha_fin,
+  imagen,
+  disponibles,
+  estado
+from promociones
+where estado in ('pendiente', 'disponible')
+  and fecha_fin >= now();
+
+create or replace view vista_ubicaciones_activas (
+  id_ubicacion,
+  nombre,
+  direccion,
+  horario,
+  telefono,
+  mapa_url,
+  imagen,
+  fecha_creacion
+) as
+select
+  id_ubicacion,
+  nombre,
+  direccion,
+  horario,
+  telefono,
+  mapa_url,
+  imagen,
+  fecha_creacion
+from ubicaciones
+where activo = true;
+
+create or replace view vista_pedidos_empleado (
+  id_pedido,
+  id_usuario,
+  nombre,
+  notas,
+  total,
+  estado,
+  fecha_realizacion,
+  usuario_email,
+  usuario_nombre,
+  usuario_apellidos
+) as
+select
+  p.id_pedido,
+  p.id_usuario,
+  p.nombre,
+  p.notas,
+  p.total,
+  p.estado,
+  p.fecha_realizacion,
+  u.email,
+  u.nombre,
+  u.apellidos
+from pedidos p
+left join usuarios u on u.id_usuario = p.id_usuario;
+
+create or replace view vista_pedido_items_detalle (
+  id_pedido,
+  id_producto,
+  nombre,
+  precio_unitario,
+  cantidad
+) as
+select
+  pi.id_pedido,
+  pi.id_producto,
+  p.nombre,
+  pi.precio_unitario,
+  pi.cantidad
+from pedido_items pi
+left join productos p on p.id_producto = pi.id_producto;
+
+create or replace view vista_pedido_promociones_detalle (
+  id_pedido_promocion,
+  id_pedido,
+  id_promocion,
+  nombre_promocion,
+  precio_unitario,
+  cantidad
+) as
+select
+  pp.id_pedido_promocion,
+  pp.id_pedido,
+  pp.id_promocion,
+  pr.nombre,
+  pr.precio,
+  pp.cantidad
+from pedido_promociones pp
+left join promociones pr on pr.id_promocion = pp.id_promocion;
+
 drop user if exists 'cafeteria_cliente'@'localhost';
 create user 'cafeteria_cliente'@'localhost' identified by 'cliente4020';
 grant select on cafeteria_40_20.vista_catalogo_cliente to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.vista_promociones_cliente to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.vista_ubicaciones_activas to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.vista_pedido_items_detalle to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.vista_pedido_promociones_detalle to 'cafeteria_cliente'@'localhost';
 grant select on cafeteria_40_20.categorias to 'cafeteria_cliente'@'localhost';
 grant select on cafeteria_40_20.producto_categoria to 'cafeteria_cliente'@'localhost';
 grant select on cafeteria_40_20.producto_imagenes to 'cafeteria_cliente'@'localhost';
 grant select, update (disponibles) on cafeteria_40_20.productos to 'cafeteria_cliente'@'localhost';
-grant select, insert, update (nombre, apellidos, estado, telefono, acepta_notificaciones), delete on cafeteria_40_20.usuarios to 'cafeteria_cliente'@'localhost';
+grant select, insert (nombre, apellidos, email, password, estado, telefono, acepta_terminos, acepta_notificaciones), update (nombre, apellidos, estado, telefono, acepta_notificaciones), delete on cafeteria_40_20.usuarios to 'cafeteria_cliente'@'localhost';
 grant select, insert, update, delete on cafeteria_40_20.carritos to 'cafeteria_cliente'@'localhost';
 grant select, insert, update, delete on cafeteria_40_20.carrito_items to 'cafeteria_cliente'@'localhost';
 grant select, insert, update, delete on cafeteria_40_20.carrito_promociones to 'cafeteria_cliente'@'localhost';
 grant select, insert on cafeteria_40_20.pedidos to 'cafeteria_cliente'@'localhost';
 grant select, insert on cafeteria_40_20.pedido_items to 'cafeteria_cliente'@'localhost';
-grant select on cafeteria_40_20.promociones to 'cafeteria_cliente'@'localhost';
 grant select on cafeteria_40_20.promocion_productos to 'cafeteria_cliente'@'localhost';
 grant select, insert on cafeteria_40_20.pedido_promociones to 'cafeteria_cliente'@'localhost';
-grant select on cafeteria_40_20.ubicaciones to 'cafeteria_cliente'@'localhost';
 grant execute on procedure cafeteria_40_20.obtenerSeccionesActivas to 'cafeteria_cliente'@'localhost';
 grant execute on procedure cafeteria_40_20.iniciar_sesion to 'cafeteria_cliente'@'localhost';
 grant execute on procedure cafeteria_40_20.eliminar_usuario to 'cafeteria_cliente'@'localhost';
 grant execute on procedure cafeteria_40_20.realizar_pedido to 'cafeteria_cliente'@'localhost';
 
--- Usuario de base de datos para empleados (solo consulta de catálogo/pedidos, ajuste de stock y cambio de estado/cancelación de pedidos)
 drop user if exists 'cafeteria_empleado'@'localhost';
 create user 'cafeteria_empleado'@'localhost' identified by 'empleado4020';
 grant select on cafeteria_40_20.vista_catalogo_cliente to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.vista_pedidos_empleado to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.vista_pedido_items_detalle to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.vista_pedido_promociones_detalle to 'cafeteria_empleado'@'localhost';
 grant select on cafeteria_40_20.categorias to 'cafeteria_empleado'@'localhost';
 grant select on cafeteria_40_20.producto_categoria to 'cafeteria_empleado'@'localhost';
 grant select on cafeteria_40_20.producto_imagenes to 'cafeteria_empleado'@'localhost';
 grant select, update (disponibles) on cafeteria_40_20.productos to 'cafeteria_empleado'@'localhost';
 grant select on cafeteria_40_20.promociones to 'cafeteria_empleado'@'localhost';
 grant select on cafeteria_40_20.promocion_productos to 'cafeteria_empleado'@'localhost';
-grant select (id_usuario, email, nombre, apellidos) on cafeteria_40_20.usuarios to 'cafeteria_empleado'@'localhost';
 grant select, update (estado) on cafeteria_40_20.pedidos to 'cafeteria_empleado'@'localhost';
-grant select on cafeteria_40_20.pedido_items to 'cafeteria_empleado'@'localhost';
-grant select on cafeteria_40_20.pedido_promociones to 'cafeteria_empleado'@'localhost';
 grant execute on procedure cafeteria_40_20.cancelar_pedido to 'cafeteria_empleado'@'localhost';
 
--- Usuario de base de datos para panel administrativo (sin permisos DDL ni administrativos)
 drop user if exists 'cafeteria_staff'@'localhost';
 create user 'cafeteria_staff'@'localhost' identified by 'staff4020';
 grant select, insert, update, delete on cafeteria_40_20.* to 'cafeteria_staff'@'localhost';

@@ -418,11 +418,12 @@ formPromo.addEventListener('submit', async (e) => {
   const inicioOriginalLocal = promoEditando ? sqlADatetimeLocal(promoEditando.fecha_inicio) : null;
   const cambioFechaInicio = !promoEditando || inicioOriginalLocal !== fechaInicioRaw;
 
+  const estaActiva = Boolean(promoEditando && promoEditando.estado === 'disponible');
   const minutoActual = Math.floor(Date.now() / 60000) * 60000;
   if (Number.isNaN(tsInicio)) {
     mostrarError('fecha_inicio', 'Selecciona una fecha y hora de inicio válida.');
     valido = false;
-  } else if (cambioFechaInicio && tsInicio < minutoActual) {
+  } else if (!estaActiva && cambioFechaInicio && tsInicio < minutoActual) {
     mostrarError('fecha_inicio', 'La fecha de inicio no puede ser anterior a la fecha y hora actual.');
     valido = false;
   }

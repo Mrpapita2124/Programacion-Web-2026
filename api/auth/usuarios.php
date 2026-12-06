@@ -114,6 +114,12 @@ if ($metodo === 'PUT') {
         $pdo = conectar('cliente');
         $pdo->exec("SET SESSION block_encryption_mode = 'aes-256-ecb'");
 
+        $existeTel = $pdo->prepare('SELECT id_usuario FROM usuarios WHERE telefono = AES_ENCRYPT(:telefono, @aes_key) AND id_usuario <> :id LIMIT 1');
+        $existeTel->execute(['telefono' => $telefono, 'id' => $id]);
+        if ($existeTel->fetch()) {
+            responder(['error' => 'Este número de teléfono ya está registrado'], 409);
+        }
+
         $upd = $pdo->prepare(
             'UPDATE usuarios
              SET nombre = :nombre, apellidos = :apellidos, estado = :estado,
@@ -151,6 +157,9 @@ if ($metodo === 'PUT') {
 
         responder($usuario);
     } catch (PDOException $e) {
+        if ($e->getCode() === '23000') {
+            responder(['error' => 'Este número de teléfono ya está registrado'], 409);
+        }
         error_log($e->getMessage());
         responder(['error' => 'No se pudo actualizar el perfil'], 500);
     }
@@ -240,9 +249,15 @@ try {
 
     $pdo->exec("SET SESSION block_encryption_mode = 'aes-256-ecb'");
 
+    $existeTel = $pdo->prepare('SELECT id_usuario FROM usuarios WHERE telefono = AES_ENCRYPT(:telefono, @aes_key) LIMIT 1');
+    $existeTel->execute(['telefono' => $telefono]);
+    if ($existeTel->fetch()) {
+        responder(['error' => 'Este número de teléfono ya está registrado'], 409);
+    }
+
     $stmt = $pdo->prepare(
-        'INSERT INTO usuarios (nombre, apellidos, email, password, estado, telefono, rol, acepta_terminos, acepta_notificaciones)
-         VALUES (:nombre, :apellidos, :email, :password, :estado, :telefono, :rol, 1, :notificaciones)'
+        'INSERT INTO usuarios (nombre, apellidos, email, password, estado, telefono, acepta_terminos, acepta_notificaciones)
+         VALUES (:nombre, :apellidos, :email, :password, :estado, :telefono, 1, :notificaciones)'
     );
     $stmt->execute([
         'nombre' => $nombre,
@@ -251,7 +266,6 @@ try {
         'password' => $password,
         'estado' => $estado,
         'telefono' => $telefono,
-        'rol' => 'cliente',
         'notificaciones' => $aceptaNotificaciones,
     ]);
 
@@ -263,6 +277,12 @@ try {
         'rol' => 'cliente',
     ], 201);
 } catch (PDOException $e) {
+    if ($e->getCode() === '23000') {
+        $msg = str_contains($e->getMessage(), 'telefono')
+            ? 'Este número de teléfono ya está registrado'
+            : 'Este correo electrónico ya está registrado';
+        responder(['error' => $msg], 409);
+    }
     error_log($e->getMessage());
     responder(['error' => 'No se pudo registrar el usuario'], 500);
 }

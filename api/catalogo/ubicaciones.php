@@ -59,8 +59,7 @@ try {
         $pdo = conectar('cliente');
         $filas = $pdo->query(
             'SELECT id_ubicacion, nombre, direccion, horario, telefono, mapa_url, imagen, fecha_creacion
-             FROM ubicaciones
-             WHERE activo = TRUE
+             FROM vista_ubicaciones_activas
              ORDER BY id_ubicacion ASC'
         )->fetchAll();
 

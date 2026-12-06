@@ -5,10 +5,9 @@ require_once dirname(__DIR__) . '/core/db.php';
 function cargarLineasPedido(PDO $pdo, int $pedidoId): array
 {
     $stmtItems = $pdo->prepare(
-        'SELECT pi.id_producto, p.nombre, pi.precio_unitario, pi.cantidad
-         FROM pedido_items pi
-         LEFT JOIN productos p ON p.id_producto = pi.id_producto
-         WHERE pi.id_pedido = :pedido_id'
+        'SELECT id_producto, nombre, precio_unitario, cantidad
+         FROM vista_pedido_items_detalle
+         WHERE id_pedido = :pedido_id'
     );
     $stmtItems->execute(['pedido_id' => $pedidoId]);
     $items = array_map(fn($it) => [
@@ -20,11 +19,10 @@ function cargarLineasPedido(PDO $pdo, int $pedidoId): array
     ], $stmtItems->fetchAll());
 
     $stmtPromos = $pdo->prepare(
-        'SELECT pp.id_pedido_promocion, pp.id_promocion, pr.nombre AS nombre_promocion,
-                pr.precio AS precio_unitario, pp.cantidad
-         FROM pedido_promociones pp
-         LEFT JOIN promociones pr ON pr.id_promocion = pp.id_promocion
-         WHERE pp.id_pedido = :pedido_id'
+        'SELECT id_pedido_promocion, id_promocion, nombre_promocion,
+                precio_unitario, cantidad
+         FROM vista_pedido_promociones_detalle
+         WHERE id_pedido = :pedido_id'
     );
     $stmtPromos->execute(['pedido_id' => $pedidoId]);
     $promos = [];
@@ -85,7 +83,8 @@ if ($metodo === 'GET') {
         $pdo = conectar();
 
         if (isset($_GET['id'])) {
-            $stmt = $pdo->prepare('SELECT id_pedido, nombre, notas, total, fecha_realizacion FROM pedidos WHERE id_pedido = :id');
+            $sesion = requerirSesion();
+            $stmt = $pdo->prepare('SELECT id_pedido, id_usuario, nombre, notas, total, fecha_realizacion FROM pedidos WHERE id_pedido = :id');
             $stmt->execute(['id' => (int) $_GET['id']]);
             $pedido = $stmt->fetch();
 
@@ -93,8 +92,14 @@ if ($metodo === 'GET') {
                 responder(['error' => 'Pedido no encontrado'], 404);
             }
 
+            $esStaff = in_array($sesion['rol'] ?? '', ['admin', 'empleado'], true);
+            $esDueno = $pedido['id_usuario'] !== null && (int) $pedido['id_usuario'] === (int) $sesion['id'];
+            if (!$esStaff && !$esDueno) {
+                responder(['error' => 'No tienes permisos para consultar este pedido'], 403);
+            }
+
             $pedido['id'] = (int) $pedido['id_pedido'];
-            unset($pedido['id_pedido']);
+            unset($pedido['id_pedido'], $pedido['id_usuario']);
             $pedido['creado_en'] = $pedido['fecha_realizacion'];
             unset($pedido['fecha_realizacion']);
             $pedido['total'] = (float) $pedido['total'];
@@ -138,11 +143,10 @@ if ($metodo === 'GET') {
         $sesion = requerirRol(['admin', 'empleado']);
         $pdoAdmin = conectar($sesion['rol']);
         $filas = $pdoAdmin->query(
-            'SELECT p.id_pedido, p.id_usuario, p.nombre, p.notas, p.total, p.estado, p.fecha_realizacion,
-                    u.email, u.nombre, u.apellidos
-             FROM pedidos p
-             LEFT JOIN usuarios u ON u.id_usuario = p.id_usuario
-             ORDER BY p.id_pedido DESC'
+            'SELECT id_pedido, id_usuario, nombre, notas, total, estado, fecha_realizacion,
+                    usuario_email, usuario_nombre, usuario_apellidos
+             FROM vista_pedidos_empleado
+             ORDER BY id_pedido DESC'
         )->fetchAll(PDO::FETCH_NUM);
 
         $pedidos = [];

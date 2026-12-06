@@ -1,11 +1,9 @@
 use cafeteria_40_20;
 
--- Usuario administrador inicial (admin@cafeteria4020.com / Admin1234)
 set @aes_key = 'cafeteria4020';
 insert into usuarios (nombre, apellidos, email, password, estado, telefono, rol, acepta_terminos, acepta_notificaciones) values
   ('Admin', '40-20 Café', 'admin@cafeteria4020.com', 'Admin1234', 'Baja California Sur', '6120000000', 'admin', true, false);
 
--- Datos iniciales de categorias
 insert into categorias (id_categoria, nombre, descripcion, icono, activo) values
   (1, 'bebidas frías', 'Opciones refrescantes y frappés', 'snowflake', true),
   (2, 'calientes', 'Café recién hecho para cada momento', 'coffee', true),
@@ -13,7 +11,6 @@ insert into categorias (id_categoria, nombre, descripcion, icono, activo) values
   (4, 'extras', 'Personaliza tu pedido a tu gusto', 'cup-soda', true),
   (5, 'snacks', 'Opciones saladas para acompañar tu bebida', 'sandwich', true);
 
--- Datos iniciales de productos
 insert into productos (id_producto, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, estado) values
   (1, 'Coldbrew', 50.00, 'c/u', 18, 'concentrado fuerte de café en frio', 'Extracción lenta en frío durante más de 16 horas con granos seleccionados de tueste medio. Ofrece un perfil suave, baja acidez y notas intensas a cacao y caramelo, servido sobre hielo.', 'activo'),
   (2, 'Frapucchino', 80.00, 'c/u', 14, 'capucchino frio con mucho hielo', 'Bebida helada batida al momento con espresso recién extraído, leche cremosa y hielo triturado. Coronada con crema batida ligera y un toque de jarabe de chocolate.', 'activo'),
@@ -48,7 +45,6 @@ insert into productos (id_producto, nombre, precio, unidad_medida, disponibles, 
   (31, 'Cerveza', 45.00, '355ml', 0, 'Tecate, Indio o Modelo bien fría', 'Cerveza nacional en presentación de 355 ml servida bien fría directamente de cava. Elige entre Tecate, Indio o Modelo.', 'activo'),
   (32, 'Bagel', 65.00, 'c/u', 12, 'Pan bagel tostado con queso crema', 'Bagel artesanal recién horneado, ligeramente tostado y servido con queso crema suave.', 'activo');
 
--- Relación inicial producto_categoria
 insert into producto_categoria (id_producto, id_categoria) values
   (1, 1),
   (2, 1),
@@ -83,7 +79,6 @@ insert into producto_categoria (id_producto, id_categoria) values
   (31, 4),
   (32, 5);
 
--- Imágenes iniciales de producto_imagenes
 insert into producto_imagenes (id_producto, url, orden) values
   (1, 'coldbrew.png', 1),
   (1, 'coldbrew_2.png', 2),
@@ -278,7 +273,6 @@ insert into producto_imagenes (id_producto, url, orden) values
   (32, 'placeholder.png', 5),
   (32, 'placeholder.png', 6);
 
--- Datos iniciales de promociones (combos estilo Cinépolis)
 insert into promociones (id_promocion, nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, estado) values
   (1, 'Combo Mañanero 40-20', '1 Latte + 1 Bagel recién tostado a precio especial', 'Arranca tu día con nuestro clásico Latte caliente de leche texturizada acompañado de un Bagel artesanal recién tostado con queso crema suave.', 95.00, now() - interval 1 day, now() + interval 90 day, 'disponible'),
   (2, 'Combo Dúo Frío', '2 Frapucchinos + 2 Conchas tradicionales para compartir', 'Ideal para compartir una tarde fresca: incluye dos Frapucchinos batidos al momento con crema batida y dos Conchas recién horneadas de vainilla o chocolate.', 175.00, now() - interval 1 day, now() + interval 90 day, 'disponible'),
@@ -293,9 +287,7 @@ insert into promocion_productos (id_promocion, id_producto, cantidad) values
   (3, 20, 1),
   (3, 18, 1);
 
--- Datos iniciales de ubicaciones
 insert into ubicaciones (id_ubicacion, nombre, direccion, horario, telefono, mapa_url, imagen, activo) values
   (1, 'Sucursal Malecón', 'Paseo Álvaro Obregón #420, Zona Centro, La Paz, B.C.S.', 'Lunes a Domingo: 7:00 AM - 10:00 PM', '6121310955', 'https://www.google.com/maps/search/?api=1&query=Malecon+La+Paz+Baja+California+Sur', 'placeholder.png', true),
   (2, 'Sucursal Centro Histórico', 'Calle Francisco I. Madero #115, Centro, La Paz, B.C.S.', 'Lunes a Sábado: 7:30 AM - 9:30 PM', '6121204020', 'https://www.google.com/maps/search/?api=1&query=Centro+Historico+La+Paz+Baja+California+Sur', 'placeholder.png', true),
   (3, 'Sucursal Universidad', 'Blvd. Forjadores de Sudcalifornia #3010, Mezquitito, La Paz, B.C.S.', 'Lunes a Viernes: 6:30 AM - 9:00 PM · Sáb: 8:00 AM - 4:00 PM', '6121454020', 'https://www.google.com/maps/search/?api=1&query=UABCS+La+Paz+Baja+California+Sur', 'placeholder.png', true);
-

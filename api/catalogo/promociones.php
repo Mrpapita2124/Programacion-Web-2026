@@ -207,7 +207,7 @@ try {
         if ($id !== null && $id > 0) {
             $sql = $todas
                 ? 'SELECT * FROM promociones WHERE id_promocion = :id'
-                : "SELECT * FROM promociones WHERE id_promocion = :id AND estado IN ('pendiente', 'disponible')";
+                : 'SELECT * FROM vista_promociones_cliente WHERE id_promocion = :id';
             $stmt = $pdo->prepare($sql);
             $stmt->execute(['id' => $id]);
             $fila = $stmt->fetch();
@@ -221,7 +221,7 @@ try {
         if ($todas) {
             $filas = $pdo->query('SELECT * FROM promociones ORDER BY id_promocion DESC')->fetchAll();
         } else {
-            $filas = $pdo->query("SELECT * FROM promociones WHERE estado IN ('pendiente', 'disponible') AND fecha_fin >= NOW() ORDER BY fecha_inicio ASC, id_promocion DESC")->fetchAll();
+            $filas = $pdo->query('SELECT * FROM vista_promociones_cliente ORDER BY fecha_inicio ASC, id_promocion DESC')->fetchAll();
         }
 
         responder(enriquecerPromociones($pdo, $filas));
@@ -321,6 +321,7 @@ try {
                 responder(['error' => 'Falta el id de la promoción'], 400);
             }
 
+            sincronizarEstadosPromociones($pdo);
             $stmtActual = $pdo->prepare('SELECT * FROM promociones WHERE id_promocion = :id');
             $stmtActual->execute(['id' => $id]);
             $actual = $stmtActual->fetch();
@@ -379,7 +380,9 @@ try {
             if ($tsInicio === null || $tsFin === null) {
                 responder(['error' => 'Ingresa fechas de inicio y fin válidas'], 422);
             }
-            if (strtotime($actual['fecha_inicio']) !== $tsInicio && $tsInicio < (int) floor(time() / 60) * 60) {
+            $estaActiva = ($actual['estado'] ?? '') === 'disponible';
+            $cambioInicio = date('Y-m-d H:i', strtotime($actual['fecha_inicio'])) !== date('Y-m-d H:i', $tsInicio);
+            if (!$estaActiva && $cambioInicio && $tsInicio < (int) floor(time() / 60) * 60) {
                 responder(['error' => 'La fecha de inicio no puede ser anterior a la fecha y hora actual'], 422);
             }
             if ($tsFin <= $tsInicio) {
@@ -439,6 +442,9 @@ try {
             responder(['error' => 'Método no permitido'], 405);
     }
 } catch (PDOException $e) {
+    if ($e->getCode() === '45000') {
+        responder(['error' => $e->errorInfo[2] ?? 'Datos de promoción inválidos'], 422);
+    }
     error_log($e->getMessage());
     responder(['error' => 'Error al procesar las promociones'], 500);
 }
