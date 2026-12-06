@@ -1,168 +1,168 @@
 -- Base de datos: cafeteria_40_20
-DROP DATABASE IF EXISTS cafeteria_40_20;
-CREATE DATABASE cafeteria_40_20;
-USE cafeteria_40_20;
+drop database if exists cafeteria_40_20;
+create database cafeteria_40_20;
+use cafeteria_40_20;
 
 -- Estructura de tabla usuarios
-CREATE TABLE usuarios (
-  id_usuario int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(100) NOT NULL,
-  apellidos varchar(100) NOT NULL,
-  email varchar(150) NOT NULL UNIQUE,
-  password char(64) NOT NULL,
-  estado varchar(80) NOT NULL,
-  telefono varbinary(255) NOT NULL,
-  rol enum('cliente','empleado','admin') NOT NULL DEFAULT 'cliente',
-  acepta_terminos BOOLEAN NOT NULL DEFAULT TRUE,
-  acepta_notificaciones BOOLEAN NOT NULL DEFAULT FALSE,
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+create table usuarios (
+  id_usuario int not null auto_increment primary key,
+  nombre varchar(100) not null,
+  apellidos varchar(100) not null,
+  email varchar(150) not null unique,
+  password char(64) not null,
+  estado varchar(80) not null,
+  telefono varbinary(255) not null,
+  rol enum('cliente','empleado','admin') not null default 'cliente',
+  acepta_terminos boolean not null default true,
+  acepta_notificaciones boolean not null default false,
+  activo boolean not null default true,
+  fecha_creacion timestamp null default current_timestamp
 );
 
 -- Estructura de tabla categorias
-CREATE TABLE categorias (
-  id_categoria int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(50) NOT NULL UNIQUE,
-  descripcion varchar(255) DEFAULT NULL,
-  icono varchar(50) NOT NULL DEFAULT 'coffee',
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+create table categorias (
+  id_categoria int not null auto_increment primary key,
+  nombre varchar(50) not null unique,
+  descripcion varchar(255) default null,
+  icono varchar(50) not null default 'coffee',
+  activo boolean not null default true,
+  fecha_creacion timestamp null default current_timestamp
 );
 
 -- Estructura de tabla productos
-CREATE TABLE productos (
-  id_producto int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(100) NOT NULL,
-  precio decimal(10,2) NOT NULL,
-  unidad_medida varchar(30) DEFAULT 'c/u',
-  disponibles int NOT NULL DEFAULT 0,
-  descripcion varchar(255) DEFAULT '',
+create table productos (
+  id_producto int not null auto_increment primary key,
+  nombre varchar(100) not null,
+  precio decimal(10,2) not null,
+  unidad_medida varchar(30) default 'c/u',
+  disponibles int not null default 0,
+  descripcion varchar(255) default '',
   descripcion_larga text,
-  estado enum('activo','baja') NOT NULL DEFAULT 'activo',
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  estado enum('activo','baja') not null default 'activo',
+  fecha_creacion timestamp null default current_timestamp
 );
 
 -- Estructura de tabla producto_categoria (relación N:M entre productos y categorias)
-CREATE TABLE producto_categoria (
-  id_producto int NOT NULL,
-  id_categoria int NOT NULL,
-  PRIMARY KEY (id_producto, id_categoria),
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE,
-  FOREIGN KEY (id_categoria) REFERENCES categorias (id_categoria) ON DELETE CASCADE
+create table producto_categoria (
+  id_producto int not null,
+  id_categoria int not null,
+  primary key (id_producto, id_categoria),
+  foreign key (id_producto) references productos (id_producto) on delete cascade,
+  foreign key (id_categoria) references categorias (id_categoria) on delete cascade
 );
 
 
 -- Estructura de tabla producto_imagenes
-CREATE TABLE producto_imagenes (
-  id_producto_imagen int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_producto int NOT NULL,
-  url varchar(255) NOT NULL,
-  orden int NOT NULL DEFAULT 1,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
+create table producto_imagenes (
+  id_producto_imagen int not null auto_increment primary key,
+  id_producto int not null,
+  url varchar(255) not null,
+  orden int not null default 1,
+  fecha_creacion timestamp null default current_timestamp,
+  foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
 -- Estructura de tabla carritos
-CREATE TABLE carritos (
-  id_carrito int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_usuario int DEFAULT NULL UNIQUE,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  fecha_actualizacion timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE CASCADE
+create table carritos (
+  id_carrito int not null auto_increment primary key,
+  id_usuario int default null unique,
+  fecha_creacion timestamp null default current_timestamp,
+  fecha_actualizacion timestamp null default current_timestamp on update current_timestamp,
+  foreign key (id_usuario) references usuarios (id_usuario) on delete cascade
 );
 
 -- Estructura de tabla carrito_items
-CREATE TABLE carrito_items (
-  id_carrito_item int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_carrito int NOT NULL,
-  id_producto int NOT NULL,
-  cantidad int NOT NULL DEFAULT 1,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_carrito_producto (id_carrito, id_producto),
-  FOREIGN KEY (id_carrito) REFERENCES carritos (id_carrito) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
+create table carrito_items (
+  id_carrito_item int not null auto_increment primary key,
+  id_carrito int not null,
+  id_producto int not null,
+  cantidad int not null default 1,
+  fecha_creacion timestamp null default current_timestamp,
+  unique key uq_carrito_producto (id_carrito, id_producto),
+  foreign key (id_carrito) references carritos (id_carrito) on delete cascade,
+  foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
 -- Estructura de tabla pedidos
-CREATE TABLE pedidos (
-  id_pedido int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_usuario int DEFAULT NULL,
-  nombre varchar(100) NOT NULL,
+create table pedidos (
+  id_pedido int not null auto_increment primary key,
+  id_usuario int default null,
+  nombre varchar(100) not null,
   notas text,
-  total decimal(10,2) NOT NULL,
-  estado enum('pendiente','preparando','listo','entregado','cancelado') NOT NULL DEFAULT 'pendiente',
-  fecha_realizacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE SET NULL
+  total decimal(10,2) not null,
+  estado enum('pendiente','preparando','listo','entregado','cancelado') not null default 'pendiente',
+  fecha_realizacion timestamp null default current_timestamp,
+  foreign key (id_usuario) references usuarios (id_usuario) on delete set null
 );
 
 -- Estructura de tabla pedido_items
-CREATE TABLE pedido_items (
-  id_pedido_item int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_pedido int NOT NULL,
-  id_producto int DEFAULT NULL,
-  cantidad int NOT NULL,
-  precio_unitario decimal(10,2) NOT NULL,
-  FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE SET NULL
+create table pedido_items (
+  id_pedido_item int not null auto_increment primary key,
+  id_pedido int not null,
+  id_producto int default null,
+  cantidad int not null,
+  precio_unitario decimal(10,2) not null,
+  foreign key (id_pedido) references pedidos (id_pedido) on delete cascade,
+  foreign key (id_producto) references productos (id_producto) on delete set null
 );
 
 -- Estructura de tabla promociones (combos)
-CREATE TABLE promociones (
-  id_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(100) NOT NULL,
-  descripcion varchar(255) NOT NULL DEFAULT '',
+create table promociones (
+  id_promocion int not null auto_increment primary key,
+  nombre varchar(100) not null,
+  descripcion varchar(255) not null default '',
   descripcion_larga text,
-  precio decimal(10,2) NOT NULL,
-  fecha_inicio datetime NOT NULL,
-  fecha_fin datetime NOT NULL,
-  imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
-  disponibles int NOT NULL DEFAULT 0,
-  estado enum('pendiente','disponible','terminada','cancelada') NOT NULL DEFAULT 'disponible',
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  precio decimal(10,2) not null,
+  fecha_inicio datetime not null,
+  fecha_fin datetime not null,
+  imagen varchar(255) not null default 'placeholder.png',
+  disponibles int not null default 0,
+  estado enum('pendiente','disponible','terminada','cancelada') not null default 'disponible',
+  fecha_creacion timestamp null default current_timestamp
 );
 
 -- Estructura de tabla carrito_promociones
-CREATE TABLE carrito_promociones (
-  id_carrito_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_carrito int NOT NULL,
-  id_promocion int NOT NULL,
-  cantidad int NOT NULL DEFAULT 1,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_carrito_promocion (id_carrito, id_promocion),
-  FOREIGN KEY (id_carrito) REFERENCES carritos (id_carrito) ON DELETE CASCADE,
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE CASCADE
+create table carrito_promociones (
+  id_carrito_promocion int not null auto_increment primary key,
+  id_carrito int not null,
+  id_promocion int not null,
+  cantidad int not null default 1,
+  fecha_creacion timestamp null default current_timestamp,
+  unique key uq_carrito_promocion (id_carrito, id_promocion),
+  foreign key (id_carrito) references carritos (id_carrito) on delete cascade,
+  foreign key (id_promocion) references promociones (id_promocion) on delete cascade
 );
 
 -- Relación N:M entre promociones y productos (con cantidad por combo)
-CREATE TABLE promocion_productos (
-  id_promocion int NOT NULL,
-  id_producto int NOT NULL,
-  cantidad int NOT NULL DEFAULT 1,
-  PRIMARY KEY (id_promocion, id_producto),
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
+create table promocion_productos (
+  id_promocion int not null,
+  id_producto int not null,
+  cantidad int not null default 1,
+  primary key (id_promocion, id_producto),
+  foreign key (id_promocion) references promociones (id_promocion) on delete cascade,
+  foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
 -- Promociones incluidas dentro de un pedido
-CREATE TABLE pedido_promociones (
-  id_pedido_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_pedido int NOT NULL,
-  id_promocion int DEFAULT NULL,
-  cantidad int NOT NULL DEFAULT 1,
-  FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE SET NULL
+create table pedido_promociones (
+  id_pedido_promocion int not null auto_increment primary key,
+  id_pedido int not null,
+  id_promocion int default null,
+  cantidad int not null default 1,
+  foreign key (id_pedido) references pedidos (id_pedido) on delete cascade,
+  foreign key (id_promocion) references promociones (id_promocion) on delete set null
 );
 
 -- Estructura de tabla ubicaciones (sucursales del café)
-CREATE TABLE ubicaciones (
-  id_ubicacion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(100) NOT NULL,
-  direccion varchar(255) NOT NULL,
-  horario varchar(150) NOT NULL,
-  telefono varchar(20) DEFAULT '',
-  mapa_url varchar(500) NOT NULL,
-  imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+create table ubicaciones (
+  id_ubicacion int not null auto_increment primary key,
+  nombre varchar(100) not null,
+  direccion varchar(255) not null,
+  horario varchar(150) not null,
+  telefono varchar(20) default '',
+  mapa_url varchar(500) not null,
+  imagen varchar(255) not null default 'placeholder.png',
+  activo boolean not null default true,
+  fecha_creacion timestamp null default current_timestamp
 );
 

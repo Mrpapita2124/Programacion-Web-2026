@@ -1,187 +1,187 @@
 -- Base de datos: cafeteria_40_20
-DROP DATABASE IF EXISTS cafeteria_40_20;
-CREATE DATABASE cafeteria_40_20;
-USE cafeteria_40_20;
+drop database if exists cafeteria_40_20;
+create database cafeteria_40_20;
+use cafeteria_40_20;
 
 -- Estructura de tabla usuarios
-CREATE TABLE usuarios (
-  id_usuario int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(100) NOT NULL,
-  apellidos varchar(100) NOT NULL,
-  email varchar(150) NOT NULL UNIQUE,
-  password char(64) NOT NULL,
-  estado varchar(80) NOT NULL,
-  telefono varbinary(255) NOT NULL,
-  rol enum('cliente','empleado','admin') NOT NULL DEFAULT 'cliente',
-  acepta_terminos BOOLEAN NOT NULL DEFAULT TRUE,
-  acepta_notificaciones BOOLEAN NOT NULL DEFAULT FALSE,
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+create table usuarios (
+  id_usuario int not null auto_increment primary key,
+  nombre varchar(100) not null,
+  apellidos varchar(100) not null,
+  email varchar(150) not null unique,
+  password char(64) not null,
+  estado varchar(80) not null,
+  telefono varbinary(255) not null,
+  rol enum('cliente','empleado','admin') not null default 'cliente',
+  acepta_terminos boolean not null default true,
+  acepta_notificaciones boolean not null default false,
+  activo boolean not null default true,
+  fecha_creacion timestamp null default current_timestamp
 );
 
 -- Estructura de tabla categorias
-CREATE TABLE categorias (
-  id_categoria int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(50) NOT NULL UNIQUE,
-  descripcion varchar(255) DEFAULT NULL,
-  icono varchar(50) NOT NULL DEFAULT 'coffee',
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+create table categorias (
+  id_categoria int not null auto_increment primary key,
+  nombre varchar(50) not null unique,
+  descripcion varchar(255) default null,
+  icono varchar(50) not null default 'coffee',
+  activo boolean not null default true,
+  fecha_creacion timestamp null default current_timestamp
 );
 
 -- Estructura de tabla productos
-CREATE TABLE productos (
-  id_producto int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(100) NOT NULL,
-  precio decimal(10,2) NOT NULL,
-  unidad_medida varchar(30) DEFAULT 'c/u',
-  disponibles int NOT NULL DEFAULT 0,
-  descripcion varchar(255) DEFAULT '',
+create table productos (
+  id_producto int not null auto_increment primary key,
+  nombre varchar(100) not null,
+  precio decimal(10,2) not null,
+  unidad_medida varchar(30) default 'c/u',
+  disponibles int not null default 0,
+  descripcion varchar(255) default '',
   descripcion_larga text,
-  estado enum('activo','baja') NOT NULL DEFAULT 'activo',
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  estado enum('activo','baja') not null default 'activo',
+  fecha_creacion timestamp null default current_timestamp
 );
 
 -- Estructura de tabla producto_categoria (relación N:M entre productos y categorias)
-CREATE TABLE producto_categoria (
-  id_producto int NOT NULL,
-  id_categoria int NOT NULL,
-  PRIMARY KEY (id_producto, id_categoria),
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE,
-  FOREIGN KEY (id_categoria) REFERENCES categorias (id_categoria) ON DELETE CASCADE
+create table producto_categoria (
+  id_producto int not null,
+  id_categoria int not null,
+  primary key (id_producto, id_categoria),
+  foreign key (id_producto) references productos (id_producto) on delete cascade,
+  foreign key (id_categoria) references categorias (id_categoria) on delete cascade
 );
 
 
 -- Estructura de tabla producto_imagenes
-CREATE TABLE producto_imagenes (
-  id_producto_imagen int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_producto int NOT NULL,
-  url varchar(255) NOT NULL,
-  orden int NOT NULL DEFAULT 1,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
+create table producto_imagenes (
+  id_producto_imagen int not null auto_increment primary key,
+  id_producto int not null,
+  url varchar(255) not null,
+  orden int not null default 1,
+  fecha_creacion timestamp null default current_timestamp,
+  foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
 -- Estructura de tabla carritos
-CREATE TABLE carritos (
-  id_carrito int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_usuario int DEFAULT NULL UNIQUE,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  fecha_actualizacion timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE CASCADE
+create table carritos (
+  id_carrito int not null auto_increment primary key,
+  id_usuario int default null unique,
+  fecha_creacion timestamp null default current_timestamp,
+  fecha_actualizacion timestamp null default current_timestamp on update current_timestamp,
+  foreign key (id_usuario) references usuarios (id_usuario) on delete cascade
 );
 
 -- Estructura de tabla carrito_items
-CREATE TABLE carrito_items (
-  id_carrito_item int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_carrito int NOT NULL,
-  id_producto int NOT NULL,
-  cantidad int NOT NULL DEFAULT 1,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_carrito_producto (id_carrito, id_producto),
-  FOREIGN KEY (id_carrito) REFERENCES carritos (id_carrito) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
+create table carrito_items (
+  id_carrito_item int not null auto_increment primary key,
+  id_carrito int not null,
+  id_producto int not null,
+  cantidad int not null default 1,
+  fecha_creacion timestamp null default current_timestamp,
+  unique key uq_carrito_producto (id_carrito, id_producto),
+  foreign key (id_carrito) references carritos (id_carrito) on delete cascade,
+  foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
 -- Estructura de tabla pedidos
-CREATE TABLE pedidos (
-  id_pedido int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_usuario int DEFAULT NULL,
-  nombre varchar(100) NOT NULL,
+create table pedidos (
+  id_pedido int not null auto_increment primary key,
+  id_usuario int default null,
+  nombre varchar(100) not null,
   notas text,
-  total decimal(10,2) NOT NULL,
-  estado enum('pendiente','preparando','listo','entregado','cancelado') NOT NULL DEFAULT 'pendiente',
-  fecha_realizacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario) ON DELETE SET NULL
+  total decimal(10,2) not null,
+  estado enum('pendiente','preparando','listo','entregado','cancelado') not null default 'pendiente',
+  fecha_realizacion timestamp null default current_timestamp,
+  foreign key (id_usuario) references usuarios (id_usuario) on delete set null
 );
 
 -- Estructura de tabla pedido_items
-CREATE TABLE pedido_items (
-  id_pedido_item int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_pedido int NOT NULL,
-  id_producto int DEFAULT NULL,
-  cantidad int NOT NULL,
-  precio_unitario decimal(10,2) NOT NULL,
-  FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE SET NULL
+create table pedido_items (
+  id_pedido_item int not null auto_increment primary key,
+  id_pedido int not null,
+  id_producto int default null,
+  cantidad int not null,
+  precio_unitario decimal(10,2) not null,
+  foreign key (id_pedido) references pedidos (id_pedido) on delete cascade,
+  foreign key (id_producto) references productos (id_producto) on delete set null
 );
 
 -- Estructura de tabla promociones (combos)
-CREATE TABLE promociones (
-  id_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(100) NOT NULL,
-  descripcion varchar(255) NOT NULL DEFAULT '',
+create table promociones (
+  id_promocion int not null auto_increment primary key,
+  nombre varchar(100) not null,
+  descripcion varchar(255) not null default '',
   descripcion_larga text,
-  precio decimal(10,2) NOT NULL,
-  fecha_inicio datetime NOT NULL,
-  fecha_fin datetime NOT NULL,
-  imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
-  disponibles int NOT NULL DEFAULT 0,
-  estado enum('pendiente','disponible','terminada','cancelada') NOT NULL DEFAULT 'disponible',
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+  precio decimal(10,2) not null,
+  fecha_inicio datetime not null,
+  fecha_fin datetime not null,
+  imagen varchar(255) not null default 'placeholder.png',
+  disponibles int not null default 0,
+  estado enum('pendiente','disponible','terminada','cancelada') not null default 'disponible',
+  fecha_creacion timestamp null default current_timestamp
 );
 
 -- Estructura de tabla carrito_promociones
-CREATE TABLE carrito_promociones (
-  id_carrito_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_carrito int NOT NULL,
-  id_promocion int NOT NULL,
-  cantidad int NOT NULL DEFAULT 1,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_carrito_promocion (id_carrito, id_promocion),
-  FOREIGN KEY (id_carrito) REFERENCES carritos (id_carrito) ON DELETE CASCADE,
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE CASCADE
+create table carrito_promociones (
+  id_carrito_promocion int not null auto_increment primary key,
+  id_carrito int not null,
+  id_promocion int not null,
+  cantidad int not null default 1,
+  fecha_creacion timestamp null default current_timestamp,
+  unique key uq_carrito_promocion (id_carrito, id_promocion),
+  foreign key (id_carrito) references carritos (id_carrito) on delete cascade,
+  foreign key (id_promocion) references promociones (id_promocion) on delete cascade
 );
 
 -- Relación N:M entre promociones y productos (con cantidad por combo)
-CREATE TABLE promocion_productos (
-  id_promocion int NOT NULL,
-  id_producto int NOT NULL,
-  cantidad int NOT NULL DEFAULT 1,
-  PRIMARY KEY (id_promocion, id_producto),
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
+create table promocion_productos (
+  id_promocion int not null,
+  id_producto int not null,
+  cantidad int not null default 1,
+  primary key (id_promocion, id_producto),
+  foreign key (id_promocion) references promociones (id_promocion) on delete cascade,
+  foreign key (id_producto) references productos (id_producto) on delete cascade
 );
 
 -- Promociones incluidas dentro de un pedido
-CREATE TABLE pedido_promociones (
-  id_pedido_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_pedido int NOT NULL,
-  id_promocion int DEFAULT NULL,
-  cantidad int NOT NULL DEFAULT 1,
-  FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE SET NULL
+create table pedido_promociones (
+  id_pedido_promocion int not null auto_increment primary key,
+  id_pedido int not null,
+  id_promocion int default null,
+  cantidad int not null default 1,
+  foreign key (id_pedido) references pedidos (id_pedido) on delete cascade,
+  foreign key (id_promocion) references promociones (id_promocion) on delete set null
 );
 
 -- Estructura de tabla ubicaciones (sucursales del café)
-CREATE TABLE ubicaciones (
-  id_ubicacion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  nombre varchar(100) NOT NULL,
-  direccion varchar(255) NOT NULL,
-  horario varchar(150) NOT NULL,
-  telefono varchar(20) DEFAULT '',
-  mapa_url varchar(500) NOT NULL,
-  imagen varchar(255) NOT NULL DEFAULT 'placeholder.png',
-  activo BOOLEAN NOT NULL DEFAULT TRUE,
-  fecha_creacion timestamp NULL DEFAULT CURRENT_TIMESTAMP
+create table ubicaciones (
+  id_ubicacion int not null auto_increment primary key,
+  nombre varchar(100) not null,
+  direccion varchar(255) not null,
+  horario varchar(150) not null,
+  telefono varchar(20) default '',
+  mapa_url varchar(500) not null,
+  imagen varchar(255) not null default 'placeholder.png',
+  activo boolean not null default true,
+  fecha_creacion timestamp null default current_timestamp
 );
 
 
 -- Usuario administrador inicial (admin@cafeteria4020.com / Admin1234)
-SET @aes_key = 'cafeteria4020';
-INSERT INTO usuarios (nombre, apellidos, email, password, estado, telefono, rol, acepta_terminos, acepta_notificaciones) VALUES
-  ('Admin', '40-20 Café', 'admin@cafeteria4020.com', 'Admin1234', 'Baja California Sur', '6120000000', 'admin', TRUE, FALSE);
+set @aes_key = 'cafeteria4020';
+insert into usuarios (nombre, apellidos, email, password, estado, telefono, rol, acepta_terminos, acepta_notificaciones) values
+  ('Admin', '40-20 Café', 'admin@cafeteria4020.com', 'Admin1234', 'Baja California Sur', '6120000000', 'admin', true, false);
 
 -- Datos iniciales de categorias
-INSERT INTO categorias (id_categoria, nombre, descripcion, icono, activo) VALUES
-  (1, 'bebidas frías', 'Opciones refrescantes y frappés', 'snowflake', TRUE),
-  (2, 'calientes', 'Café recién hecho para cada momento', 'coffee', TRUE),
-  (3, 'postres', 'Recién horneados para acompañar', 'cake-slice', TRUE),
-  (4, 'extras', 'Personaliza tu pedido a tu gusto', 'cup-soda', TRUE),
-  (5, 'snacks', 'Opciones saladas para acompañar tu bebida', 'sandwich', TRUE);
+insert into categorias (id_categoria, nombre, descripcion, icono, activo) values
+  (1, 'bebidas frías', 'Opciones refrescantes y frappés', 'snowflake', true),
+  (2, 'calientes', 'Café recién hecho para cada momento', 'coffee', true),
+  (3, 'postres', 'Recién horneados para acompañar', 'cake-slice', true),
+  (4, 'extras', 'Personaliza tu pedido a tu gusto', 'cup-soda', true),
+  (5, 'snacks', 'Opciones saladas para acompañar tu bebida', 'sandwich', true);
 
 -- Datos iniciales de productos
-INSERT INTO productos (id_producto, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, estado) VALUES
+insert into productos (id_producto, nombre, precio, unidad_medida, disponibles, descripcion, descripcion_larga, estado) values
   (1, 'Coldbrew', 50.00, 'c/u', 18, 'concentrado fuerte de café en frio', 'Extracción lenta en frío durante más de 16 horas con granos seleccionados de tueste medio. Ofrece un perfil suave, baja acidez y notas intensas a cacao y caramelo, servido sobre hielo.', 'activo'),
   (2, 'Frapucchino', 80.00, 'c/u', 14, 'capucchino frio con mucho hielo', 'Bebida helada batida al momento con espresso recién extraído, leche cremosa y hielo triturado. Coronada con crema batida ligera y un toque de jarabe de chocolate.', 'activo'),
   (3, 'Limonada', 35.00, 'c/u', 25, 'puede ser mineral o natural', 'Refrescante combinación de jugo de limón recién exprimido con el equilibrio justo de dulzor. Disponible con agua natural purificada o agua mineral burbujeante sobre abundante hielo.', 'activo'),
@@ -216,7 +216,7 @@ INSERT INTO productos (id_producto, nombre, precio, unidad_medida, disponibles, 
   (32, 'Bagel', 65.00, 'c/u', 12, 'Pan bagel tostado con queso crema', 'Bagel artesanal recién horneado, ligeramente tostado y servido con queso crema suave.', 'activo');
 
 -- Relación inicial producto_categoria
-INSERT INTO producto_categoria (id_producto, id_categoria) VALUES
+insert into producto_categoria (id_producto, id_categoria) values
   (1, 1),
   (2, 1),
   (3, 1),
@@ -251,7 +251,7 @@ INSERT INTO producto_categoria (id_producto, id_categoria) VALUES
   (32, 5);
 
 -- Imágenes iniciales de producto_imagenes
-INSERT INTO producto_imagenes (id_producto, url, orden) VALUES
+insert into producto_imagenes (id_producto, url, orden) values
   (1, 'coldbrew.png', 1),
   (1, 'coldbrew_2.png', 2),
   (1, 'coldbrew_3.png', 3),
@@ -446,12 +446,12 @@ INSERT INTO producto_imagenes (id_producto, url, orden) VALUES
   (32, 'placeholder.png', 6);
 
 -- Datos iniciales de promociones (combos estilo Cinépolis)
-INSERT INTO promociones (id_promocion, nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, estado) VALUES
-  (1, 'Combo Mañanero 40-20', '1 Latte + 1 Bagel recién tostado a precio especial', 'Arranca tu día con nuestro clásico Latte caliente de leche texturizada acompañado de un Bagel artesanal recién tostado con queso crema suave.', 95.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, 'disponible'),
-  (2, 'Combo Dúo Frío', '2 Frapucchinos + 2 Conchas tradicionales para compartir', 'Ideal para compartir una tarde fresca: incluye dos Frapucchinos batidos al momento con crema batida y dos Conchas recién horneadas de vainilla o chocolate.', 175.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, 'disponible'),
-  (3, 'Combo Tarde Dulce', '1 Coldbrew + 1 Pay de Queso + 1 Cupcake artesanal', 'La combinación perfecta entre notas intensas de nuestro Coldbrew extraído por 16 horas, una rebanada de Pay de Queso con frutos rojos y un Cupcake de vainilla.', 105.00, NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 90 DAY, 'disponible');
+insert into promociones (id_promocion, nombre, descripcion, descripcion_larga, precio, fecha_inicio, fecha_fin, estado) values
+  (1, 'Combo Mañanero 40-20', '1 Latte + 1 Bagel recién tostado a precio especial', 'Arranca tu día con nuestro clásico Latte caliente de leche texturizada acompañado de un Bagel artesanal recién tostado con queso crema suave.', 95.00, now() - interval 1 day, now() + interval 90 day, 'disponible'),
+  (2, 'Combo Dúo Frío', '2 Frapucchinos + 2 Conchas tradicionales para compartir', 'Ideal para compartir una tarde fresca: incluye dos Frapucchinos batidos al momento con crema batida y dos Conchas recién horneadas de vainilla o chocolate.', 175.00, now() - interval 1 day, now() + interval 90 day, 'disponible'),
+  (3, 'Combo Tarde Dulce', '1 Coldbrew + 1 Pay de Queso + 1 Cupcake artesanal', 'La combinación perfecta entre notas intensas de nuestro Coldbrew extraído por 16 horas, una rebanada de Pay de Queso con frutos rojos y un Cupcake de vainilla.', 105.00, now() - interval 1 day, now() + interval 90 day, 'disponible');
 
-INSERT INTO promocion_productos (id_promocion, id_producto, cantidad) VALUES
+insert into promocion_productos (id_promocion, id_producto, cantidad) values
   (1, 7, 1),
   (1, 32, 1),
   (2, 2, 2),
@@ -461,585 +461,585 @@ INSERT INTO promocion_productos (id_promocion, id_producto, cantidad) VALUES
   (3, 18, 1);
 
 -- Datos iniciales de ubicaciones
-INSERT INTO ubicaciones (id_ubicacion, nombre, direccion, horario, telefono, mapa_url, imagen, activo) VALUES
-  (1, 'Sucursal Malecón', 'Paseo Álvaro Obregón #420, Zona Centro, La Paz, B.C.S.', 'Lunes a Domingo: 7:00 AM - 10:00 PM', '6121310955', 'https://www.google.com/maps/search/?api=1&query=Malecon+La+Paz+Baja+California+Sur', 'placeholder.png', TRUE),
-  (2, 'Sucursal Centro Histórico', 'Calle Francisco I. Madero #115, Centro, La Paz, B.C.S.', 'Lunes a Sábado: 7:30 AM - 9:30 PM', '6121204020', 'https://www.google.com/maps/search/?api=1&query=Centro+Historico+La+Paz+Baja+California+Sur', 'placeholder.png', TRUE),
-  (3, 'Sucursal Universidad', 'Blvd. Forjadores de Sudcalifornia #3010, Mezquitito, La Paz, B.C.S.', 'Lunes a Viernes: 6:30 AM - 9:00 PM · Sáb: 8:00 AM - 4:00 PM', '6121454020', 'https://www.google.com/maps/search/?api=1&query=UABCS+La+Paz+Baja+California+Sur', 'placeholder.png', TRUE);
+insert into ubicaciones (id_ubicacion, nombre, direccion, horario, telefono, mapa_url, imagen, activo) values
+  (1, 'Sucursal Malecón', 'Paseo Álvaro Obregón #420, Zona Centro, La Paz, B.C.S.', 'Lunes a Domingo: 7:00 AM - 10:00 PM', '6121310955', 'https://www.google.com/maps/search/?api=1&query=Malecon+La+Paz+Baja+California+Sur', 'placeholder.png', true),
+  (2, 'Sucursal Centro Histórico', 'Calle Francisco I. Madero #115, Centro, La Paz, B.C.S.', 'Lunes a Sábado: 7:30 AM - 9:30 PM', '6121204020', 'https://www.google.com/maps/search/?api=1&query=Centro+Historico+La+Paz+Baja+California+Sur', 'placeholder.png', true),
+  (3, 'Sucursal Universidad', 'Blvd. Forjadores de Sudcalifornia #3010, Mezquitito, La Paz, B.C.S.', 'Lunes a Viernes: 6:30 AM - 9:00 PM · Sáb: 8:00 AM - 4:00 PM', '6121454020', 'https://www.google.com/maps/search/?api=1&query=UABCS+La+Paz+Baja+California+Sur', 'placeholder.png', true);
 
 -- Procedimiento para obtener solo secciones activas que tienen productos asociados
-DELIMITER $$
-CREATE PROCEDURE obtenerSeccionesActivas()
-BEGIN
-  SELECT c.id_categoria, c.nombre, c.descripcion, c.icono
-  FROM categorias c
-  INNER JOIN producto_categoria pc ON pc.id_categoria = c.id_categoria
-  INNER JOIN productos p ON p.id_producto = pc.id_producto
-  WHERE c.activo = TRUE AND p.estado = 'activo'
-  GROUP BY c.id_categoria, c.nombre, c.descripcion, c.icono
-  ORDER BY c.id_categoria;
-END $$
-DELIMITER ;
+delimiter $$
+create procedure obtenerSeccionesActivas()
+begin
+  select c.id_categoria, c.nombre, c.descripcion, c.icono
+  from categorias c
+  inner join producto_categoria pc on pc.id_categoria = c.id_categoria
+  inner join productos p on p.id_producto = pc.id_producto
+  where c.activo = true and p.estado = 'activo'
+  group by c.id_categoria, c.nombre, c.descripcion, c.icono
+  order by c.id_categoria;
+end $$
+delimiter ;
 
 -- Protocolo de seguridad: hash de contrase�a (SHA-256) y cifrado de tel�fono (AES-256)
-SET SESSION block_encryption_mode = 'aes-256-ecb';
+set session block_encryption_mode = 'aes-256-ecb';
 
-DELIMITER $$
-CREATE TRIGGER proteger_usuario_insert
-BEFORE INSERT ON usuarios
-FOR EACH ROW
-BEGIN
-  IF @aes_key IS NULL OR @aes_key = '' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Clave de cifrado @aes_key no configurada en la sesión';
-  END IF;
-  SET NEW.password = SHA2(NEW.password, 256);
-  SET NEW.telefono = AES_ENCRYPT(NEW.telefono, @aes_key);
-END $$
-DELIMITER ;
+delimiter $$
+create trigger proteger_usuario_insert
+before insert on usuarios
+for each row
+begin
+  if @aes_key is null or @aes_key = '' then
+    signal sqlstate '45000' set message_text = 'Clave de cifrado @aes_key no configurada en la sesión';
+  end if;
+  set new.password = sha2(new.password, 256);
+  set new.telefono = aes_encrypt(new.telefono, @aes_key);
+end $$
+delimiter ;
 
-DELIMITER $$
-CREATE TRIGGER proteger_usuario_update
-BEFORE UPDATE ON usuarios
-FOR EACH ROW
-BEGIN
-  IF NEW.password <> OLD.password THEN
-    SET NEW.password = SHA2(NEW.password, 256);
-  END IF;
-  IF NEW.telefono <> OLD.telefono THEN
-    IF @aes_key IS NULL OR @aes_key = '' THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Clave de cifrado @aes_key no configurada en la sesión';
-    END IF;
-    SET NEW.telefono = AES_ENCRYPT(NEW.telefono, @aes_key);
-  END IF;
-END $$
-DELIMITER ;
+delimiter $$
+create trigger proteger_usuario_update
+before update on usuarios
+for each row
+begin
+  if new.password <> old.password then
+    set new.password = sha2(new.password, 256);
+  end if;
+  if new.telefono <> old.telefono then
+    if @aes_key is null or @aes_key = '' then
+      signal sqlstate '45000' set message_text = 'Clave de cifrado @aes_key no configurada en la sesión';
+    end if;
+    set new.telefono = aes_encrypt(new.telefono, @aes_key);
+  end if;
+end $$
+delimiter ;
 
-DELIMITER $$
-CREATE PROCEDURE verificar_contrasena(
-  IN email_dado varchar(150),
-  IN contrasena_verificar varchar(255)
+delimiter $$
+create procedure verificar_contrasena(
+  in email_dado varchar(150),
+  in contrasena_verificar varchar(255)
 )
-BEGIN
-  DECLARE contrasena_usuario char(64);
-  SET contrasena_usuario = (SELECT password FROM usuarios WHERE email = email_dado);
-  IF contrasena_usuario IS NULL THEN
-    SELECT 'El usuario no existe' AS resultado;
-  ELSEIF contrasena_usuario = SHA2(contrasena_verificar, 256) THEN
-    SELECT 'Contrase�a v�lida' AS resultado;
-  ELSE
-    SELECT 'Contrase�a incorrecta' AS resultado;
-  END IF;
-END $$
-DELIMITER ;
+begin
+  declare contrasena_usuario char(64);
+  set contrasena_usuario = (select password from usuarios where email = email_dado);
+  if contrasena_usuario is null then
+    select 'El usuario no existe' as resultado;
+  elseif contrasena_usuario = sha2(contrasena_verificar, 256) then
+    select 'Contrase�a v�lida' as resultado;
+  else
+    select 'Contrase�a incorrecta' as resultado;
+  end if;
+end $$
+delimiter ;
 
-DELIMITER $$
-CREATE PROCEDURE ver_usuarios_descifrados()
-BEGIN
-  SET SESSION block_encryption_mode = 'aes-256-ecb';
-  SELECT
+delimiter $$
+create procedure ver_usuarios_descifrados()
+begin
+  set session block_encryption_mode = 'aes-256-ecb';
+  select
     id,
     nombre,
     apellidos,
     email,
-    CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
+    cast(aes_decrypt(telefono, @aes_key) as char) as telefono,
     estado,
     rol,
     acepta_terminos,
     acepta_notificaciones,
     activo,
-    fecha_creacion AS creado_en
-  FROM usuarios;
-END $$
-DELIMITER ;
+    fecha_creacion as creado_en
+  from usuarios;
+end $$
+delimiter ;
 
-DELIMITER $$
-CREATE PROCEDURE ver_usuario_descifrado(
-  IN email_dado varchar(150)
+delimiter $$
+create procedure ver_usuario_descifrado(
+  in email_dado varchar(150)
 )
-BEGIN
-  SET SESSION block_encryption_mode = 'aes-256-ecb';
-  SELECT
+begin
+  set session block_encryption_mode = 'aes-256-ecb';
+  select
     id,
     nombre,
     apellidos,
     email,
-    CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
+    cast(aes_decrypt(telefono, @aes_key) as char) as telefono,
     estado,
     rol,
     acepta_terminos,
     acepta_notificaciones,
     activo,
-    fecha_creacion AS creado_en
-  FROM usuarios
-  WHERE email = email_dado;
-END $$
-DELIMITER ;
-DELIMITER $$
-CREATE PROCEDURE iniciar_sesion(
-  IN email_dado varchar(150),
-  IN contrasena_verificar varchar(255)
+    fecha_creacion as creado_en
+  from usuarios
+  where email = email_dado;
+end $$
+delimiter ;
+delimiter $$
+create procedure iniciar_sesion(
+  in email_dado varchar(150),
+  in contrasena_verificar varchar(255)
 )
-BEGIN
-  DECLARE usuario_id int DEFAULT NULL;
-  DECLARE contrasena_guardada char(64) DEFAULT NULL;
+begin
+  declare usuario_id int default null;
+  declare contrasena_guardada char(64) default null;
 
-  SELECT id_usuario, password
-  INTO usuario_id, contrasena_guardada
-  FROM usuarios
-  WHERE email = email_dado AND activo = TRUE
-  LIMIT 1;
+  select id_usuario, password
+  into usuario_id, contrasena_guardada
+  from usuarios
+  where email = email_dado and activo = true
+  limit 1;
 
-  IF usuario_id IS NULL THEN
-    SELECT 'El usuario no existe' AS resultado;
-  ELSEIF contrasena_guardada <> SHA2(contrasena_verificar, 256) THEN
-    SELECT 'Contraseña incorrecta' AS resultado;
-  ELSE
-    SET SESSION block_encryption_mode = 'aes-256-ecb';
-    SELECT
-      'OK' AS resultado,
+  if usuario_id is null then
+    select 'El usuario no existe' as resultado;
+  elseif contrasena_guardada <> sha2(contrasena_verificar, 256) then
+    select 'Contraseña incorrecta' as resultado;
+  else
+    set session block_encryption_mode = 'aes-256-ecb';
+    select
+      'OK' as resultado,
       id_usuario,
       nombre,
       apellidos,
       email,
-      CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
+      cast(aes_decrypt(telefono, @aes_key) as char) as telefono,
       estado,
       rol,
       acepta_notificaciones,
       fecha_creacion
-    FROM usuarios
-    WHERE id_usuario = usuario_id;
-  END IF;
-END $$
-DELIMITER ;
+    from usuarios
+    where id_usuario = usuario_id;
+  end if;
+end $$
+delimiter ;
 
 
 -- Transacción para eliminar usuario, devolver stock de pedidos pendientes y cancelarlos
-DELIMITER $$
-CREATE PROCEDURE eliminar_usuario(IN uid int)
-BEGIN
-  DECLARE EXIT HANDLER FOR SQLEXCEPTION
-  BEGIN
-    ROLLBACK;
-    RESIGNAL;
-  END;
+delimiter $$
+create procedure eliminar_usuario(in uid int)
+begin
+  declare exit handler for sqlexception
+  begin
+    rollback;
+    resignal;
+  end;
 
-  START TRANSACTION;
+  start transaction;
 
-  UPDATE productos p
-  INNER JOIN (
-    SELECT producto_id, SUM(cant) AS total_devolver
-    FROM (
-      SELECT pi.id_producto AS producto_id, pi.cantidad AS cant
-      FROM pedido_items pi
-      INNER JOIN pedidos ped ON ped.id_pedido = pi.id_pedido
-      WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
-      UNION ALL
-      SELECT ppr.id_producto AS producto_id, (pp.cantidad * ppr.cantidad) AS cant
-      FROM pedido_promociones pp
-      INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
-      INNER JOIN pedidos ped ON ped.id_pedido = pp.id_pedido
-      WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
+  update productos p
+  inner join (
+    select producto_id, sum(cant) as total_devolver
+    from (
+      select pi.id_producto as producto_id, pi.cantidad as cant
+      from pedido_items pi
+      inner join pedidos ped on ped.id_pedido = pi.id_pedido
+      where ped.id_usuario = uid and ped.estado = 'pendiente'
+      union all
+      select ppr.id_producto as producto_id, (pp.cantidad * ppr.cantidad) as cant
+      from pedido_promociones pp
+      inner join promocion_productos ppr on ppr.id_promocion = pp.id_promocion
+      inner join pedidos ped on ped.id_pedido = pp.id_pedido
+      where ped.id_usuario = uid and ped.estado = 'pendiente'
     ) dev_union
-    GROUP BY producto_id
-  ) dev ON dev.producto_id = p.id_producto
-  SET p.disponibles = p.disponibles + dev.total_devolver;
+    group by producto_id
+  ) dev on dev.producto_id = p.id_producto
+  set p.disponibles = p.disponibles + dev.total_devolver;
 
-  UPDATE pedidos
-  SET estado = 'cancelado'
-  WHERE id_usuario = uid AND estado = 'pendiente';
+  update pedidos
+  set estado = 'cancelado'
+  where id_usuario = uid and estado = 'pendiente';
 
-  DELETE FROM usuarios WHERE id_usuario = uid;
+  delete from usuarios where id_usuario = uid;
 
-  COMMIT;
-END $$
-DELIMITER ;
+  commit;
+end $$
+delimiter ;
 
 
 -- Transacción para realizar un pedido (productos individuales y combos), descontar stock y registrar ítems
-DELIMITER $$
-CREATE PROCEDURE realizar_pedido(
-  IN cid int,
-  IN uid int,
-  IN nombre_pedido varchar(100),
-  IN notas_pedido text
+delimiter $$
+create procedure realizar_pedido(
+  in cid int,
+  in uid int,
+  in nombre_pedido varchar(100),
+  in notas_pedido text
 )
-BEGIN
-  DECLARE nuevo_pedido_id int;
-  DECLARE total_productos decimal(10,2) DEFAULT 0.00;
-  DECLARE total_promos decimal(10,2) DEFAULT 0.00;
-  DECLARE total_calculado decimal(10,2) DEFAULT 0.00;
-  DECLARE items_solicitados int DEFAULT 0;
-  DECLARE prods_validos int DEFAULT 0;
-  DECLARE promos_validas int DEFAULT 0;
-  DECLARE promos_fuera_fecha int DEFAULT 0;
-  DECLARE sin_stock int DEFAULT 0;
+begin
+  declare nuevo_pedido_id int;
+  declare total_productos decimal(10,2) default 0.00;
+  declare total_promos decimal(10,2) default 0.00;
+  declare total_calculado decimal(10,2) default 0.00;
+  declare items_solicitados int default 0;
+  declare prods_validos int default 0;
+  declare promos_validas int default 0;
+  declare promos_fuera_fecha int default 0;
+  declare sin_stock int default 0;
 
-  DECLARE EXIT HANDLER FOR SQLEXCEPTION
-  BEGIN
-    ROLLBACK;
-    RESIGNAL;
-  END;
+  declare exit handler for sqlexception
+  begin
+    rollback;
+    resignal;
+  end;
 
-  START TRANSACTION;
+  start transaction;
 
-  SET items_solicitados = (SELECT COUNT(*) FROM carrito_items WHERE id_carrito = cid)
-                        + (SELECT COUNT(*) FROM carrito_promociones WHERE id_carrito = cid);
-  IF items_solicitados = 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El carrito no puede estar vacío';
-  END IF;
+  set items_solicitados = (select count(*) from carrito_items where id_carrito = cid)
+                        + (select count(*) from carrito_promociones where id_carrito = cid);
+  if items_solicitados = 0 then
+    signal sqlstate '45000' set message_text = 'El carrito no puede estar vacío';
+  end if;
 
-  SELECT COUNT(*) INTO prods_validos
-  FROM carrito_items ci
-  INNER JOIN productos p ON p.id_producto = ci.id_producto AND p.estado = 'activo'
-  WHERE ci.id_carrito = cid AND ci.cantidad > 0;
+  select count(*) into prods_validos
+  from carrito_items ci
+  inner join productos p on p.id_producto = ci.id_producto and p.estado = 'activo'
+  where ci.id_carrito = cid and ci.cantidad > 0;
 
-  SELECT COUNT(*) INTO promos_validas
-  FROM carrito_promociones cp
-  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
-    AND pr.estado IN ('pendiente', 'disponible')
-    AND NOW() BETWEEN pr.fecha_inicio AND pr.fecha_fin
-  WHERE cp.id_carrito = cid
-    AND cp.cantidad > 0
-    AND EXISTS (SELECT 1 FROM promocion_productos pp WHERE pp.id_promocion = pr.id_promocion);
+  select count(*) into promos_validas
+  from carrito_promociones cp
+  inner join promociones pr on pr.id_promocion = cp.id_promocion
+    and pr.estado in ('pendiente', 'disponible')
+    and now() between pr.fecha_inicio and pr.fecha_fin
+  where cp.id_carrito = cid
+    and cp.cantidad > 0
+    and exists (select 1 from promocion_productos pp where pp.id_promocion = pr.id_promocion);
 
-  IF (prods_validos + promos_validas) <> items_solicitados THEN
-    SELECT COUNT(*) INTO promos_fuera_fecha
-    FROM carrito_promociones cp
-    INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion AND pr.estado <> 'cancelada'
-    WHERE cp.id_carrito = cid AND NOW() NOT BETWEEN pr.fecha_inicio AND pr.fecha_fin;
+  if (prods_validos + promos_validas) <> items_solicitados then
+    select count(*) into promos_fuera_fecha
+    from carrito_promociones cp
+    inner join promociones pr on pr.id_promocion = cp.id_promocion and pr.estado <> 'cancelada'
+    where cp.id_carrito = cid and now() not between pr.fecha_inicio and pr.fecha_fin;
 
-    IF promos_fuera_fecha > 0 THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Una o más promociones del carrito no están vigentes actualmente';
-    END IF;
+    if promos_fuera_fecha > 0 then
+      signal sqlstate '45000' set message_text = 'Una o más promociones del carrito no están vigentes actualmente';
+    end if;
 
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Uno o más productos, promociones o cantidades son inválidos';
-  END IF;
+    signal sqlstate '45000' set message_text = 'Uno o más productos, promociones o cantidades son inválidos';
+  end if;
 
-  SELECT COUNT(*) INTO sin_stock
-  FROM (
-    SELECT producto_id, SUM(cant) AS total_pedida
-    FROM (
-      SELECT ci.id_producto AS producto_id, ci.cantidad AS cant
-      FROM carrito_items ci
-      WHERE ci.id_carrito = cid
-      UNION ALL
-      SELECT pp.id_producto AS producto_id, (cp.cantidad * pp.cantidad) AS cant
-      FROM carrito_promociones cp
-      INNER JOIN promocion_productos pp ON pp.id_promocion = cp.id_promocion
-      WHERE cp.id_carrito = cid
+  select count(*) into sin_stock
+  from (
+    select producto_id, sum(cant) as total_pedida
+    from (
+      select ci.id_producto as producto_id, ci.cantidad as cant
+      from carrito_items ci
+      where ci.id_carrito = cid
+      union all
+      select pp.id_producto as producto_id, (cp.cantidad * pp.cantidad) as cant
+      from carrito_promociones cp
+      inner join promocion_productos pp on pp.id_promocion = cp.id_promocion
+      where cp.id_carrito = cid
     ) demanda
-    GROUP BY producto_id
+    group by producto_id
   ) req
-  INNER JOIN productos p ON p.id_producto = req.producto_id
-  WHERE p.disponibles < req.total_pedida OR p.estado <> 'activo';
+  inner join productos p on p.id_producto = req.producto_id
+  where p.disponibles < req.total_pedida or p.estado <> 'activo';
 
-  IF sin_stock > 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No hay suficientes existencias para cubrir los productos o combos del pedido';
-  END IF;
+  if sin_stock > 0 then
+    signal sqlstate '45000' set message_text = 'No hay suficientes existencias para cubrir los productos o combos del pedido';
+  end if;
 
-  SELECT IFNULL(SUM(p.precio * ci.cantidad), 0.00) INTO total_productos
-  FROM carrito_items ci
-  INNER JOIN productos p ON p.id_producto = ci.id_producto
-  WHERE ci.id_carrito = cid;
+  select ifnull(sum(p.precio * ci.cantidad), 0.00) into total_productos
+  from carrito_items ci
+  inner join productos p on p.id_producto = ci.id_producto
+  where ci.id_carrito = cid;
 
-  SELECT IFNULL(SUM(pr.precio * cp.cantidad), 0.00) INTO total_promos
-  FROM carrito_promociones cp
-  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
-  WHERE cp.id_carrito = cid;
+  select ifnull(sum(pr.precio * cp.cantidad), 0.00) into total_promos
+  from carrito_promociones cp
+  inner join promociones pr on pr.id_promocion = cp.id_promocion
+  where cp.id_carrito = cid;
 
-  SET total_calculado = total_productos + total_promos;
+  set total_calculado = total_productos + total_promos;
 
-  INSERT INTO pedidos (id_usuario, nombre, notas, total, estado)
-  VALUES (uid, nombre_pedido, notas_pedido, total_calculado, 'pendiente');
-  SET nuevo_pedido_id = LAST_INSERT_ID();
+  insert into pedidos (id_usuario, nombre, notas, total, estado)
+  values (uid, nombre_pedido, notas_pedido, total_calculado, 'pendiente');
+  set nuevo_pedido_id = last_insert_id();
 
-  INSERT INTO pedido_items (id_pedido, id_producto, cantidad, precio_unitario)
-  SELECT nuevo_pedido_id, p.id_producto, ci.cantidad, p.precio
-  FROM carrito_items ci
-  INNER JOIN productos p ON p.id_producto = ci.id_producto
-  WHERE ci.id_carrito = cid;
+  insert into pedido_items (id_pedido, id_producto, cantidad, precio_unitario)
+  select nuevo_pedido_id, p.id_producto, ci.cantidad, p.precio
+  from carrito_items ci
+  inner join productos p on p.id_producto = ci.id_producto
+  where ci.id_carrito = cid;
 
-  INSERT INTO pedido_promociones (id_pedido, id_promocion, cantidad)
-  SELECT nuevo_pedido_id, pr.id_promocion, cp.cantidad
-  FROM carrito_promociones cp
-  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
-  WHERE cp.id_carrito = cid;
+  insert into pedido_promociones (id_pedido, id_promocion, cantidad)
+  select nuevo_pedido_id, pr.id_promocion, cp.cantidad
+  from carrito_promociones cp
+  inner join promociones pr on pr.id_promocion = cp.id_promocion
+  where cp.id_carrito = cid;
 
-  UPDATE productos p
-  INNER JOIN (
-    SELECT producto_id, SUM(cant) AS total_pedida
-    FROM (
-      SELECT ci.id_producto AS producto_id, ci.cantidad AS cant
-      FROM carrito_items ci
-      WHERE ci.id_carrito = cid
-      UNION ALL
-      SELECT pp.id_producto AS producto_id, (cp.cantidad * pp.cantidad) AS cant
-      FROM carrito_promociones cp
-      INNER JOIN promocion_productos pp ON pp.id_promocion = cp.id_promocion
-      WHERE cp.id_carrito = cid
+  update productos p
+  inner join (
+    select producto_id, sum(cant) as total_pedida
+    from (
+      select ci.id_producto as producto_id, ci.cantidad as cant
+      from carrito_items ci
+      where ci.id_carrito = cid
+      union all
+      select pp.id_producto as producto_id, (cp.cantidad * pp.cantidad) as cant
+      from carrito_promociones cp
+      inner join promocion_productos pp on pp.id_promocion = cp.id_promocion
+      where cp.id_carrito = cid
     ) demanda
-    GROUP BY producto_id
-  ) req ON req.producto_id = p.id_producto
-  SET p.disponibles = p.disponibles - req.total_pedida;
+    group by producto_id
+  ) req on req.producto_id = p.id_producto
+  set p.disponibles = p.disponibles - req.total_pedida;
 
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = pr.id_promocion
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = pr.id_promocion
   ), 0)
-  WHERE pr.id_promocion IN (
-    SELECT DISTINCT pp2.id_promocion
-    FROM promocion_productos pp2
-    WHERE pp2.id_producto IN (
-      SELECT producto_id FROM (
-        SELECT ci.id_producto AS producto_id
-        FROM carrito_items ci
-        WHERE ci.id_carrito = cid
-        UNION
-        SELECT pp3.id_producto AS producto_id
-        FROM carrito_promociones cp
-        INNER JOIN promocion_productos pp3 ON pp3.id_promocion = cp.id_promocion
-        WHERE cp.id_carrito = cid
+  where pr.id_promocion in (
+    select distinct pp2.id_promocion
+    from promocion_productos pp2
+    where pp2.id_producto in (
+      select producto_id from (
+        select ci.id_producto as producto_id
+        from carrito_items ci
+        where ci.id_carrito = cid
+        union
+        select pp3.id_producto as producto_id
+        from carrito_promociones cp
+        inner join promocion_productos pp3 on pp3.id_promocion = cp.id_promocion
+        where cp.id_carrito = cid
       ) prod_afectados
     )
   );
 
-  DELETE FROM carrito_items WHERE id_carrito = cid;
-  DELETE FROM carrito_promociones WHERE id_carrito = cid;
-  IF uid IS NULL THEN
-    DELETE FROM carritos WHERE id_carrito = cid;
-  END IF;
+  delete from carrito_items where id_carrito = cid;
+  delete from carrito_promociones where id_carrito = cid;
+  if uid is null then
+    delete from carritos where id_carrito = cid;
+  end if;
 
-  COMMIT;
+  commit;
 
-  SELECT nuevo_pedido_id, total_calculado;
-END $$
+  select nuevo_pedido_id, total_calculado;
+end $$
 
-DROP PROCEDURE IF EXISTS cancelar_pedido $$
-CREATE PROCEDURE cancelar_pedido(IN pid int)
-BEGIN
-  DECLARE estado_actual varchar(20) DEFAULT NULL;
+drop procedure if exists cancelar_pedido $$
+create procedure cancelar_pedido(in pid int)
+begin
+  declare estado_actual varchar(20) default null;
 
-  DECLARE EXIT HANDLER FOR SQLEXCEPTION
-  BEGIN
-    ROLLBACK;
-    RESIGNAL;
-  END;
+  declare exit handler for sqlexception
+  begin
+    rollback;
+    resignal;
+  end;
 
-  START TRANSACTION;
+  start transaction;
 
-  SELECT estado INTO estado_actual
-  FROM pedidos
-  WHERE id_pedido = pid
-  FOR UPDATE;
+  select estado into estado_actual
+  from pedidos
+  where id_pedido = pid
+  for update;
 
-  IF estado_actual IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Pedido no encontrado';
-  END IF;
+  if estado_actual is null then
+    signal sqlstate '45000' set message_text = 'Pedido no encontrado';
+  end if;
 
-  IF estado_actual IN ('entregado', 'cancelado') THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Este pedido ya finalizó y no puede cancelarse';
-  END IF;
+  if estado_actual in ('entregado', 'cancelado') then
+    signal sqlstate '45000' set message_text = 'Este pedido ya finalizó y no puede cancelarse';
+  end if;
 
-  UPDATE productos p
-  INNER JOIN (
-    SELECT producto_id, SUM(cant) AS total_devolver
-    FROM (
-      SELECT pi.id_producto AS producto_id, pi.cantidad AS cant
-      FROM pedido_items pi
-      WHERE pi.id_pedido = pid
-      UNION ALL
-      SELECT ppr.id_producto AS producto_id, (pp.cantidad * ppr.cantidad) AS cant
-      FROM pedido_promociones pp
-      INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
-      WHERE pp.id_pedido = pid
+  update productos p
+  inner join (
+    select producto_id, sum(cant) as total_devolver
+    from (
+      select pi.id_producto as producto_id, pi.cantidad as cant
+      from pedido_items pi
+      where pi.id_pedido = pid
+      union all
+      select ppr.id_producto as producto_id, (pp.cantidad * ppr.cantidad) as cant
+      from pedido_promociones pp
+      inner join promocion_productos ppr on ppr.id_promocion = pp.id_promocion
+      where pp.id_pedido = pid
     ) dev_union
-    GROUP BY producto_id
-  ) dev ON dev.producto_id = p.id_producto
-  SET p.disponibles = p.disponibles + dev.total_devolver;
+    group by producto_id
+  ) dev on dev.producto_id = p.id_producto
+  set p.disponibles = p.disponibles + dev.total_devolver;
 
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = pr.id_promocion
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = pr.id_promocion
   ), 0);
 
-  UPDATE pedidos
-  SET estado = 'cancelado'
-  WHERE id_pedido = pid;
+  update pedidos
+  set estado = 'cancelado'
+  where id_pedido = pid;
 
-  COMMIT;
-END $$
+  commit;
+end $$
 
-DROP TRIGGER IF EXISTS trg_promociones_before_insert $$
-CREATE TRIGGER trg_promociones_before_insert
-BEFORE INSERT ON promociones
-FOR EACH ROW
-BEGIN
-  SET NEW.disponibles = 0;
-END $$
+drop trigger if exists trg_promociones_before_insert $$
+create trigger trg_promociones_before_insert
+before insert on promociones
+for each row
+begin
+  set new.disponibles = 0;
+end $$
 
-DROP TRIGGER IF EXISTS trg_promocion_productos_after_insert $$
-CREATE TRIGGER trg_promocion_productos_after_insert
-AFTER INSERT ON promocion_productos
-FOR EACH ROW
-BEGIN
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = NEW.id_promocion
+drop trigger if exists trg_promocion_productos_after_insert $$
+create trigger trg_promocion_productos_after_insert
+after insert on promocion_productos
+for each row
+begin
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = new.id_promocion
   ), 0)
-  WHERE pr.id_promocion = NEW.id_promocion;
-END $$
+  where pr.id_promocion = new.id_promocion;
+end $$
 
-DROP TRIGGER IF EXISTS trg_promocion_productos_after_update $$
-CREATE TRIGGER trg_promocion_productos_after_update
-AFTER UPDATE ON promocion_productos
-FOR EACH ROW
-BEGIN
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = NEW.id_promocion
+drop trigger if exists trg_promocion_productos_after_update $$
+create trigger trg_promocion_productos_after_update
+after update on promocion_productos
+for each row
+begin
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = new.id_promocion
   ), 0)
-  WHERE pr.id_promocion = NEW.id_promocion;
-END $$
+  where pr.id_promocion = new.id_promocion;
+end $$
 
-DROP TRIGGER IF EXISTS trg_promocion_productos_after_delete $$
-CREATE TRIGGER trg_promocion_productos_after_delete
-AFTER DELETE ON promocion_productos
-FOR EACH ROW
-BEGIN
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = OLD.id_promocion
+drop trigger if exists trg_promocion_productos_after_delete $$
+create trigger trg_promocion_productos_after_delete
+after delete on promocion_productos
+for each row
+begin
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = old.id_promocion
   ), 0)
-  WHERE pr.id_promocion = OLD.id_promocion;
-END $$
+  where pr.id_promocion = old.id_promocion;
+end $$
 
-DROP TRIGGER IF EXISTS trg_productos_after_update_disponibles $$
-CREATE TRIGGER trg_productos_after_update_disponibles
-AFTER UPDATE ON productos
-FOR EACH ROW
-BEGIN
-  IF NEW.disponibles <> OLD.disponibles THEN
-    UPDATE promociones pr
-    SET pr.disponibles = IFNULL((
-      SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-      FROM promocion_productos pp
-      INNER JOIN productos p ON p.id_producto = pp.id_producto
-      WHERE pp.id_promocion = pr.id_promocion
+drop trigger if exists trg_productos_after_update_disponibles $$
+create trigger trg_productos_after_update_disponibles
+after update on productos
+for each row
+begin
+  if new.disponibles <> old.disponibles then
+    update promociones pr
+    set pr.disponibles = ifnull((
+      select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+      from promocion_productos pp
+      inner join productos p on p.id_producto = pp.id_producto
+      where pp.id_promocion = pr.id_promocion
     ), 0)
-    WHERE pr.id_promocion IN (
-      SELECT id_promocion FROM promocion_productos WHERE id_producto = NEW.id_producto
+    where pr.id_promocion in (
+      select id_promocion from promocion_productos where id_producto = new.id_producto
     );
-  END IF;
+  end if;
 
-  IF NEW.estado = 'baja' AND OLD.estado <> 'baja' THEN
-    DELETE FROM carrito_items
-    WHERE id_producto = NEW.id_producto;
+  if new.estado = 'baja' and old.estado <> 'baja' then
+    delete from carrito_items
+    where id_producto = new.id_producto;
 
-    UPDATE promociones
-    SET estado = 'cancelada'
-    WHERE estado <> 'cancelada'
-      AND id_promocion IN (
-        SELECT id_promocion FROM promocion_productos WHERE id_producto = NEW.id_producto
+    update promociones
+    set estado = 'cancelada'
+    where estado <> 'cancelada'
+      and id_promocion in (
+        select id_promocion from promocion_productos where id_producto = new.id_producto
       );
-  END IF;
-END $$
+  end if;
+end $$
 
-DROP TRIGGER IF EXISTS trg_promociones_after_update_estado $$
-CREATE TRIGGER trg_promociones_after_update_estado
-AFTER UPDATE ON promociones
-FOR EACH ROW
-BEGIN
-  IF NEW.estado = 'cancelada' AND OLD.estado <> 'cancelada' THEN
-    DELETE FROM carrito_promociones
-    WHERE id_promocion = NEW.id_promocion;
-  END IF;
-END $$
+drop trigger if exists trg_promociones_after_update_estado $$
+create trigger trg_promociones_after_update_estado
+after update on promociones
+for each row
+begin
+  if new.estado = 'cancelada' and old.estado <> 'cancelada' then
+    delete from carrito_promociones
+    where id_promocion = new.id_promocion;
+  end if;
+end $$
 
-DROP TRIGGER IF EXISTS trg_productos_before_delete $$
-CREATE TRIGGER trg_productos_before_delete
-BEFORE DELETE ON productos
-FOR EACH ROW
-BEGIN
-  DELETE FROM carrito_items
-  WHERE id_producto = OLD.id_producto;
+drop trigger if exists trg_productos_before_delete $$
+create trigger trg_productos_before_delete
+before delete on productos
+for each row
+begin
+  delete from carrito_items
+  where id_producto = old.id_producto;
 
-  UPDATE pedidos
-  SET estado = 'cancelado'
-  WHERE estado NOT IN ('entregado', 'cancelado')
-    AND (
-      id_pedido IN (
-        SELECT id_pedido FROM pedido_items WHERE id_producto = OLD.id_producto
+  update pedidos
+  set estado = 'cancelado'
+  where estado not in ('entregado', 'cancelado')
+    and (
+      id_pedido in (
+        select id_pedido from pedido_items where id_producto = old.id_producto
       )
-      OR id_pedido IN (
-        SELECT pp.id_pedido
-        FROM pedido_promociones pp
-        INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
-        WHERE ppr.id_producto = OLD.id_producto
+      or id_pedido in (
+        select pp.id_pedido
+        from pedido_promociones pp
+        inner join promocion_productos ppr on ppr.id_promocion = pp.id_promocion
+        where ppr.id_producto = old.id_producto
       )
     );
 
-  UPDATE promociones
-  SET estado = 'cancelada'
-  WHERE estado <> 'cancelada'
-    AND id_promocion IN (
-      SELECT id_promocion FROM (
-        SELECT id_promocion
-        FROM promocion_productos
-        WHERE id_producto = OLD.id_producto
+  update promociones
+  set estado = 'cancelada'
+  where estado <> 'cancelada'
+    and id_promocion in (
+      select id_promocion from (
+        select id_promocion
+        from promocion_productos
+        where id_producto = old.id_producto
       ) tmp_promos
     );
-END $$
+end $$
 
-DROP TRIGGER IF EXISTS trg_promociones_before_delete $$
-CREATE TRIGGER trg_promociones_before_delete
-BEFORE DELETE ON promociones
-FOR EACH ROW
-BEGIN
-  DELETE FROM carrito_promociones
-  WHERE id_promocion = OLD.id_promocion;
+drop trigger if exists trg_promociones_before_delete $$
+create trigger trg_promociones_before_delete
+before delete on promociones
+for each row
+begin
+  delete from carrito_promociones
+  where id_promocion = old.id_promocion;
 
-  UPDATE pedidos
-  SET estado = 'cancelado'
-  WHERE estado NOT IN ('entregado', 'cancelado')
-    AND id_pedido IN (
-      SELECT id_pedido FROM pedido_promociones WHERE id_promocion = OLD.id_promocion
+  update pedidos
+  set estado = 'cancelado'
+  where estado not in ('entregado', 'cancelado')
+    and id_pedido in (
+      select id_pedido from pedido_promociones where id_promocion = old.id_promocion
     );
-END $$
+end $$
 
-DROP TRIGGER IF EXISTS trg_categorias_before_delete $$
-CREATE TRIGGER trg_categorias_before_delete
-BEFORE DELETE ON categorias
-FOR EACH ROW
-BEGIN
-  UPDATE productos
-  SET estado = 'baja'
-  WHERE estado <> 'baja'
-    AND id_producto IN (
-    SELECT id_producto FROM (
-      SELECT id_producto
-      FROM producto_categoria
-      WHERE id_categoria = OLD.id_categoria
+drop trigger if exists trg_categorias_before_delete $$
+create trigger trg_categorias_before_delete
+before delete on categorias
+for each row
+begin
+  update productos
+  set estado = 'baja'
+  where estado <> 'baja'
+    and id_producto in (
+    select id_producto from (
+      select id_producto
+      from producto_categoria
+      where id_categoria = old.id_categoria
     ) tmp_prods
   );
-END $$
-DELIMITER ;
+end $$
+delimiter ;
 
 -- Vista de catálogo para el rol cliente
-CREATE OR REPLACE VIEW vista_catalogo_cliente (
+create or replace view vista_catalogo_cliente (
   id_producto,
   nombre,
   categoria,
@@ -1049,65 +1049,65 @@ CREATE OR REPLACE VIEW vista_catalogo_cliente (
   descripcion,
   descripcion_larga,
   imagen
-) AS
-SELECT
+) as
+select
   p.id_producto,
   p.nombre,
-  MIN(c.nombre),
+  min(c.nombre),
   p.precio,
   p.unidad_medida,
   p.disponibles,
   p.descripcion,
   p.descripcion_larga,
-  (SELECT pi.url FROM producto_imagenes pi WHERE pi.id_producto = p.id_producto ORDER BY pi.orden ASC, pi.id_producto_imagen ASC LIMIT 1)
-FROM productos p
-LEFT JOIN producto_categoria pc ON pc.id_producto = p.id_producto
-LEFT JOIN categorias c ON c.id_categoria = pc.id_categoria AND c.activo = TRUE
-WHERE p.estado = 'activo'
-GROUP BY p.id_producto;
+  (select pi.url from producto_imagenes pi where pi.id_producto = p.id_producto order by pi.orden asc, pi.id_producto_imagen asc limit 1)
+from productos p
+left join producto_categoria pc on pc.id_producto = p.id_producto
+left join categorias c on c.id_categoria = pc.id_categoria and c.activo = true
+where p.estado = 'activo'
+group by p.id_producto;
 
 -- Usuario de base de datos con permisos mínimos para clientes
-DROP USER IF EXISTS 'cafeteria_cliente'@'localhost';
-CREATE USER 'cafeteria_cliente'@'localhost' IDENTIFIED BY 'cliente4020';
-GRANT SELECT ON cafeteria_40_20.vista_catalogo_cliente TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT ON cafeteria_40_20.categorias TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT ON cafeteria_40_20.producto_categoria TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT ON cafeteria_40_20.producto_imagenes TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, UPDATE (disponibles) ON cafeteria_40_20.productos TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, INSERT, UPDATE (nombre, apellidos, estado, telefono, acepta_notificaciones), DELETE ON cafeteria_40_20.usuarios TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carritos TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carrito_items TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.carrito_promociones TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, INSERT ON cafeteria_40_20.pedidos TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, INSERT ON cafeteria_40_20.pedido_items TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT ON cafeteria_40_20.promociones TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT ON cafeteria_40_20.promocion_productos TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT, INSERT ON cafeteria_40_20.pedido_promociones TO 'cafeteria_cliente'@'localhost';
-GRANT SELECT ON cafeteria_40_20.ubicaciones TO 'cafeteria_cliente'@'localhost';
-GRANT EXECUTE ON PROCEDURE cafeteria_40_20.obtenerSeccionesActivas TO 'cafeteria_cliente'@'localhost';
-GRANT EXECUTE ON PROCEDURE cafeteria_40_20.iniciar_sesion TO 'cafeteria_cliente'@'localhost';
-GRANT EXECUTE ON PROCEDURE cafeteria_40_20.eliminar_usuario TO 'cafeteria_cliente'@'localhost';
-GRANT EXECUTE ON PROCEDURE cafeteria_40_20.realizar_pedido TO 'cafeteria_cliente'@'localhost';
+drop user if exists 'cafeteria_cliente'@'localhost';
+create user 'cafeteria_cliente'@'localhost' identified by 'cliente4020';
+grant select on cafeteria_40_20.vista_catalogo_cliente to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.categorias to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.producto_categoria to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.producto_imagenes to 'cafeteria_cliente'@'localhost';
+grant select, update (disponibles) on cafeteria_40_20.productos to 'cafeteria_cliente'@'localhost';
+grant select, insert, update (nombre, apellidos, estado, telefono, acepta_notificaciones), delete on cafeteria_40_20.usuarios to 'cafeteria_cliente'@'localhost';
+grant select, insert, update, delete on cafeteria_40_20.carritos to 'cafeteria_cliente'@'localhost';
+grant select, insert, update, delete on cafeteria_40_20.carrito_items to 'cafeteria_cliente'@'localhost';
+grant select, insert, update, delete on cafeteria_40_20.carrito_promociones to 'cafeteria_cliente'@'localhost';
+grant select, insert on cafeteria_40_20.pedidos to 'cafeteria_cliente'@'localhost';
+grant select, insert on cafeteria_40_20.pedido_items to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.promociones to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.promocion_productos to 'cafeteria_cliente'@'localhost';
+grant select, insert on cafeteria_40_20.pedido_promociones to 'cafeteria_cliente'@'localhost';
+grant select on cafeteria_40_20.ubicaciones to 'cafeteria_cliente'@'localhost';
+grant execute on procedure cafeteria_40_20.obtenerSeccionesActivas to 'cafeteria_cliente'@'localhost';
+grant execute on procedure cafeteria_40_20.iniciar_sesion to 'cafeteria_cliente'@'localhost';
+grant execute on procedure cafeteria_40_20.eliminar_usuario to 'cafeteria_cliente'@'localhost';
+grant execute on procedure cafeteria_40_20.realizar_pedido to 'cafeteria_cliente'@'localhost';
 
 -- Usuario de base de datos para empleados (solo consulta de catálogo/pedidos, ajuste de stock y cambio de estado/cancelación de pedidos)
-DROP USER IF EXISTS 'cafeteria_empleado'@'localhost';
-CREATE USER 'cafeteria_empleado'@'localhost' IDENTIFIED BY 'empleado4020';
-GRANT SELECT ON cafeteria_40_20.vista_catalogo_cliente TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT ON cafeteria_40_20.categorias TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT ON cafeteria_40_20.producto_categoria TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT ON cafeteria_40_20.producto_imagenes TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT, UPDATE (disponibles) ON cafeteria_40_20.productos TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT ON cafeteria_40_20.promociones TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT ON cafeteria_40_20.promocion_productos TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT (id_usuario, email, nombre, apellidos) ON cafeteria_40_20.usuarios TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT, UPDATE (estado) ON cafeteria_40_20.pedidos TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT ON cafeteria_40_20.pedido_items TO 'cafeteria_empleado'@'localhost';
-GRANT SELECT ON cafeteria_40_20.pedido_promociones TO 'cafeteria_empleado'@'localhost';
-GRANT EXECUTE ON PROCEDURE cafeteria_40_20.cancelar_pedido TO 'cafeteria_empleado'@'localhost';
+drop user if exists 'cafeteria_empleado'@'localhost';
+create user 'cafeteria_empleado'@'localhost' identified by 'empleado4020';
+grant select on cafeteria_40_20.vista_catalogo_cliente to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.categorias to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.producto_categoria to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.producto_imagenes to 'cafeteria_empleado'@'localhost';
+grant select, update (disponibles) on cafeteria_40_20.productos to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.promociones to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.promocion_productos to 'cafeteria_empleado'@'localhost';
+grant select (id_usuario, email, nombre, apellidos) on cafeteria_40_20.usuarios to 'cafeteria_empleado'@'localhost';
+grant select, update (estado) on cafeteria_40_20.pedidos to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.pedido_items to 'cafeteria_empleado'@'localhost';
+grant select on cafeteria_40_20.pedido_promociones to 'cafeteria_empleado'@'localhost';
+grant execute on procedure cafeteria_40_20.cancelar_pedido to 'cafeteria_empleado'@'localhost';
 
 -- Usuario de base de datos para panel administrativo (sin permisos DDL ni administrativos)
-DROP USER IF EXISTS 'cafeteria_staff'@'localhost';
-CREATE USER 'cafeteria_staff'@'localhost' IDENTIFIED BY 'staff4020';
-GRANT SELECT, INSERT, UPDATE, DELETE ON cafeteria_40_20.* TO 'cafeteria_staff'@'localhost';
-GRANT EXECUTE ON cafeteria_40_20.* TO 'cafeteria_staff'@'localhost';
-FLUSH PRIVILEGES;
+drop user if exists 'cafeteria_staff'@'localhost';
+create user 'cafeteria_staff'@'localhost' identified by 'staff4020';
+grant select, insert, update, delete on cafeteria_40_20.* to 'cafeteria_staff'@'localhost';
+grant execute on cafeteria_40_20.* to 'cafeteria_staff'@'localhost';
+flush privileges;

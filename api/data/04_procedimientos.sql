@@ -1,379 +1,379 @@
-USE cafeteria_40_20;
+use cafeteria_40_20;
 
 -- Procedimiento para obtener solo secciones activas que tienen productos asociados
-DELIMITER $$
-CREATE PROCEDURE obtenerSeccionesActivas()
-BEGIN
-  SELECT c.id_categoria, c.nombre, c.descripcion, c.icono
-  FROM categorias c
-  INNER JOIN producto_categoria pc ON pc.id_categoria = c.id_categoria
-  INNER JOIN productos p ON p.id_producto = pc.id_producto
-  WHERE c.activo = TRUE AND p.estado = 'activo'
-  GROUP BY c.id_categoria, c.nombre, c.descripcion, c.icono
-  ORDER BY c.id_categoria;
-END $$
-DELIMITER ;
+delimiter $$
+create procedure obtenerSeccionesActivas()
+begin
+  select c.id_categoria, c.nombre, c.descripcion, c.icono
+  from categorias c
+  inner join producto_categoria pc on pc.id_categoria = c.id_categoria
+  inner join productos p on p.id_producto = pc.id_producto
+  where c.activo = true and p.estado = 'activo'
+  group by c.id_categoria, c.nombre, c.descripcion, c.icono
+  order by c.id_categoria;
+end $$
+delimiter ;
 
-SET SESSION block_encryption_mode = 'aes-256-ecb';
+set session block_encryption_mode = 'aes-256-ecb';
 
-DELIMITER $$
-CREATE PROCEDURE verificar_contrasena(
-  IN email_dado varchar(150),
-  IN contrasena_verificar varchar(255)
+delimiter $$
+create procedure verificar_contrasena(
+  in email_dado varchar(150),
+  in contrasena_verificar varchar(255)
 )
-BEGIN
-  DECLARE contrasena_usuario char(64);
-  SET contrasena_usuario = (SELECT password FROM usuarios WHERE email = email_dado);
-  IF contrasena_usuario IS NULL THEN
-    SELECT 'El usuario no existe' AS resultado;
-  ELSEIF contrasena_usuario = SHA2(contrasena_verificar, 256) THEN
-    SELECT 'Contrase�a v�lida' AS resultado;
-  ELSE
-    SELECT 'Contrase�a incorrecta' AS resultado;
-  END IF;
-END $$
-DELIMITER ;
+begin
+  declare contrasena_usuario char(64);
+  set contrasena_usuario = (select password from usuarios where email = email_dado);
+  if contrasena_usuario is null then
+    select 'El usuario no existe' as resultado;
+  elseif contrasena_usuario = sha2(contrasena_verificar, 256) then
+    select 'Contrase�a v�lida' as resultado;
+  else
+    select 'Contrase�a incorrecta' as resultado;
+  end if;
+end $$
+delimiter ;
 
-DELIMITER $$
-CREATE PROCEDURE ver_usuarios_descifrados()
-BEGIN
-  SET SESSION block_encryption_mode = 'aes-256-ecb';
-  SELECT
+delimiter $$
+create procedure ver_usuarios_descifrados()
+begin
+  set session block_encryption_mode = 'aes-256-ecb';
+  select
     id_usuario,
     nombre,
     apellidos,
     email,
-    CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
+    cast(aes_decrypt(telefono, @aes_key) as char) as telefono,
     estado,
     rol,
     acepta_terminos,
     acepta_notificaciones,
     activo,
     fecha_creacion
-  FROM usuarios;
-END $$
-DELIMITER ;
+  from usuarios;
+end $$
+delimiter ;
 
-DELIMITER $$
-CREATE PROCEDURE ver_usuario_descifrado(
-  IN email_dado varchar(150)
+delimiter $$
+create procedure ver_usuario_descifrado(
+  in email_dado varchar(150)
 )
-BEGIN
-  SET SESSION block_encryption_mode = 'aes-256-ecb';
-  SELECT
+begin
+  set session block_encryption_mode = 'aes-256-ecb';
+  select
     id_usuario,
     nombre,
     apellidos,
     email,
-    CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
+    cast(aes_decrypt(telefono, @aes_key) as char) as telefono,
     estado,
     rol,
     acepta_terminos,
     acepta_notificaciones,
     activo,
     fecha_creacion
-  FROM usuarios
-  WHERE email = email_dado;
-END $$
-DELIMITER ;
-DELIMITER $$
-CREATE PROCEDURE iniciar_sesion(
-  IN email_dado varchar(150),
-  IN contrasena_verificar varchar(255)
+  from usuarios
+  where email = email_dado;
+end $$
+delimiter ;
+delimiter $$
+create procedure iniciar_sesion(
+  in email_dado varchar(150),
+  in contrasena_verificar varchar(255)
 )
-BEGIN
-  DECLARE usuario_id int DEFAULT NULL;
-  DECLARE contrasena_guardada char(64) DEFAULT NULL;
+begin
+  declare usuario_id int default null;
+  declare contrasena_guardada char(64) default null;
 
-  SELECT id_usuario, password
-  INTO usuario_id, contrasena_guardada
-  FROM usuarios
-  WHERE email = email_dado AND activo = TRUE
-  LIMIT 1;
+  select id_usuario, password
+  into usuario_id, contrasena_guardada
+  from usuarios
+  where email = email_dado and activo = true
+  limit 1;
 
-  IF usuario_id IS NULL THEN
-    SELECT 'El usuario no existe' AS resultado;
-  ELSEIF contrasena_guardada <> SHA2(contrasena_verificar, 256) THEN
-    SELECT 'Contraseña incorrecta' AS resultado;
-  ELSE
-    SET SESSION block_encryption_mode = 'aes-256-ecb';
-    SELECT
-      'OK' AS resultado,
+  if usuario_id is null then
+    select 'El usuario no existe' as resultado;
+  elseif contrasena_guardada <> sha2(contrasena_verificar, 256) then
+    select 'Contraseña incorrecta' as resultado;
+  else
+    set session block_encryption_mode = 'aes-256-ecb';
+    select
+      'OK' as resultado,
       id_usuario,
       nombre,
       apellidos,
       email,
-      CAST(AES_DECRYPT(telefono, @aes_key) AS CHAR) AS telefono,
+      cast(aes_decrypt(telefono, @aes_key) as char) as telefono,
       estado,
       rol,
       acepta_notificaciones,
       fecha_creacion
-    FROM usuarios
-    WHERE id_usuario = usuario_id;
-  END IF;
-END $$
-DELIMITER ;
+    from usuarios
+    where id_usuario = usuario_id;
+  end if;
+end $$
+delimiter ;
 
 
 -- Transacción para eliminar usuario, devolver stock de pedidos pendientes y cancelarlos
-DELIMITER $$
-CREATE PROCEDURE eliminar_usuario(IN uid int)
-BEGIN
-  DECLARE EXIT HANDLER FOR SQLEXCEPTION
-  BEGIN
-    ROLLBACK;
-    RESIGNAL;
-  END;
+delimiter $$
+create procedure eliminar_usuario(in uid int)
+begin
+  declare exit handler for sqlexception
+  begin
+    rollback;
+    resignal;
+  end;
 
-  START TRANSACTION;
+  start transaction;
 
-  UPDATE productos p
-  INNER JOIN (
-    SELECT producto_id, SUM(cant) AS total_devolver
-    FROM (
-      SELECT pi.id_producto AS producto_id, pi.cantidad AS cant
-      FROM pedido_items pi
-      INNER JOIN pedidos ped ON ped.id_pedido = pi.id_pedido
-      WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
-      UNION ALL
-      SELECT ppr.id_producto AS producto_id, (pp.cantidad * ppr.cantidad) AS cant
-      FROM pedido_promociones pp
-      INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
-      INNER JOIN pedidos ped ON ped.id_pedido = pp.id_pedido
-      WHERE ped.id_usuario = uid AND ped.estado = 'pendiente'
+  update productos p
+  inner join (
+    select producto_id, sum(cant) as total_devolver
+    from (
+      select pi.id_producto as producto_id, pi.cantidad as cant
+      from pedido_items pi
+      inner join pedidos ped on ped.id_pedido = pi.id_pedido
+      where ped.id_usuario = uid and ped.estado = 'pendiente'
+      union all
+      select ppr.id_producto as producto_id, (pp.cantidad * ppr.cantidad) as cant
+      from pedido_promociones pp
+      inner join promocion_productos ppr on ppr.id_promocion = pp.id_promocion
+      inner join pedidos ped on ped.id_pedido = pp.id_pedido
+      where ped.id_usuario = uid and ped.estado = 'pendiente'
     ) dev_union
-    GROUP BY producto_id
-  ) dev ON dev.producto_id = p.id_producto
-  SET p.disponibles = p.disponibles + dev.total_devolver;
+    group by producto_id
+  ) dev on dev.producto_id = p.id_producto
+  set p.disponibles = p.disponibles + dev.total_devolver;
 
-  UPDATE pedidos
-  SET estado = 'cancelado'
-  WHERE id_usuario = uid AND estado = 'pendiente';
+  update pedidos
+  set estado = 'cancelado'
+  where id_usuario = uid and estado = 'pendiente';
 
-  DELETE FROM usuarios WHERE id_usuario = uid;
+  delete from usuarios where id_usuario = uid;
 
-  COMMIT;
-END $$
-DELIMITER ;
+  commit;
+end $$
+delimiter ;
 
 
 -- Transacción para realizar un pedido (productos individuales y combos), descontar stock y registrar ítems
-DELIMITER $$
-CREATE PROCEDURE realizar_pedido(
-  IN cid int,
-  IN uid int,
-  IN nombre_pedido varchar(100),
-  IN notas_pedido text
+delimiter $$
+create procedure realizar_pedido(
+  in cid int,
+  in uid int,
+  in nombre_pedido varchar(100),
+  in notas_pedido text
 )
-BEGIN
-  DECLARE nuevo_pedido_id int;
-  DECLARE total_productos decimal(10,2) DEFAULT 0.00;
-  DECLARE total_promos decimal(10,2) DEFAULT 0.00;
-  DECLARE total_calculado decimal(10,2) DEFAULT 0.00;
-  DECLARE items_solicitados int DEFAULT 0;
-  DECLARE prods_validos int DEFAULT 0;
-  DECLARE promos_validas int DEFAULT 0;
-  DECLARE promos_fuera_fecha int DEFAULT 0;
-  DECLARE sin_stock int DEFAULT 0;
+begin
+  declare nuevo_pedido_id int;
+  declare total_productos decimal(10,2) default 0.00;
+  declare total_promos decimal(10,2) default 0.00;
+  declare total_calculado decimal(10,2) default 0.00;
+  declare items_solicitados int default 0;
+  declare prods_validos int default 0;
+  declare promos_validas int default 0;
+  declare promos_fuera_fecha int default 0;
+  declare sin_stock int default 0;
 
-  DECLARE EXIT HANDLER FOR SQLEXCEPTION
-  BEGIN
-    ROLLBACK;
-    RESIGNAL;
-  END;
+  declare exit handler for sqlexception
+  begin
+    rollback;
+    resignal;
+  end;
 
-  START TRANSACTION;
+  start transaction;
 
-  SET items_solicitados = (SELECT COUNT(*) FROM carrito_items WHERE id_carrito = cid)
-                        + (SELECT COUNT(*) FROM carrito_promociones WHERE id_carrito = cid);
-  IF items_solicitados = 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El carrito no puede estar vacío';
-  END IF;
+  set items_solicitados = (select count(*) from carrito_items where id_carrito = cid)
+                        + (select count(*) from carrito_promociones where id_carrito = cid);
+  if items_solicitados = 0 then
+    signal sqlstate '45000' set message_text = 'El carrito no puede estar vacío';
+  end if;
 
-  SELECT COUNT(*) INTO prods_validos
-  FROM carrito_items ci
-  INNER JOIN productos p ON p.id_producto = ci.id_producto AND p.estado = 'activo'
-  WHERE ci.id_carrito = cid AND ci.cantidad > 0;
+  select count(*) into prods_validos
+  from carrito_items ci
+  inner join productos p on p.id_producto = ci.id_producto and p.estado = 'activo'
+  where ci.id_carrito = cid and ci.cantidad > 0;
 
-  SELECT COUNT(*) INTO promos_validas
-  FROM carrito_promociones cp
-  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
-    AND pr.estado IN ('pendiente', 'disponible')
-    AND NOW() BETWEEN pr.fecha_inicio AND pr.fecha_fin
-  WHERE cp.id_carrito = cid
-    AND cp.cantidad > 0
-    AND EXISTS (SELECT 1 FROM promocion_productos pp WHERE pp.id_promocion = pr.id_promocion);
+  select count(*) into promos_validas
+  from carrito_promociones cp
+  inner join promociones pr on pr.id_promocion = cp.id_promocion
+    and pr.estado in ('pendiente', 'disponible')
+    and now() between pr.fecha_inicio and pr.fecha_fin
+  where cp.id_carrito = cid
+    and cp.cantidad > 0
+    and exists (select 1 from promocion_productos pp where pp.id_promocion = pr.id_promocion);
 
-  IF (prods_validos + promos_validas) <> items_solicitados THEN
-    SELECT COUNT(*) INTO promos_fuera_fecha
-    FROM carrito_promociones cp
-    INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion AND pr.estado <> 'cancelada'
-    WHERE cp.id_carrito = cid AND NOW() NOT BETWEEN pr.fecha_inicio AND pr.fecha_fin;
+  if (prods_validos + promos_validas) <> items_solicitados then
+    select count(*) into promos_fuera_fecha
+    from carrito_promociones cp
+    inner join promociones pr on pr.id_promocion = cp.id_promocion and pr.estado <> 'cancelada'
+    where cp.id_carrito = cid and now() not between pr.fecha_inicio and pr.fecha_fin;
 
-    IF promos_fuera_fecha > 0 THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Una o más promociones del carrito no están vigentes actualmente';
-    END IF;
+    if promos_fuera_fecha > 0 then
+      signal sqlstate '45000' set message_text = 'Una o más promociones del carrito no están vigentes actualmente';
+    end if;
 
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Uno o más productos, promociones o cantidades son inválidos';
-  END IF;
+    signal sqlstate '45000' set message_text = 'Uno o más productos, promociones o cantidades son inválidos';
+  end if;
 
-  SELECT COUNT(*) INTO sin_stock
-  FROM (
-    SELECT producto_id, SUM(cant) AS total_pedida
-    FROM (
-      SELECT ci.id_producto AS producto_id, ci.cantidad AS cant
-      FROM carrito_items ci
-      WHERE ci.id_carrito = cid
-      UNION ALL
-      SELECT pp.id_producto AS producto_id, (cp.cantidad * pp.cantidad) AS cant
-      FROM carrito_promociones cp
-      INNER JOIN promocion_productos pp ON pp.id_promocion = cp.id_promocion
-      WHERE cp.id_carrito = cid
+  select count(*) into sin_stock
+  from (
+    select producto_id, sum(cant) as total_pedida
+    from (
+      select ci.id_producto as producto_id, ci.cantidad as cant
+      from carrito_items ci
+      where ci.id_carrito = cid
+      union all
+      select pp.id_producto as producto_id, (cp.cantidad * pp.cantidad) as cant
+      from carrito_promociones cp
+      inner join promocion_productos pp on pp.id_promocion = cp.id_promocion
+      where cp.id_carrito = cid
     ) demanda
-    GROUP BY producto_id
+    group by producto_id
   ) req
-  INNER JOIN productos p ON p.id_producto = req.producto_id
-  WHERE p.disponibles < req.total_pedida OR p.estado <> 'activo';
+  inner join productos p on p.id_producto = req.producto_id
+  where p.disponibles < req.total_pedida or p.estado <> 'activo';
 
-  IF sin_stock > 0 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No hay suficientes existencias para cubrir los productos o combos del pedido';
-  END IF;
+  if sin_stock > 0 then
+    signal sqlstate '45000' set message_text = 'No hay suficientes existencias para cubrir los productos o combos del pedido';
+  end if;
 
-  SELECT IFNULL(SUM(p.precio * ci.cantidad), 0.00) INTO total_productos
-  FROM carrito_items ci
-  INNER JOIN productos p ON p.id_producto = ci.id_producto
-  WHERE ci.id_carrito = cid;
+  select ifnull(sum(p.precio * ci.cantidad), 0.00) into total_productos
+  from carrito_items ci
+  inner join productos p on p.id_producto = ci.id_producto
+  where ci.id_carrito = cid;
 
-  SELECT IFNULL(SUM(pr.precio * cp.cantidad), 0.00) INTO total_promos
-  FROM carrito_promociones cp
-  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
-  WHERE cp.id_carrito = cid;
+  select ifnull(sum(pr.precio * cp.cantidad), 0.00) into total_promos
+  from carrito_promociones cp
+  inner join promociones pr on pr.id_promocion = cp.id_promocion
+  where cp.id_carrito = cid;
 
-  SET total_calculado = total_productos + total_promos;
+  set total_calculado = total_productos + total_promos;
 
-  INSERT INTO pedidos (id_usuario, nombre, notas, total, estado)
-  VALUES (uid, nombre_pedido, notas_pedido, total_calculado, 'pendiente');
-  SET nuevo_pedido_id = LAST_INSERT_ID();
+  insert into pedidos (id_usuario, nombre, notas, total, estado)
+  values (uid, nombre_pedido, notas_pedido, total_calculado, 'pendiente');
+  set nuevo_pedido_id = last_insert_id();
 
-  INSERT INTO pedido_items (id_pedido, id_producto, cantidad, precio_unitario)
-  SELECT nuevo_pedido_id, p.id_producto, ci.cantidad, p.precio
-  FROM carrito_items ci
-  INNER JOIN productos p ON p.id_producto = ci.id_producto
-  WHERE ci.id_carrito = cid;
+  insert into pedido_items (id_pedido, id_producto, cantidad, precio_unitario)
+  select nuevo_pedido_id, p.id_producto, ci.cantidad, p.precio
+  from carrito_items ci
+  inner join productos p on p.id_producto = ci.id_producto
+  where ci.id_carrito = cid;
 
-  INSERT INTO pedido_promociones (id_pedido, id_promocion, cantidad)
-  SELECT nuevo_pedido_id, pr.id_promocion, cp.cantidad
-  FROM carrito_promociones cp
-  INNER JOIN promociones pr ON pr.id_promocion = cp.id_promocion
-  WHERE cp.id_carrito = cid;
+  insert into pedido_promociones (id_pedido, id_promocion, cantidad)
+  select nuevo_pedido_id, pr.id_promocion, cp.cantidad
+  from carrito_promociones cp
+  inner join promociones pr on pr.id_promocion = cp.id_promocion
+  where cp.id_carrito = cid;
 
-  UPDATE productos p
-  INNER JOIN (
-    SELECT producto_id, SUM(cant) AS total_pedida
-    FROM (
-      SELECT ci.id_producto AS producto_id, ci.cantidad AS cant
-      FROM carrito_items ci
-      WHERE ci.id_carrito = cid
-      UNION ALL
-      SELECT pp.id_producto AS producto_id, (cp.cantidad * pp.cantidad) AS cant
-      FROM carrito_promociones cp
-      INNER JOIN promocion_productos pp ON pp.id_promocion = cp.id_promocion
-      WHERE cp.id_carrito = cid
+  update productos p
+  inner join (
+    select producto_id, sum(cant) as total_pedida
+    from (
+      select ci.id_producto as producto_id, ci.cantidad as cant
+      from carrito_items ci
+      where ci.id_carrito = cid
+      union all
+      select pp.id_producto as producto_id, (cp.cantidad * pp.cantidad) as cant
+      from carrito_promociones cp
+      inner join promocion_productos pp on pp.id_promocion = cp.id_promocion
+      where cp.id_carrito = cid
     ) demanda
-    GROUP BY producto_id
-  ) req ON req.producto_id = p.id_producto
-  SET p.disponibles = p.disponibles - req.total_pedida;
+    group by producto_id
+  ) req on req.producto_id = p.id_producto
+  set p.disponibles = p.disponibles - req.total_pedida;
 
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = pr.id_promocion
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = pr.id_promocion
   ), 0)
-  WHERE pr.id_promocion IN (
-    SELECT DISTINCT pp2.id_promocion
-    FROM promocion_productos pp2
-    WHERE pp2.id_producto IN (
-      SELECT producto_id FROM (
-        SELECT ci.id_producto AS producto_id
-        FROM carrito_items ci
-        WHERE ci.id_carrito = cid
-        UNION
-        SELECT pp3.id_producto AS producto_id
-        FROM carrito_promociones cp
-        INNER JOIN promocion_productos pp3 ON pp3.id_promocion = cp.id_promocion
-        WHERE cp.id_carrito = cid
+  where pr.id_promocion in (
+    select distinct pp2.id_promocion
+    from promocion_productos pp2
+    where pp2.id_producto in (
+      select producto_id from (
+        select ci.id_producto as producto_id
+        from carrito_items ci
+        where ci.id_carrito = cid
+        union
+        select pp3.id_producto as producto_id
+        from carrito_promociones cp
+        inner join promocion_productos pp3 on pp3.id_promocion = cp.id_promocion
+        where cp.id_carrito = cid
       ) prod_afectados
     )
   );
 
-  DELETE FROM carrito_items WHERE id_carrito = cid;
-  DELETE FROM carrito_promociones WHERE id_carrito = cid;
-  IF uid IS NULL THEN
-    DELETE FROM carritos WHERE id_carrito = cid;
-  END IF;
+  delete from carrito_items where id_carrito = cid;
+  delete from carrito_promociones where id_carrito = cid;
+  if uid is null then
+    delete from carritos where id_carrito = cid;
+  end if;
 
-  COMMIT;
+  commit;
 
-  SELECT nuevo_pedido_id, total_calculado;
-END $$
+  select nuevo_pedido_id, total_calculado;
+end $$
 
-DROP PROCEDURE IF EXISTS cancelar_pedido $$
-CREATE PROCEDURE cancelar_pedido(IN pid int)
-BEGIN
-  DECLARE estado_actual varchar(20) DEFAULT NULL;
+drop procedure if exists cancelar_pedido $$
+create procedure cancelar_pedido(in pid int)
+begin
+  declare estado_actual varchar(20) default null;
 
-  DECLARE EXIT HANDLER FOR SQLEXCEPTION
-  BEGIN
-    ROLLBACK;
-    RESIGNAL;
-  END;
+  declare exit handler for sqlexception
+  begin
+    rollback;
+    resignal;
+  end;
 
-  START TRANSACTION;
+  start transaction;
 
-  SELECT estado INTO estado_actual
-  FROM pedidos
-  WHERE id_pedido = pid
-  FOR UPDATE;
+  select estado into estado_actual
+  from pedidos
+  where id_pedido = pid
+  for update;
 
-  IF estado_actual IS NULL THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Pedido no encontrado';
-  END IF;
+  if estado_actual is null then
+    signal sqlstate '45000' set message_text = 'Pedido no encontrado';
+  end if;
 
-  IF estado_actual IN ('entregado', 'cancelado') THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Este pedido ya finalizó y no puede cancelarse';
-  END IF;
+  if estado_actual in ('entregado', 'cancelado') then
+    signal sqlstate '45000' set message_text = 'Este pedido ya finalizó y no puede cancelarse';
+  end if;
 
-  UPDATE productos p
-  INNER JOIN (
-    SELECT producto_id, SUM(cant) AS total_devolver
-    FROM (
-      SELECT pi.id_producto AS producto_id, pi.cantidad AS cant
-      FROM pedido_items pi
-      WHERE pi.id_pedido = pid
-      UNION ALL
-      SELECT ppr.id_producto AS producto_id, (pp.cantidad * ppr.cantidad) AS cant
-      FROM pedido_promociones pp
-      INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
-      WHERE pp.id_pedido = pid
+  update productos p
+  inner join (
+    select producto_id, sum(cant) as total_devolver
+    from (
+      select pi.id_producto as producto_id, pi.cantidad as cant
+      from pedido_items pi
+      where pi.id_pedido = pid
+      union all
+      select ppr.id_producto as producto_id, (pp.cantidad * ppr.cantidad) as cant
+      from pedido_promociones pp
+      inner join promocion_productos ppr on ppr.id_promocion = pp.id_promocion
+      where pp.id_pedido = pid
     ) dev_union
-    GROUP BY producto_id
-  ) dev ON dev.producto_id = p.id_producto
-  SET p.disponibles = p.disponibles + dev.total_devolver;
+    group by producto_id
+  ) dev on dev.producto_id = p.id_producto
+  set p.disponibles = p.disponibles + dev.total_devolver;
 
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = pr.id_promocion
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = pr.id_promocion
   ), 0);
 
-  UPDATE pedidos
-  SET estado = 'cancelado'
-  WHERE id_pedido = pid;
+  update pedidos
+  set estado = 'cancelado'
+  where id_pedido = pid;
 
-  COMMIT;
-END $$
-DELIMITER ;
+  commit;
+end $$
+delimiter ;

@@ -1,200 +1,200 @@
-USE cafeteria_40_20;
+use cafeteria_40_20;
 
 -- Protocolo de seguridad: hash de contrase�a (SHA-256) y cifrado de tel�fono (AES-256)
-SET SESSION block_encryption_mode = 'aes-256-ecb';
+set session block_encryption_mode = 'aes-256-ecb';
 
-DELIMITER $$
-CREATE TRIGGER proteger_usuario_insert
-BEFORE INSERT ON usuarios
-FOR EACH ROW
-BEGIN
-  IF @aes_key IS NULL OR @aes_key = '' THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Clave de cifrado @aes_key no configurada en la sesión';
-  END IF;
-  SET NEW.password = SHA2(NEW.password, 256);
-  SET NEW.telefono = AES_ENCRYPT(NEW.telefono, @aes_key);
-END $$
-DELIMITER ;
+delimiter $$
+create trigger proteger_usuario_insert
+before insert on usuarios
+for each row
+begin
+  if @aes_key is null or @aes_key = '' then
+    signal sqlstate '45000' set message_text = 'Clave de cifrado @aes_key no configurada en la sesión';
+  end if;
+  set new.password = sha2(new.password, 256);
+  set new.telefono = aes_encrypt(new.telefono, @aes_key);
+end $$
+delimiter ;
 
-DELIMITER $$
-CREATE TRIGGER proteger_usuario_update
-BEFORE UPDATE ON usuarios
-FOR EACH ROW
-BEGIN
-  IF NEW.password <> OLD.password THEN
-    SET NEW.password = SHA2(NEW.password, 256);
-  END IF;
-  IF NEW.telefono <> OLD.telefono THEN
-    IF @aes_key IS NULL OR @aes_key = '' THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Clave de cifrado @aes_key no configurada en la sesión';
-    END IF;
-    SET NEW.telefono = AES_ENCRYPT(NEW.telefono, @aes_key);
-  END IF;
-END $$
-DELIMITER ;
+delimiter $$
+create trigger proteger_usuario_update
+before update on usuarios
+for each row
+begin
+  if new.password <> old.password then
+    set new.password = sha2(new.password, 256);
+  end if;
+  if new.telefono <> old.telefono then
+    if @aes_key is null or @aes_key = '' then
+      signal sqlstate '45000' set message_text = 'Clave de cifrado @aes_key no configurada en la sesión';
+    end if;
+    set new.telefono = aes_encrypt(new.telefono, @aes_key);
+  end if;
+end $$
+delimiter ;
 
 -- Triggers para recalcular disponibilidad de promociones
-DELIMITER $$
-DROP TRIGGER IF EXISTS trg_promociones_before_insert $$
-CREATE TRIGGER trg_promociones_before_insert
-BEFORE INSERT ON promociones
-FOR EACH ROW
-BEGIN
-  SET NEW.disponibles = 0;
-END $$
+delimiter $$
+drop trigger if exists trg_promociones_before_insert $$
+create trigger trg_promociones_before_insert
+before insert on promociones
+for each row
+begin
+  set new.disponibles = 0;
+end $$
 
-DROP TRIGGER IF EXISTS trg_promocion_productos_after_insert $$
-CREATE TRIGGER trg_promocion_productos_after_insert
-AFTER INSERT ON promocion_productos
-FOR EACH ROW
-BEGIN
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = NEW.id_promocion
+drop trigger if exists trg_promocion_productos_after_insert $$
+create trigger trg_promocion_productos_after_insert
+after insert on promocion_productos
+for each row
+begin
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = new.id_promocion
   ), 0)
-  WHERE pr.id_promocion = NEW.id_promocion;
-END $$
+  where pr.id_promocion = new.id_promocion;
+end $$
 
-DROP TRIGGER IF EXISTS trg_promocion_productos_after_update $$
-CREATE TRIGGER trg_promocion_productos_after_update
-AFTER UPDATE ON promocion_productos
-FOR EACH ROW
-BEGIN
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = NEW.id_promocion
+drop trigger if exists trg_promocion_productos_after_update $$
+create trigger trg_promocion_productos_after_update
+after update on promocion_productos
+for each row
+begin
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = new.id_promocion
   ), 0)
-  WHERE pr.id_promocion = NEW.id_promocion;
-END $$
+  where pr.id_promocion = new.id_promocion;
+end $$
 
-DROP TRIGGER IF EXISTS trg_promocion_productos_after_delete $$
-CREATE TRIGGER trg_promocion_productos_after_delete
-AFTER DELETE ON promocion_productos
-FOR EACH ROW
-BEGIN
-  UPDATE promociones pr
-  SET pr.disponibles = IFNULL((
-    SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-    FROM promocion_productos pp
-    INNER JOIN productos p ON p.id_producto = pp.id_producto
-    WHERE pp.id_promocion = OLD.id_promocion
+drop trigger if exists trg_promocion_productos_after_delete $$
+create trigger trg_promocion_productos_after_delete
+after delete on promocion_productos
+for each row
+begin
+  update promociones pr
+  set pr.disponibles = ifnull((
+    select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+    from promocion_productos pp
+    inner join productos p on p.id_producto = pp.id_producto
+    where pp.id_promocion = old.id_promocion
   ), 0)
-  WHERE pr.id_promocion = OLD.id_promocion;
-END $$
+  where pr.id_promocion = old.id_promocion;
+end $$
 
-DROP TRIGGER IF EXISTS trg_productos_after_update_disponibles $$
-CREATE TRIGGER trg_productos_after_update_disponibles
-AFTER UPDATE ON productos
-FOR EACH ROW
-BEGIN
-  IF NEW.disponibles <> OLD.disponibles THEN
-    UPDATE promociones pr
-    SET pr.disponibles = IFNULL((
-      SELECT MIN(FLOOR(GREATEST(p.disponibles, 0) / pp.cantidad))
-      FROM promocion_productos pp
-      INNER JOIN productos p ON p.id_producto = pp.id_producto
-      WHERE pp.id_promocion = pr.id_promocion
+drop trigger if exists trg_productos_after_update_disponibles $$
+create trigger trg_productos_after_update_disponibles
+after update on productos
+for each row
+begin
+  if new.disponibles <> old.disponibles then
+    update promociones pr
+    set pr.disponibles = ifnull((
+      select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
+      from promocion_productos pp
+      inner join productos p on p.id_producto = pp.id_producto
+      where pp.id_promocion = pr.id_promocion
     ), 0)
-    WHERE pr.id_promocion IN (
-      SELECT id_promocion FROM promocion_productos WHERE id_producto = NEW.id_producto
+    where pr.id_promocion in (
+      select id_promocion from promocion_productos where id_producto = new.id_producto
     );
-  END IF;
+  end if;
 
-  IF NEW.estado = 'baja' AND OLD.estado <> 'baja' THEN
-    DELETE FROM carrito_items
-    WHERE id_producto = NEW.id_producto;
+  if new.estado = 'baja' and old.estado <> 'baja' then
+    delete from carrito_items
+    where id_producto = new.id_producto;
 
-    UPDATE promociones
-    SET estado = 'cancelada'
-    WHERE estado <> 'cancelada'
-      AND id_promocion IN (
-        SELECT id_promocion FROM promocion_productos WHERE id_producto = NEW.id_producto
+    update promociones
+    set estado = 'cancelada'
+    where estado <> 'cancelada'
+      and id_promocion in (
+        select id_promocion from promocion_productos where id_producto = new.id_producto
       );
-  END IF;
-END $$
+  end if;
+end $$
 
-DROP TRIGGER IF EXISTS trg_promociones_after_update_estado $$
-CREATE TRIGGER trg_promociones_after_update_estado
-AFTER UPDATE ON promociones
-FOR EACH ROW
-BEGIN
-  IF NEW.estado = 'cancelada' AND OLD.estado <> 'cancelada' THEN
-    DELETE FROM carrito_promociones
-    WHERE id_promocion = NEW.id_promocion;
-  END IF;
-END $$
+drop trigger if exists trg_promociones_after_update_estado $$
+create trigger trg_promociones_after_update_estado
+after update on promociones
+for each row
+begin
+  if new.estado = 'cancelada' and old.estado <> 'cancelada' then
+    delete from carrito_promociones
+    where id_promocion = new.id_promocion;
+  end if;
+end $$
 
-DROP TRIGGER IF EXISTS trg_productos_before_delete $$
-CREATE TRIGGER trg_productos_before_delete
-BEFORE DELETE ON productos
-FOR EACH ROW
-BEGIN
-  DELETE FROM carrito_items
-  WHERE id_producto = OLD.id_producto;
+drop trigger if exists trg_productos_before_delete $$
+create trigger trg_productos_before_delete
+before delete on productos
+for each row
+begin
+  delete from carrito_items
+  where id_producto = old.id_producto;
 
-  UPDATE pedidos
-  SET estado = 'cancelado'
-  WHERE estado NOT IN ('entregado', 'cancelado')
-    AND (
-      id_pedido IN (
-        SELECT id_pedido FROM pedido_items WHERE id_producto = OLD.id_producto
+  update pedidos
+  set estado = 'cancelado'
+  where estado not in ('entregado', 'cancelado')
+    and (
+      id_pedido in (
+        select id_pedido from pedido_items where id_producto = old.id_producto
       )
-      OR id_pedido IN (
-        SELECT pp.id_pedido
-        FROM pedido_promociones pp
-        INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
-        WHERE ppr.id_producto = OLD.id_producto
+      or id_pedido in (
+        select pp.id_pedido
+        from pedido_promociones pp
+        inner join promocion_productos ppr on ppr.id_promocion = pp.id_promocion
+        where ppr.id_producto = old.id_producto
       )
     );
 
-  UPDATE promociones
-  SET estado = 'cancelada'
-  WHERE estado <> 'cancelada'
-    AND id_promocion IN (
-      SELECT id_promocion FROM (
-        SELECT id_promocion
-        FROM promocion_productos
-        WHERE id_producto = OLD.id_producto
+  update promociones
+  set estado = 'cancelada'
+  where estado <> 'cancelada'
+    and id_promocion in (
+      select id_promocion from (
+        select id_promocion
+        from promocion_productos
+        where id_producto = old.id_producto
       ) tmp_promos
     );
-END $$
+end $$
 
-DROP TRIGGER IF EXISTS trg_promociones_before_delete $$
-CREATE TRIGGER trg_promociones_before_delete
-BEFORE DELETE ON promociones
-FOR EACH ROW
-BEGIN
-  DELETE FROM carrito_promociones
-  WHERE id_promocion = OLD.id_promocion;
+drop trigger if exists trg_promociones_before_delete $$
+create trigger trg_promociones_before_delete
+before delete on promociones
+for each row
+begin
+  delete from carrito_promociones
+  where id_promocion = old.id_promocion;
 
-  UPDATE pedidos
-  SET estado = 'cancelado'
-  WHERE estado NOT IN ('entregado', 'cancelado')
-    AND id_pedido IN (
-      SELECT id_pedido FROM pedido_promociones WHERE id_promocion = OLD.id_promocion
+  update pedidos
+  set estado = 'cancelado'
+  where estado not in ('entregado', 'cancelado')
+    and id_pedido in (
+      select id_pedido from pedido_promociones where id_promocion = old.id_promocion
     );
-END $$
+end $$
 
-DROP TRIGGER IF EXISTS trg_categorias_before_delete $$
-CREATE TRIGGER trg_categorias_before_delete
-BEFORE DELETE ON categorias
-FOR EACH ROW
-BEGIN
-  UPDATE productos
-  SET estado = 'baja'
-  WHERE estado <> 'baja'
-    AND id_producto IN (
-    SELECT id_producto FROM (
-      SELECT id_producto
-      FROM producto_categoria
-      WHERE id_categoria = OLD.id_categoria
+drop trigger if exists trg_categorias_before_delete $$
+create trigger trg_categorias_before_delete
+before delete on categorias
+for each row
+begin
+  update productos
+  set estado = 'baja'
+  where estado <> 'baja'
+    and id_producto in (
+    select id_producto from (
+      select id_producto
+      from producto_categoria
+      where id_categoria = old.id_categoria
     ) tmp_prods
   );
-END $$
-DELIMITER ;
+end $$
+delimiter ;
