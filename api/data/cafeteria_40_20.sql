@@ -140,17 +140,17 @@ CREATE TABLE promocion_productos (
   cantidad int NOT NULL DEFAULT 1,
   PRIMARY KEY (id_promocion, id_producto),
   FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto)
+  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
 );
 
 -- Promociones incluidas dentro de un pedido
 CREATE TABLE pedido_promociones (
   id_pedido_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   id_pedido int NOT NULL,
-  id_promocion int NOT NULL,
+  id_promocion int DEFAULT NULL,
   cantidad int NOT NULL DEFAULT 1,
   FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion)
+  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE SET NULL
 );
 
 -- Estructura de tabla ubicaciones (sucursales del café)
@@ -977,6 +977,21 @@ BEGIN
   DELETE FROM carrito_items
   WHERE id_producto = OLD.id_producto;
 
+  UPDATE pedidos
+  SET estado = 'cancelado'
+  WHERE estado NOT IN ('entregado', 'cancelado')
+    AND (
+      id_pedido IN (
+        SELECT id_pedido FROM pedido_items WHERE id_producto = OLD.id_producto
+      )
+      OR id_pedido IN (
+        SELECT pp.id_pedido
+        FROM pedido_promociones pp
+        INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
+        WHERE ppr.id_producto = OLD.id_producto
+      )
+    );
+
   UPDATE promociones
   SET estado = 'cancelada'
   WHERE estado <> 'cancelada'
@@ -986,6 +1001,22 @@ BEGIN
         FROM promocion_productos
         WHERE id_producto = OLD.id_producto
       ) tmp_promos
+    );
+END $$
+
+DROP TRIGGER IF EXISTS trg_promociones_before_delete $$
+CREATE TRIGGER trg_promociones_before_delete
+BEFORE DELETE ON promociones
+FOR EACH ROW
+BEGIN
+  DELETE FROM carrito_promociones
+  WHERE id_promocion = OLD.id_promocion;
+
+  UPDATE pedidos
+  SET estado = 'cancelado'
+  WHERE estado NOT IN ('entregado', 'cancelado')
+    AND id_pedido IN (
+      SELECT id_pedido FROM pedido_promociones WHERE id_promocion = OLD.id_promocion
     );
 END $$
 

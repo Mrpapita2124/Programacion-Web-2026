@@ -138,6 +138,21 @@ BEGIN
   DELETE FROM carrito_items
   WHERE id_producto = OLD.id_producto;
 
+  UPDATE pedidos
+  SET estado = 'cancelado'
+  WHERE estado NOT IN ('entregado', 'cancelado')
+    AND (
+      id_pedido IN (
+        SELECT id_pedido FROM pedido_items WHERE id_producto = OLD.id_producto
+      )
+      OR id_pedido IN (
+        SELECT pp.id_pedido
+        FROM pedido_promociones pp
+        INNER JOIN promocion_productos ppr ON ppr.id_promocion = pp.id_promocion
+        WHERE ppr.id_producto = OLD.id_producto
+      )
+    );
+
   UPDATE promociones
   SET estado = 'cancelada'
   WHERE estado <> 'cancelada'
@@ -147,6 +162,22 @@ BEGIN
         FROM promocion_productos
         WHERE id_producto = OLD.id_producto
       ) tmp_promos
+    );
+END $$
+
+DROP TRIGGER IF EXISTS trg_promociones_before_delete $$
+CREATE TRIGGER trg_promociones_before_delete
+BEFORE DELETE ON promociones
+FOR EACH ROW
+BEGIN
+  DELETE FROM carrito_promociones
+  WHERE id_promocion = OLD.id_promocion;
+
+  UPDATE pedidos
+  SET estado = 'cancelado'
+  WHERE estado NOT IN ('entregado', 'cancelado')
+    AND id_pedido IN (
+      SELECT id_pedido FROM pedido_promociones WHERE id_promocion = OLD.id_promocion
     );
 END $$
 

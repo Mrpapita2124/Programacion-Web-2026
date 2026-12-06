@@ -23,18 +23,18 @@ function cargarLineasPedido(PDO $pdo, int $pedidoId): array
         'SELECT pp.id_pedido_promocion, pp.id_promocion, pr.nombre AS nombre_promocion,
                 pr.precio AS precio_unitario, pp.cantidad
          FROM pedido_promociones pp
-         INNER JOIN promociones pr ON pr.id_promocion = pp.id_promocion
+         LEFT JOIN promociones pr ON pr.id_promocion = pp.id_promocion
          WHERE pp.id_pedido = :pedido_id'
     );
     $stmtPromos->execute(['pedido_id' => $pedidoId]);
     $promos = [];
     foreach ($stmtPromos->fetchAll() as $p) {
         $cantCombos = (int) $p['cantidad'];
-        $precio = (float) $p['precio_unitario'];
+        $precio = $p['precio_unitario'] !== null ? (float) $p['precio_unitario'] : 0.0;
         $promos[] = [
             'pedido_promocion_id' => (int) $p['id_pedido_promocion'],
-            'id' => (int) $p['id_promocion'],
-            'nombre' => $p['nombre_promocion'],
+            'id' => $p['id_promocion'] !== null ? (int) $p['id_promocion'] : null,
+            'nombre' => $p['nombre_promocion'] ?? 'Promoción desconocida',
             'precio' => $precio,
             'cantidad' => $cantCombos,
             'subtotal' => $precio * $cantCombos,
@@ -51,6 +51,10 @@ function cargarLineasPedido(PDO $pdo, int $pedidoId): array
         );
 
         foreach ($promos as &$promo) {
+            if ($promo['id'] === null) {
+                $promo['productos'] = [];
+                continue;
+            }
             $cantCombos = $promo['cantidad'];
             $stmtDetalle->execute(['promocion_id' => $promo['id']]);
             $prods = [];

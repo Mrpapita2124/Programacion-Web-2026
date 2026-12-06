@@ -140,17 +140,17 @@ CREATE TABLE promocion_productos (
   cantidad int NOT NULL DEFAULT 1,
   PRIMARY KEY (id_promocion, id_producto),
   FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE CASCADE,
-  FOREIGN KEY (id_producto) REFERENCES productos (id_producto)
+  FOREIGN KEY (id_producto) REFERENCES productos (id_producto) ON DELETE CASCADE
 );
 
 -- Promociones incluidas dentro de un pedido
 CREATE TABLE pedido_promociones (
   id_pedido_promocion int NOT NULL AUTO_INCREMENT PRIMARY KEY,
   id_pedido int NOT NULL,
-  id_promocion int NOT NULL,
+  id_promocion int DEFAULT NULL,
   cantidad int NOT NULL DEFAULT 1,
   FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido) ON DELETE CASCADE,
-  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion)
+  FOREIGN KEY (id_promocion) REFERENCES promociones (id_promocion) ON DELETE SET NULL
 );
 
 -- Estructura de tabla ubicaciones (sucursales del café)
