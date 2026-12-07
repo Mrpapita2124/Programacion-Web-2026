@@ -57,7 +57,7 @@ create table producto_imagenes (
 
 create table carritos (
   id_carrito int not null auto_increment primary key,
-  id_usuario int default null unique,
+  id_usuario int not null unique,
   fecha_creacion timestamp null default current_timestamp,
   fecha_actualizacion timestamp null default current_timestamp on update current_timestamp,
   foreign key (id_usuario) references usuarios (id_usuario) on delete cascade
@@ -90,7 +90,7 @@ create table pedido_items (
   id_pedido int not null,
   id_producto int default null,
   cantidad int not null,
-  precio_unitario decimal(10,2) not null,
+  subtotal decimal(10,2) not null,
   foreign key (id_pedido) references pedidos (id_pedido) on delete cascade,
   foreign key (id_producto) references productos (id_producto) on delete set null
 );
@@ -134,6 +134,7 @@ create table pedido_promociones (
   id_pedido int not null,
   id_promocion int default null,
   cantidad int not null default 1,
+  subtotal decimal(10,2) not null,
   foreign key (id_pedido) references pedidos (id_pedido) on delete cascade,
   foreign key (id_promocion) references promociones (id_promocion) on delete set null
 );

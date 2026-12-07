@@ -57,7 +57,7 @@ create table producto_imagenes (
 
 create table carritos (
   id_carrito int not null auto_increment primary key,
-  id_usuario int default null unique,
+  id_usuario int not null unique,
   fecha_creacion timestamp null default current_timestamp,
   fecha_actualizacion timestamp null default current_timestamp on update current_timestamp,
   foreign key (id_usuario) references usuarios (id_usuario) on delete cascade
@@ -90,7 +90,7 @@ create table pedido_items (
   id_pedido int not null,
   id_producto int default null,
   cantidad int not null,
-  precio_unitario decimal(10,2) not null,
+  subtotal decimal(10,2) not null,
   foreign key (id_pedido) references pedidos (id_pedido) on delete cascade,
   foreign key (id_producto) references productos (id_producto) on delete set null
 );
@@ -134,6 +134,7 @@ create table pedido_promociones (
   id_pedido int not null,
   id_promocion int default null,
   cantidad int not null default 1,
+  subtotal decimal(10,2) not null,
   foreign key (id_pedido) references pedidos (id_pedido) on delete cascade,
   foreign key (id_promocion) references promociones (id_promocion) on delete set null
 );
@@ -442,11 +443,10 @@ insert into ubicaciones (id_ubicacion, nombre, direccion, horario, telefono, map
   (2, 'Sucursal Centro Histórico', 'Calle Francisco I. Madero #115, Centro, La Paz, B.C.S.', 'Lunes a Sábado: 7:30 AM - 9:30 PM', '6121204020', 'https://www.google.com/maps/search/?api=1&query=Centro+Historico+La+Paz+Baja+California+Sur', 'placeholder.png', true),
   (3, 'Sucursal Universidad', 'Blvd. Forjadores de Sudcalifornia #3010, Mezquitito, La Paz, B.C.S.', 'Lunes a Viernes: 6:30 AM - 9:00 PM · Sáb: 8:00 AM - 4:00 PM', '6121454020', 'https://www.google.com/maps/search/?api=1&query=UABCS+La+Paz+Baja+California+Sur', 'placeholder.png', true);
 
--- Devuelve las categorías activas que tienen al menos un producto activo
 delimiter $$
 create procedure obtenerSeccionesActivas()
 begin
-  -- Agrupa por categoría para evitar duplicados si tiene varios productos
+
   select c.id_categoria, c.nombre, c.descripcion, c.icono
   from categorias c
   inner join producto_categoria pc on pc.id_categoria = c.id_categoria
@@ -489,7 +489,6 @@ begin
 end $$
 delimiter ;
 
--- Verifica si una contraseña coincide con el hash SHA-256 guardado
 delimiter $$
 create procedure verificar_contrasena(
   in email_dado varchar(150),
@@ -497,9 +496,9 @@ create procedure verificar_contrasena(
 )
 begin
   declare contrasena_usuario char(64);
-  -- Obtiene el hash de la contraseña registrada para ese correo
+
   set contrasena_usuario = (select password from usuarios where email = email_dado);
-  -- Compara existencia del usuario y coincidencia del hash SHA-256
+
   if contrasena_usuario is null then
     select 'El usuario no existe' as resultado;
   elseif contrasena_usuario = sha2(contrasena_verificar, 256) then
@@ -510,12 +509,11 @@ begin
 end $$
 delimiter ;
 
--- Lista todos los usuarios con el campo teléfono descifrado mediante @aes_key
 delimiter $$
 create procedure ver_usuarios_descifrados()
 begin
   set session block_encryption_mode = 'aes-256-ecb';
-  -- Consulta los usuarios descifrando el teléfono almacenado con AES
+
   select
     id,
     nombre,
@@ -532,14 +530,13 @@ begin
 end $$
 delimiter ;
 
--- Consulta un usuario específico por correo con su teléfono descifrado
 delimiter $$
 create procedure ver_usuario_descifrado(
   in email_dado varchar(150)
 )
 begin
   set session block_encryption_mode = 'aes-256-ecb';
-  -- Filtra por correo y descifra el teléfono
+
   select
     id,
     nombre,
@@ -556,7 +553,7 @@ begin
   where email = email_dado;
 end $$
 delimiter ;
--- Valida credenciales de inicio de sesión y devuelve los datos del usuario descifrados
+
 delimiter $$
 create procedure iniciar_sesion(
   in email_dado varchar(150),
@@ -566,14 +563,12 @@ begin
   declare usuario_id int default null;
   declare contrasena_guardada char(64) default null;
 
-  -- Busca el usuario activo por correo y guarda su hash
   select id_usuario, password
   into usuario_id, contrasena_guardada
   from usuarios
   where email = email_dado and activo = true
   limit 1;
 
-  -- Verifica existencia, contraseña y retorna los datos si es válida
   if usuario_id is null then
     select 'El usuario no existe' as resultado;
   elseif contrasena_guardada <> sha2(contrasena_verificar, 256) then
@@ -597,11 +592,10 @@ begin
 end $$
 delimiter ;
 
--- Elimina un usuario devolviendo primero el stock de sus pedidos pendientes
 delimiter $$
 create procedure eliminar_usuario(in uid int)
 begin
-  -- Revierte toda la operación si ocurre cualquier error SQL
+
   declare exit handler for sqlexception
   begin
     rollback;
@@ -610,7 +604,6 @@ begin
 
   start transaction;
 
-  -- Regresa a productos.disponibles las unidades de pedidos pendientes (productos sueltos + combos)
   update productos p
   inner join (
     select producto_id, sum(cant) as total_devolver
@@ -630,19 +623,16 @@ begin
   ) dev on dev.producto_id = p.id_producto
   set p.disponibles = p.disponibles + dev.total_devolver;
 
-  -- Marca como cancelados los pedidos pendientes del usuario
   update pedidos
   set estado = 'cancelado'
   where id_usuario = uid and estado = 'pendiente';
 
-  -- Elimina finalmente la cuenta del usuario
   delete from usuarios where id_usuario = uid;
 
   commit;
 end $$
 delimiter ;
 
--- Procesa un pedido desde el carrito, descuenta stock, recalcula combos y limpia el carrito
 delimiter $$
 create procedure realizar_pedido(
   in cid int,
@@ -661,7 +651,6 @@ begin
   declare promos_fuera_fecha int default 0;
   declare sin_stock int default 0;
 
-  -- Revierte el pedido completo si falla alguna validación o escritura
   declare exit handler for sqlexception
   begin
     rollback;
@@ -670,14 +659,16 @@ begin
 
   start transaction;
 
-  -- Verifica que el carrito tenga al menos un producto o promoción
+  if uid is null then
+    signal sqlstate '45000' set message_text = 'Debes iniciar sesión para realizar un pedido';
+  end if;
+
   set items_solicitados = (select count(*) from carrito_items where id_carrito = cid)
                         + (select count(*) from carrito_promociones where id_carrito = cid);
   if items_solicitados = 0 then
     signal sqlstate '45000' set message_text = 'El carrito no puede estar vacío';
   end if;
 
-  -- Cuenta cuántos productos y promociones del carrito están activos y vigentes
   select count(*) into prods_validos
   from carrito_items ci
   inner join productos p on p.id_producto = ci.id_producto and p.estado = 'activo'
@@ -692,7 +683,6 @@ begin
     and cp.cantidad > 0
     and exists (select 1 from promocion_productos pp where pp.id_promocion = pr.id_promocion);
 
-  -- Si algún ítem no es válido, distingue si fue por vigencia expirada o por dato inválido
   if (prods_validos + promos_validas) <> items_solicitados then
     select count(*) into promos_fuera_fecha
     from carrito_promociones cp
@@ -706,7 +696,6 @@ begin
     signal sqlstate '45000' set message_text = 'Uno o más productos, promociones o cantidades son inválidos';
   end if;
 
-  -- Comprueba que exista stock suficiente sumando demanda directa y demanda por combos
   select count(*) into sin_stock
   from (
     select producto_id, sum(cant) as total_pedida
@@ -729,7 +718,6 @@ begin
     signal sqlstate '45000' set message_text = 'No hay suficientes existencias para cubrir los productos o combos del pedido';
   end if;
 
-  -- Calcula el total del pedido con precios vigentes de productos y promociones
   select ifnull(sum(p.precio * ci.cantidad), 0.00) into total_productos
   from carrito_items ci
   inner join productos p on p.id_producto = ci.id_producto
@@ -742,24 +730,22 @@ begin
 
   set total_calculado = total_productos + total_promos;
 
-  -- Inserta la cabecera del pedido y sus líneas de detalle (productos y combos)
   insert into pedidos (id_usuario, nombre, notas, total, estado)
   values (uid, nombre_pedido, notas_pedido, total_calculado, 'pendiente');
   set nuevo_pedido_id = last_insert_id();
 
-  insert into pedido_items (id_pedido, id_producto, cantidad, precio_unitario)
-  select nuevo_pedido_id, p.id_producto, ci.cantidad, p.precio
+  insert into pedido_items (id_pedido, id_producto, cantidad, subtotal)
+  select nuevo_pedido_id, p.id_producto, ci.cantidad, (p.precio * ci.cantidad)
   from carrito_items ci
   inner join productos p on p.id_producto = ci.id_producto
   where ci.id_carrito = cid;
 
-  insert into pedido_promociones (id_pedido, id_promocion, cantidad)
-  select nuevo_pedido_id, pr.id_promocion, cp.cantidad
+  insert into pedido_promociones (id_pedido, id_promocion, cantidad, subtotal)
+  select nuevo_pedido_id, pr.id_promocion, cp.cantidad, (pr.precio * cp.cantidad)
   from carrito_promociones cp
   inner join promociones pr on pr.id_promocion = cp.id_promocion
   where cp.id_carrito = cid;
 
-  -- Descuenta del inventario las unidades vendidas (sueltas + incluidas en combos)
   update productos p
   inner join (
     select producto_id, sum(cant) as total_pedida
@@ -777,7 +763,6 @@ begin
   ) req on req.producto_id = p.id_producto
   set p.disponibles = p.disponibles - req.total_pedida;
 
-  -- Recalcula la disponibilidad de las promociones afectadas por el cambio de stock
   update promociones pr
   set pr.disponibles = ifnull((
     select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
@@ -802,28 +787,21 @@ begin
     )
   );
 
-  -- Vacía el carrito (y elimina el carrito temporal si el pedido fue de invitado)
   delete from carrito_items where id_carrito = cid;
   delete from carrito_promociones where id_carrito = cid;
-  if uid is null then
-    delete from carritos where id_carrito = cid;
-  end if;
 
   commit;
 
-  -- Devuelve el ID del pedido generado y el total calculado
   select nuevo_pedido_id, total_calculado;
 end $$
 delimiter ;
 
--- Cancela un pedido activo, devuelve su stock al inventario y recalcula disponibilidad de combos
 delimiter $$
 drop procedure if exists cancelar_pedido $$
 create procedure cancelar_pedido(in pid int)
 begin
   declare estado_actual varchar(20) default null;
 
-  -- Revierte la cancelación si ocurre algún error SQL
   declare exit handler for sqlexception
   begin
     rollback;
@@ -832,7 +810,6 @@ begin
 
   start transaction;
 
-  -- Bloquea el pedido y verifica que exista y no esté finalizado
   select estado into estado_actual
   from pedidos
   where id_pedido = pid
@@ -846,7 +823,6 @@ begin
     signal sqlstate '45000' set message_text = 'Este pedido ya finalizó y no puede cancelarse';
   end if;
 
-  -- Devuelve a productos.disponibles las unidades de ítems sueltos y combos del pedido
   update productos p
   inner join (
     select producto_id, sum(cant) as total_devolver
@@ -864,7 +840,6 @@ begin
   ) dev on dev.producto_id = p.id_producto
   set p.disponibles = p.disponibles + dev.total_devolver;
 
-  -- Recalcula cuántos combos hay disponibles tras restaurar el inventario
   update promociones pr
   set pr.disponibles = ifnull((
     select min(floor(greatest(p.disponibles, 0) / pp.cantidad))
@@ -873,7 +848,6 @@ begin
     where pp.id_promocion = pr.id_promocion
   ), 0);
 
-  -- Cambia el estado del pedido a cancelado
   update pedidos
   set estado = 'cancelado'
   where id_pedido = pid;
@@ -1167,14 +1141,14 @@ create or replace view vista_pedido_items_detalle (
   id_pedido,
   id_producto,
   nombre,
-  precio_unitario,
+  subtotal,
   cantidad
 ) as
 select
   pi.id_pedido,
   pi.id_producto,
   p.nombre,
-  pi.precio_unitario,
+  pi.subtotal,
   pi.cantidad
 from pedido_items pi
 left join productos p on p.id_producto = pi.id_producto;
@@ -1184,7 +1158,7 @@ create or replace view vista_pedido_promociones_detalle (
   id_pedido,
   id_promocion,
   nombre_promocion,
-  precio_unitario,
+  subtotal,
   cantidad
 ) as
 select
@@ -1192,7 +1166,7 @@ select
   pp.id_pedido,
   pp.id_promocion,
   pr.nombre,
-  pr.precio,
+  pp.subtotal,
   pp.cantidad
 from pedido_promociones pp
 left join promociones pr on pr.id_promocion = pp.id_promocion;

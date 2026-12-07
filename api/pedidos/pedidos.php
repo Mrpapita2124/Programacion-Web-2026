@@ -5,22 +5,26 @@ require_once dirname(__DIR__) . '/core/db.php';
 function cargarLineasPedido(PDO $pdo, int $pedidoId): array
 {
     $stmtItems = $pdo->prepare(
-        'SELECT id_producto, nombre, precio_unitario, cantidad
+        'SELECT id_producto, nombre, subtotal, cantidad
          FROM vista_pedido_items_detalle
          WHERE id_pedido = :pedido_id'
     );
     $stmtItems->execute(['pedido_id' => $pedidoId]);
-    $items = array_map(fn($it) => [
-        'id' => $it['id_producto'] !== null ? (int) $it['id_producto'] : null,
-        'nombre' => $it['nombre'] ?? 'Producto desconocido',
-        'precio' => (float) $it['precio_unitario'],
-        'cantidad' => (int) $it['cantidad'],
-        'subtotal' => (float) $it['precio_unitario'] * (int) $it['cantidad'],
-    ], $stmtItems->fetchAll());
+    $items = array_map(function ($it) {
+        $cantidad = (int) $it['cantidad'];
+        $subtotal = (float) $it['subtotal'];
+        return [
+            'id' => $it['id_producto'] !== null ? (int) $it['id_producto'] : null,
+            'nombre' => $it['nombre'] ?? 'Producto desconocido',
+            'precio' => $cantidad > 0 ? round($subtotal / $cantidad, 2) : 0.0,
+            'cantidad' => $cantidad,
+            'subtotal' => $subtotal,
+        ];
+    }, $stmtItems->fetchAll());
 
     $stmtPromos = $pdo->prepare(
         'SELECT id_pedido_promocion, id_promocion, nombre_promocion,
-                precio_unitario, cantidad
+                subtotal, cantidad
          FROM vista_pedido_promociones_detalle
          WHERE id_pedido = :pedido_id'
     );
@@ -28,14 +32,14 @@ function cargarLineasPedido(PDO $pdo, int $pedidoId): array
     $promos = [];
     foreach ($stmtPromos->fetchAll() as $p) {
         $cantCombos = (int) $p['cantidad'];
-        $precio = $p['precio_unitario'] !== null ? (float) $p['precio_unitario'] : 0.0;
+        $subtotal = (float) $p['subtotal'];
         $promos[] = [
             'pedido_promocion_id' => (int) $p['id_pedido_promocion'],
             'id' => $p['id_promocion'] !== null ? (int) $p['id_promocion'] : null,
             'nombre' => $p['nombre_promocion'] ?? 'Promoción desconocida',
-            'precio' => $precio,
+            'precio' => $cantCombos > 0 ? round($subtotal / $cantCombos, 2) : 0.0,
             'cantidad' => $cantCombos,
-            'subtotal' => $precio * $cantCombos,
+            'subtotal' => $subtotal,
         ];
     }
 
@@ -235,12 +239,12 @@ if ($metodo !== 'POST') {
 }
 
 $entrada = leerJson();
-$usuarioId = isset($entrada['usuario_id']) && (int) $entrada['usuario_id'] > 0 ? (int) $entrada['usuario_id'] : null;
-$sesion = obtenerSesionPhp();
-if ($sesion && in_array($sesion['rol'] ?? '', ['admin', 'empleado'], true)) {
+$sesion = requerirSesion();
+if (in_array($sesion['rol'] ?? '', ['admin', 'empleado'], true)) {
     responder(['error' => 'El personal administrativo no puede realizar pedidos en la tienda'], 403);
 }
-if ($usuarioId !== null && (!$sesion || $sesion['id'] !== $usuarioId)) {
+$usuarioId = isset($entrada['usuario_id']) && (int) $entrada['usuario_id'] > 0 ? (int) $entrada['usuario_id'] : (int) $sesion['id'];
+if ((int) $sesion['id'] !== $usuarioId) {
     responder(['error' => 'No tienes permisos para asociar este pedido a otro usuario'], 403);
 }
 $nombre = trim($entrada['nombre'] ?? '');
@@ -274,19 +278,13 @@ try {
         }
     }
 
-    $carritoId = null;
-    if ($usuarioId !== null) {
-        $stmtCarrito = $pdo->prepare('SELECT id_carrito FROM carritos WHERE id_usuario = :uid LIMIT 1');
-        $stmtCarrito->execute(['uid' => $usuarioId]);
-        $existente = $stmtCarrito->fetchColumn();
-        if ($existente !== false) {
-            $carritoId = (int) $existente;
-        } else {
-            $pdo->prepare('INSERT INTO carritos (id_usuario) VALUES (:uid)')->execute(['uid' => $usuarioId]);
-            $carritoId = (int) $pdo->lastInsertId();
-        }
+    $stmtCarrito = $pdo->prepare('SELECT id_carrito FROM carritos WHERE id_usuario = :uid LIMIT 1');
+    $stmtCarrito->execute(['uid' => $usuarioId]);
+    $existente = $stmtCarrito->fetchColumn();
+    if ($existente !== false) {
+        $carritoId = (int) $existente;
     } else {
-        $pdo->exec('INSERT INTO carritos (id_usuario) VALUES (NULL)');
+        $pdo->prepare('INSERT INTO carritos (id_usuario) VALUES (:uid)')->execute(['uid' => $usuarioId]);
         $carritoId = (int) $pdo->lastInsertId();
     }
 
@@ -327,12 +325,6 @@ try {
         'creado' => date('c'),
     ], 201);
 } catch (PDOException $e) {
-    if ($usuarioId === null && isset($carritoId) && $carritoId > 0) {
-        try {
-            $pdo->prepare('DELETE FROM carritos WHERE id_carrito = :cid')->execute(['cid' => $carritoId]);
-        } catch (Throwable) {
-        }
-    }
     if ($e->getCode() === '23000') {
         responder(['error' => 'Uno o más productos, promociones o cantidades son inválidos'], 422);
     }

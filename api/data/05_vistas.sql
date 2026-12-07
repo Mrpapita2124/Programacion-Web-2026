@@ -106,14 +106,14 @@ create or replace view vista_pedido_items_detalle (
   id_pedido,
   id_producto,
   nombre,
-  precio_unitario,
+  subtotal,
   cantidad
 ) as
 select
   pi.id_pedido,
   pi.id_producto,
   p.nombre,
-  pi.precio_unitario,
+  pi.subtotal,
   pi.cantidad
 from pedido_items pi
 left join productos p on p.id_producto = pi.id_producto;
@@ -123,7 +123,7 @@ create or replace view vista_pedido_promociones_detalle (
   id_pedido,
   id_promocion,
   nombre_promocion,
-  precio_unitario,
+  subtotal,
   cantidad
 ) as
 select
@@ -131,7 +131,7 @@ select
   pp.id_pedido,
   pp.id_promocion,
   pr.nombre,
-  pr.precio,
+  pp.subtotal,
   pp.cantidad
 from pedido_promociones pp
 left join promociones pr on pr.id_promocion = pp.id_promocion;
